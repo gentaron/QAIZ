@@ -199,6 +199,7 @@ cd lab && pytest tests/test_parity.py
 npm run typecheck              # tsc (src と test/scripts の両方)
 npm test                       # node --test
 npm run export:shared          # configs/ の生成物を更新
+npm run export:feed            # research/feed.json (ネットワーク向け、gentaron.feed/1) を更新
 npm run dev                    # wrangler dev
 npm run deploy                 # wrangler deploy
 
@@ -224,7 +225,7 @@ python -m qaiz_lab.cli log                            # 実験ログ
 
 - 役割: 地域 × セクターの株式を一流の指標で横断分析するターミナル＋日本株クオンツ研究ラボ（データと研究）
 - 上流（ここが受け取るもの）: なし
-- 下流（ここが渡すもの）: genesisvault（相場の地形）
+- 下流（ここが渡すもの）: genesisvault（相場の地形）、VAIZ（相場の地形）
 - 渡しているもの（produces）の形を変えるときは、下流のリポジトリ名をコミットメッセージに書き、壊さない移行にする。
 - 調べ物は MCP の `infocollect-kb` を先に使う（`kb_search` / `kb_context`。毎日の AI 情報・論文・リリース・過去記事・全リポジトリの役割が入っている）。出典の URL を必ず添える。
 - 大きな作業は MCP の `forge` で小さなカードに割り、無料のエージェントに配る（`forge_add_cards`）。マージは人が承認する。

@@ -18,6 +18,7 @@ import { loadPitRecords, pitStatus, toNdjson } from "./pit.ts";
 import { PRESETS, SUMMARY_FIELDS, runScreener } from "./analytics/screener.ts";
 import type { Filter, Operator, ScreenerQuery } from "./analytics/screener.ts";
 import type { Env, InstrumentRecord, RegionId, SectorId } from "./types.ts";
+import { buildFeed, regimeItem } from "./feed.ts";
 
 export { AnalyticsStore };
 
@@ -42,6 +43,7 @@ export { AnalyticsStore };
  *   GET  /api/rotation?region=US    セクターローテーション座標
  *   GET  /api/breadth               市場の幅
  *   GET  /api/regime                相場レジーム判定
+ *   GET  /api/feed                  ネットワーク向けの出口 (gentaron.feed/1)
  *   GET  /api/correlation           相関行列・主成分・クラスタ
  *   GET  /api/factors               ファクターランキング
  *   GET  /api/outlook?region=US     セクター先行き見通しランキング
@@ -296,6 +298,12 @@ async function handleApi(
 
     case path === "/api/regime":
       return json({ generatedAt: meta.generatedAt, regime: meta.regime });
+
+    case path === "/api/feed": {
+      // gentaron.feed/1: ネットワーク (ハブのナレッジベース等) 向けの出口。地形の記述だけを出す
+      const items = meta.regime ? [regimeItem(meta.regime, url.origin)] : [];
+      return json(buildFeed(items, meta.generatedAt ?? new Date().toISOString()));
+    }
 
     case path === "/api/correlation":
       return json({ generatedAt: meta.generatedAt, correlation: meta.correlation });

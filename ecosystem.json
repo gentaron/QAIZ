@@ -7,6 +7,7 @@
   "status": "active",
   "role": "地域 × セクターの株式を一流の指標で横断分析するターミナル＋日本株クオンツ研究ラボ",
   "stack": "Cloudflare Workers · Python",
+  "feed": "https://raw.githubusercontent.com/gentaron/QAIZ/HEAD/research/feed.json",
   "produces": [
     "market"
   ],
@@ -19,6 +20,13 @@
         "market"
       ],
       "url": "https://github.com/gentaron/genesisvault"
+    },
+    {
+      "repo": "VAIZ",
+      "flows": [
+        "market"
+      ],
+      "url": "https://github.com/gentaron/VAIZ"
     }
   ],
   "siblings": [
