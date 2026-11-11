@@ -718,3 +718,16 @@ npm run lab:test       # 研究ラボのテスト (ネットワーク不要)
 ## ライセンス
 
 MIT
+
+<!-- ecosystem:begin (自動生成: gentaron/infocollect の ecosystem/registry.json から。手で直さない) -->
+
+## つながり
+
+gentaron のリポジトリ群のうち **データと研究** の一つ。地域 × セクターの株式を一流の指標で横断分析するターミナル＋日本株クオンツ研究ラボ。
+
+- **渡す**: [genesisvault](https://github.com/gentaron/genesisvault)（相場の地形）
+- **同じ島**: [hazerader](https://github.com/gentaron/hazerader)、[Mathematical-Physics-Lab-](https://github.com/gentaron/Mathematical-Physics-Lab-)
+
+全体の地図 → [ecosystem](https://github.com/gentaron/infocollect/blob/HEAD/ecosystem/README.md)
+
+<!-- ecosystem:end -->

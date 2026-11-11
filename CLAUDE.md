@@ -217,3 +217,18 @@ python -m qaiz_lab.cli log                            # 実験ログ
 ## Git
 
 コミットメッセージは `feat: / fix: / refactor: / test: / research: / docs:` 形式。
+
+<!-- ecosystem:begin (自動生成: gentaron/infocollect の ecosystem/registry.json から。手で直さない) -->
+
+## エコシステム（このリポジトリの外側）
+
+- 役割: 地域 × セクターの株式を一流の指標で横断分析するターミナル＋日本株クオンツ研究ラボ（データと研究）
+- 上流（ここが受け取るもの）: なし
+- 下流（ここが渡すもの）: genesisvault（相場の地形）
+- 渡しているもの（produces）の形を変えるときは、下流のリポジトリ名をコミットメッセージに書き、壊さない移行にする。
+- 調べ物は MCP の `infocollect-kb` を先に使う（`kb_search` / `kb_context`。毎日の AI 情報・論文・リリース・過去記事・全リポジトリの役割が入っている）。出典の URL を必ず添える。
+- 大きな作業は MCP の `forge` で小さなカードに割り、無料のエージェントに配る（`forge_add_cards`）。マージは人が承認する。
+- 進め方: 方向づけ → 作業ループ → 判断の記録 → 更新 → 完了。完了の前に、このリポジトリの検証コマンドが通ることを確かめる。
+- 全体の地図: https://github.com/gentaron/infocollect/blob/HEAD/ecosystem/README.md
+
+<!-- ecosystem:end -->
