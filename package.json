@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
     "test": "node --test test/*.test.ts",
     "export:shared": "node scripts/export-shared.ts",
+    "export:feed": "node scripts/export-feed.ts",
     "lab:test": "cd lab && python -m pytest -q",
     "lab:doctor": "cd lab && python -m qaiz_lab.cli doctor"
   },

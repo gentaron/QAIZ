@@ -1,0 +1,45 @@
+{
+  "$schema": "https://raw.githubusercontent.com/gentaron/infocollect/HEAD/ecosystem/schema.json",
+  "schema": 1,
+  "name": "QAIZ",
+  "group": "data",
+  "groupLabel": "データと研究",
+  "status": "active",
+  "role": "地域 × セクターの株式を一流の指標で横断分析するターミナル＋日本株クオンツ研究ラボ",
+  "stack": "Cloudflare Workers · Python",
+  "feed": "https://raw.githubusercontent.com/gentaron/QAIZ/HEAD/research/feed.json",
+  "produces": [
+    "market"
+  ],
+  "consumes": [],
+  "upstream": [],
+  "downstream": [
+    {
+      "repo": "genesisvault",
+      "flows": [
+        "market"
+      ],
+      "url": "https://github.com/gentaron/genesisvault"
+    },
+    {
+      "repo": "VAIZ",
+      "flows": [
+        "market"
+      ],
+      "url": "https://github.com/gentaron/VAIZ"
+    }
+  ],
+  "siblings": [
+    "hazerader",
+    "Mathematical-Physics-Lab-"
+  ],
+  "hub": {
+    "repo": "https://github.com/gentaron/infocollect",
+    "map": "https://github.com/gentaron/infocollect/blob/HEAD/ecosystem/README.md",
+    "kb": "https://raw.githubusercontent.com/gentaron/infocollect/HEAD/docs/kb",
+    "mcp": [
+      "infocollect-kb",
+      "forge"
+    ]
+  }
+}
