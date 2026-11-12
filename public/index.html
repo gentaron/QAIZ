@@ -922,6 +922,7 @@ function viewScreener() {
         <select id="sc-role">
           <option value="constituent" ${SCREEN.roles[0] === "constituent" ? "selected" : ""}>個別株</option>
           <option value="sector-proxy" ${SCREEN.roles[0] === "sector-proxy" ? "selected" : ""}>セクターETF</option>
+          <option value="etf" ${SCREEN.roles[0] === "etf" ? "selected" : ""}>業種・テーマ・国ETF</option>
           <option value="" ${!SCREEN.roles.length ? "selected" : ""}>すべて</option>
         </select>
       </div>

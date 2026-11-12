@@ -9,7 +9,9 @@ import { isNum, mean, round } from "./stats.ts";
  * 広いのか狭いのかが 1 行で分かる。
  */
 export function computeBreadth(scope: string, records: InstrumentRecord[]): Breadth | null {
-  const rs = records.filter((r) => r.instrument.role !== "macro");
+  // マクロ (金利・為替・商品) と業種・テーマ・国・債券 ETF (role "etf") は除く。
+  // 債券 ETF や国 ETF が混ざると「株の上昇の広がり」ではなくなる。
+  const rs = records.filter((r) => r.instrument.role !== "macro" && r.instrument.role !== "etf");
   if (rs.length < 3) return null;
 
   const above50 = rs.map((r) => r.technicals.ma.above.sma50).filter((x): x is boolean => x !== null);

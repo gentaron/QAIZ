@@ -18,6 +18,9 @@ import { sectorCells } from "../config/universe.ts";
 import { matchHeadlines } from "../ai/sentiment.ts";
 import { clamp, isNum, mean, median, round, zscores, zToScore } from "./stats.ts";
 
+
+/** zToScore の分解能 (0.1 点) に相当する |z|。これ未満の z は中立 (0) と区別できない */
+const SCORE_Z_RESOLUTION = 0.0025;
 /**
  * セクター先行き見通し (これから上がりそう / 下がりそう) のランキング。
  *
@@ -796,8 +799,10 @@ export function buildOutlook(input: OutlookInput): OutlookBoard | null {
       nameEn: f.agg.nameEn,
       proxySymbol: f.agg.proxySymbol,
       memberCount: f.agg.memberCount,
-      z: round(z, 3)!,
-      score: zToScore(z)!,
+      // score の分解能 (0.1 点 = |z| 0.0025) より小さい z は 0 に揃える。
+      // 揃えないと「z はマイナスなのに score は中立の 50」という食い違いが出る。
+      z: Math.abs(z) < SCORE_Z_RESOLUTION ? 0 : round(z, 3)!,
+      score: zToScore(Math.abs(z) < SCORE_Z_RESOLUTION ? 0 : z)!,
       direction,
       horizon: OUTLOOK_HORIZON,
       agreement: round(agreement, 3)!,

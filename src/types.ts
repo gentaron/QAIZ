@@ -74,12 +74,17 @@ export type SectorId =
   | "realestate"
   | "gold"
   | "crypto"
+  | "bonds"
+  | "commodities"
   | "broad"
   | "macro";
 
 export type InstrumentRole =
   | "sector-proxy"
   | "constituent"
+  /** セクター代表ではない ETF (テーマ・国・ファクター・債券・コモディティ)。
+   *  ローテーションとファクター順位には入れない。セル集計の値動きには入る。 */
+  | "etf"
   | "benchmark"
   | "macro";
 
@@ -100,7 +105,42 @@ export interface Instrument {
   keywords?: string[];
   /** ファンダメンタルズ取得の優先度 (低いほど先に取る) */
   priority?: number;
+  /**
+   * GICS 風の産業グループ (src/config/gics.ts)。
+   * QAIZ が手で付けた分類で、MSCI/S&P の公式 GICS データではない。
+   */
+  industry?: IndustryGroupId;
+  /** ETF のテーマ (例: "clean-energy", "country", "factor:momentum") */
+  theme?: string;
 }
+
+/** GICS 風 産業グループ (25) + 非株式の分類 */
+export type IndustryGroupId =
+  | "energy"
+  | "materials"
+  | "capital-goods"
+  | "commercial-services"
+  | "transportation"
+  | "autos"
+  | "consumer-durables"
+  | "consumer-services"
+  | "discretionary-retail"
+  | "staples-retail"
+  | "food-beverage-tobacco"
+  | "household-products"
+  | "health-equipment-services"
+  | "pharma-biotech"
+  | "banks"
+  | "financial-services"
+  | "insurance"
+  | "software-services"
+  | "tech-hardware"
+  | "semis"
+  | "telecom"
+  | "media-entertainment"
+  | "utilities"
+  | "equity-reits"
+  | "real-estate-management";
 
 /* ------------------------------------------------------------------ */
 /* 価格データ                                                          */

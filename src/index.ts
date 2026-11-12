@@ -1,4 +1,6 @@
 import {
+  GICS_SECTORS,
+  INDUSTRY_GROUPS,
   REGION_META,
   SECTOR_META,
   SECTOR_ORDER,
@@ -32,9 +34,9 @@ export { AnalyticsStore };
  * ルーティング:
  *   GET  /api/health                ヘルスチェック
  *   GET  /api/overview              ダッシュボード初期表示に必要な一式
- *   GET  /api/universe              ユニバース定義 (地域/セクター/銘柄)
+ *   GET  /api/universe              ユニバース定義 (地域/セクター/GICS 風産業グループ/銘柄)
  *   GET  /api/sectors?region=US     地域×セクター集計
- *   GET  /api/screener?...          スクリーニング (GET 簡易版)
+ *   GET  /api/screener?...          スクリーニング (GET 簡易版。industry=semis,banks で産業グループ絞り込み)
  *   POST /api/screener              スクリーニング (JSON クエリ全機能)
  *   GET  /api/presets               プリセット条件一覧
  *   GET  /api/symbol/{symbol}       個別銘柄の全分析
@@ -97,6 +99,7 @@ function parseGetQuery(url: URL): ScreenerQuery {
   return {
     regions: csvList(url.searchParams.get("region")) as RegionId[] | undefined,
     sectors: csvList(url.searchParams.get("sector")) as SectorId[] | undefined,
+    industries: csvList(url.searchParams.get("industry")),
     roles: csvList(url.searchParams.get("role")),
     symbols: csvList(url.searchParams.get("symbols")),
     filters: filters.length > 0 ? filters : undefined,
@@ -123,6 +126,11 @@ function universePayload() {
     size: UNIVERSE.length,
     regions: regions.filter((r) => r.count > 0),
     sectors: sectors.filter((s) => s.count > 0),
+    classification: {
+      note: "GICS 風の分類。QAIZ が手で付けたもので、公式 GICS データではない。",
+      gicsSectors: GICS_SECTORS,
+      industryGroups: INDUSTRY_GROUPS,
+    },
     instruments: UNIVERSE.map((i) => ({
       symbol: i.symbol,
       name: i.name,
@@ -132,6 +140,8 @@ function universePayload() {
       role: i.role,
       assetClass: i.assetClass,
       currency: i.currency,
+      industry: i.industry ?? null,
+      theme: i.theme ?? null,
     })),
   };
 }
