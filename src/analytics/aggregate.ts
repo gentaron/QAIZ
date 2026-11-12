@@ -27,10 +27,16 @@ export function buildSectorAggregates(
   const rows: SectorAggregate[] = [];
 
   for (const cell of cells) {
-    const members = cell.members
+    const all = cell.members
       .map((m) => records[m.symbol])
       .filter((r): r is InstrumentRecord => !!r);
-    if (members.length === 0) continue;
+    if (all.length === 0) continue;
+    // 業種・テーマ ETF (role "etf") はセル代表でも構成銘柄でもない。
+    // 代表 ETF か構成銘柄があるセルでは集計に混ぜない — 太陽光 ETF が
+    // 「エネルギー」の 200 日線超え比率を動かすと、石油セクターの読みが歪む。
+    // 代表も構成銘柄も無いセル (債券・国 ETF だけのセルなど) では ETF で代用する。
+    const core = all.filter((m) => m.instrument.role !== "etf");
+    const members = core.length > 0 ? core : all;
 
     const proxy = members.find((m) => m.instrument.role === "sector-proxy") ?? null;
     const constituents = members.filter((m) => m.instrument.role === "constituent");
@@ -52,7 +58,7 @@ export function buildSectorAggregates(
       nameJa: meta.nameJa,
       nameEn: meta.nameEn,
       proxySymbol: proxy?.instrument.symbol ?? null,
-      memberCount: members.length,
+      memberCount: all.length,
       r1w: ret((r) => r.price.r1w),
       r1m: ret((r) => r.price.r1m),
       r3m: ret((r) => r.price.r3m),

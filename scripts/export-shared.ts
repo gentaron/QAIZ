@@ -27,6 +27,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { UNIVERSE } from "../src/config/universe.ts";
+import { GICS_SECTORS, INDUSTRY_GROUPS, SECTOR_TO_GICS } from "../src/config/gics.ts";
+import type { SectorId } from "../src/types.ts";
 import { REGION_META, SECTOR_META } from "../src/config/sectors.ts";
 import { VERSION } from "../src/config/index.ts";
 import {
@@ -57,8 +59,16 @@ export function buildUniverseExport(): unknown {
       Object.entries(REGION_META).map(([id, m]) => [id, { nameJa: m.nameJa, benchmark: m.benchmark }])
     ),
     sectors: Object.fromEntries(
-      Object.entries(SECTOR_META).map(([id, m]) => [id, { nameJa: m.nameJa, nameEn: m.nameEn }])
+      Object.entries(SECTOR_META).map(([id, m]) => [
+        id,
+        { nameJa: m.nameJa, nameEn: m.nameEn, gicsSector: SECTOR_TO_GICS[id as SectorId] },
+      ])
     ),
+    classification: {
+      _note: "GICS 風の分類。QAIZ が手で付けたもので、MSCI/S&P の公式 GICS データではない。",
+      gicsSectors: GICS_SECTORS,
+      industryGroups: INDUSTRY_GROUPS,
+    },
     instruments: UNIVERSE.map((i) => ({
       symbol: i.symbol,
       name: i.name,
@@ -68,6 +78,8 @@ export function buildUniverseExport(): unknown {
       role: i.role,
       assetClass: i.assetClass,
       currency: i.currency,
+      industry: i.industry ?? null,
+      theme: i.theme ?? null,
     })),
   };
 }

@@ -27,6 +27,8 @@ export interface Filter {
 export interface ScreenerQuery {
   regions?: RegionId[];
   sectors?: SectorId[];
+  /** GICS 風の産業グループ (src/config/gics.ts) */
+  industries?: string[];
   roles?: string[];
   symbols?: string[];
   filters?: Filter[];
@@ -95,6 +97,8 @@ export const SUMMARY_FIELDS = [
   "instrument.name",
   "instrument.region",
   "instrument.sector",
+  "instrument.industry",
+  "instrument.theme",
   "instrument.role",
   "asOf",
   "price.last",
@@ -180,6 +184,10 @@ export function runScreener(
   if (query.sectors?.length) {
     const set = new Set<string>(query.sectors);
     rows = rows.filter((r) => set.has(r.instrument.sector));
+  }
+  if (query.industries?.length) {
+    const set = new Set<string>(query.industries);
+    rows = rows.filter((r) => !!r.instrument.industry && set.has(r.instrument.industry));
   }
   if (query.roles?.length) {
     const set = new Set(query.roles);

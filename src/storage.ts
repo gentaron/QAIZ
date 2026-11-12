@@ -11,31 +11,65 @@ import type { YahooSession } from "./datasources/yahoo.ts";
  * (128 KiB) があるため。全銘柄のレコードを 1 つの JSON にすると軽く超える。
  *   meta:v1      … スナップショットのうち銘柄レコード以外 (集計・レジーム等)
  *   outlook:v1   … セクター見通し (柱の内訳を持つので meta とは分ける)
- *   rec:<symbol> … 銘柄 1 本ぶんの分析結果
+ *   records:v2   … 全銘柄の分析結果 (分割保存。下記)
  *   bars:<symbol>… 価格系列 (シャード更新なので、取っていない回でも
  *                  相関・ローテーション計算に使えるよう残しておく)
+ *
+ * 大きな値の分割保存 (kvPutLarge / kvGetLarge):
+ *   JSON 文字列を PART_CHARS 文字ずつに切って `<key>#<i>` に置き、`<key>` には
+ *   ヘッダ { __large: 2, parts } だけを置く。書き込みは 1 回の DO 呼び出しの
+ *   中で済ませるので、読み手が新旧の部品を混ぜて読むことは無い (DO は
+ *   ストレージ操作中に他のリクエストを割り込ませない)。
+ *
+ *   以前は銘柄ごとに `rec:<symbol>` を毎回書き直していた。ユニバースが
+ *   ~850 銘柄になると 15 分ごとに 850 行 × 96 回 = 8 万行/日を超え、
+ *   DO 無料枠の書き込み行数 (10 万行/日) をほぼ食い潰す。束ねると ~150 行/回。
+ *   旧形式 `rec:` は読み込みのフォールバックとしてのみ残し、次の保存で消す。
  */
 
 const META_KEY = "meta:v1";
 const OUTLOOK_KEY = "outlook:v1";
+const RECORDS_KEY = "records:v2";
+const LEGACY_RECORD_PREFIX = "rec:";
 const CURSOR_KEY = "cursor:v1";
+/**
+ * 分割の 1 片の文字数。DO の 1 値は 128 KiB まで。V8 は非 ASCII を含む文字列を
+ * 2 バイト/文字で持つので、32,000 文字なら最悪でも 64 KB に収まる。
+ */
+export const PART_CHARS = 32_000;
 const SESSION_KEY = "session:yahoo";
 
 type MetaSnapshot = Omit<Snapshot, "records" | "outlook">;
 
 interface RpcRequest {
-  op: "get" | "put" | "delete" | "list" | "mget";
+  op: "get" | "put" | "delete" | "list" | "mget" | "mput" | "deletePrefix";
   key?: string;
   keys?: string[];
   prefix?: string;
   value?: unknown;
+  /** mput: まとめて書く値 */
+  entries?: Record<string, unknown>;
+  /** mput: 同じ呼び出しの中で消すキー */
+  deletes?: string[];
+}
+
+/** DO ストレージのうち AnalyticsStore が使う部分 (テストで差し替える) */
+export interface StorageLike {
+  get(key: string): Promise<unknown>;
+  get<T>(keys: string[]): Promise<Map<string, T>>;
+  put(key: string, value: unknown): Promise<void>;
+  put(entries: Record<string, unknown>): Promise<void>;
+  delete(key: string): Promise<boolean>;
+  delete(keys: string[]): Promise<number>;
+  list<T>(opts: { prefix?: string }): Promise<Map<string, T>>;
 }
 
 export class AnalyticsStore {
-  private state: DurableObjectState;
+  private storage: StorageLike;
 
-  constructor(state: DurableObjectState) {
-    this.state = state;
+  /** state は DurableObjectState。テストではストレージだけ持つ偽物を渡す */
+  constructor(state: { storage: unknown }) {
+    this.storage = state.storage as StorageLike;
   }
 
   async fetch(request: Request): Promise<Response> {
@@ -48,7 +82,7 @@ export class AnalyticsStore {
 
     switch (req.op) {
       case "get": {
-        const v = await this.state.storage.get(req.key!);
+        const v = await this.storage.get(req.key!);
         return json({ value: v ?? null });
       }
       case "mget": {
@@ -57,19 +91,39 @@ export class AnalyticsStore {
         const out: Record<string, unknown> = {};
         for (let i = 0; i < keys.length; i += 120) {
           const chunk = keys.slice(i, i + 120);
-          const m = await this.state.storage.get<unknown>(chunk);
+          const m = await this.storage.get<unknown>(chunk);
           for (const [k, v] of m) out[k] = v;
         }
         return json({ values: out });
       }
       case "put":
-        await this.state.storage.put(req.key!, req.value);
+        await this.storage.put(req.key!, req.value);
         return json({ ok: true });
+      case "mput": {
+        // DO の put/delete は 128 キーまでまとめて渡せる。超える場合は分割する。
+        const entries = Object.entries(req.entries ?? {});
+        for (let i = 0; i < entries.length; i += 120) {
+          await this.storage.put(Object.fromEntries(entries.slice(i, i + 120)));
+        }
+        const dels = req.deletes ?? [];
+        for (let i = 0; i < dels.length; i += 120) {
+          await this.storage.delete(dels.slice(i, i + 120));
+        }
+        return json({ ok: true, written: entries.length, deleted: dels.length });
+      }
       case "delete":
-        await this.state.storage.delete(req.key!);
+        await this.storage.delete(req.key!);
         return json({ ok: true });
+      case "deletePrefix": {
+        if (!req.prefix) return json({ error: "prefix required" }, 400);
+        const keys = [...(await this.storage.list<unknown>({ prefix: req.prefix })).keys()];
+        for (let i = 0; i < keys.length; i += 120) {
+          await this.storage.delete(keys.slice(i, i + 120));
+        }
+        return json({ ok: true, deleted: keys.length });
+      }
       case "list": {
-        const m = await this.state.storage.list<unknown>({ prefix: req.prefix ?? "" });
+        const m = await this.storage.list<unknown>({ prefix: req.prefix ?? "" });
         const out: Record<string, unknown> = {};
         for (const [k, v] of m) out[k] = v;
         return json({ values: out });
@@ -121,6 +175,78 @@ export async function kvList<T>(env: Env, prefix: string): Promise<Record<string
   return values ?? {};
 }
 
+export async function kvMput(
+  env: Env,
+  entries: Record<string, unknown>,
+  deletes: string[] = []
+): Promise<void> {
+  if (Object.keys(entries).length === 0 && deletes.length === 0) return;
+  await rpc(env, { op: "mput", entries, deletes });
+}
+
+export async function kvDeletePrefix(env: Env, prefix: string): Promise<number> {
+  const { deleted } = await rpc<{ deleted?: number }>(env, { op: "deletePrefix", prefix });
+  return deleted ?? 0;
+}
+
+/* ---- 大きな値の分割保存 ---- */
+
+interface LargeHeader {
+  __large: 2;
+  parts: number;
+  chars: number;
+}
+
+function isLargeHeader(v: unknown): v is LargeHeader {
+  return (
+    typeof v === "object" && v !== null &&
+    (v as { __large?: unknown }).__large === 2 &&
+    typeof (v as { parts?: unknown }).parts === "number"
+  );
+}
+
+const partKey = (key: string, i: number) => `${key}#${i}`;
+
+/** 値を JSON にして分割保存する。前回より片が減ったら余りを同じ呼び出しで消す */
+export async function kvPutLarge(env: Env, key: string, value: unknown): Promise<number> {
+  const text = JSON.stringify(value);
+  const parts = Math.max(1, Math.ceil(text.length / PART_CHARS));
+  const prev = await kvGet<unknown>(env, key).catch(() => null);
+  const prevParts = isLargeHeader(prev) ? prev.parts : 0;
+
+  const entries: Record<string, unknown> = {};
+  for (let i = 0; i < parts; i++) {
+    entries[partKey(key, i)] = text.slice(i * PART_CHARS, (i + 1) * PART_CHARS);
+  }
+  const header: LargeHeader = { __large: 2, parts, chars: text.length };
+  entries[key] = header;
+  const deletes: string[] = [];
+  for (let i = parts; i < prevParts; i++) deletes.push(partKey(key, i));
+  await kvMput(env, entries, deletes);
+  return parts;
+}
+
+/**
+ * 分割保存した値を読む。ヘッダでない値がそのまま入っていれば
+ * (分割保存を始める前の旧形式) それをそのまま返す。
+ */
+export async function kvGetLarge<T>(env: Env, key: string): Promise<T | null> {
+  const head = await kvGet<unknown>(env, key);
+  if (head === null || head === undefined) return null;
+  if (!isLargeHeader(head)) return head as T;
+  const keys = Array.from({ length: head.parts }, (_, i) => partKey(key, i));
+  const got = await kvMget<string>(env, keys);
+  let text = "";
+  for (const k of keys) {
+    const part = got[k];
+    // 片が欠けていたら壊れた値を返さない (途中で切れた JSON を読むより null のほうが安全)
+    if (typeof part !== "string") return null;
+    text += part;
+  }
+  if (text.length !== head.chars) return null;
+  return JSON.parse(text) as T;
+}
+
 export async function kvMget<T>(env: Env, keys: string[]): Promise<Record<string, T>> {
   if (keys.length === 0) return {};
   const { values } = await rpc<{ values: Record<string, T> }>(env, { op: "mget", keys });
@@ -137,15 +263,33 @@ export async function saveMeta(env: Env, meta: MetaSnapshot): Promise<void> {
   await kvPut(env, META_KEY, meta);
 }
 
+/**
+ * 全銘柄の分析結果を読む。分割保存 (records:v2) が無ければ旧形式 `rec:<symbol>` を読む。
+ */
 export async function loadRecords(env: Env): Promise<Record<string, InstrumentRecord>> {
-  const raw = await kvList<InstrumentRecord>(env, "rec:");
-  const out: Record<string, InstrumentRecord> = {};
-  for (const [k, v] of Object.entries(raw)) out[k.slice(4)] = v;
-  return out;
+  return (await loadRecordsWithSource(env)).records;
 }
 
-export async function saveRecord(env: Env, rec: InstrumentRecord): Promise<void> {
-  await kvPut(env, `rec:${rec.instrument.symbol}`, rec);
+export async function loadRecordsWithSource(
+  env: Env
+): Promise<{ records: Record<string, InstrumentRecord>; legacy: boolean }> {
+  const packed = await kvGetLarge<Record<string, InstrumentRecord>>(env, RECORDS_KEY);
+  if (packed) return { records: packed, legacy: false };
+  const raw = await kvList<InstrumentRecord>(env, LEGACY_RECORD_PREFIX);
+  const out: Record<string, InstrumentRecord> = {};
+  for (const [k, v] of Object.entries(raw)) out[k.slice(LEGACY_RECORD_PREFIX.length)] = v;
+  return { records: out, legacy: Object.keys(out).length > 0 };
+}
+
+/** 全銘柄の分析結果をまとめて保存する。legacy なら旧形式のキーを掃除する */
+export async function saveRecords(
+  env: Env,
+  records: Record<string, InstrumentRecord>,
+  opts: { dropLegacy?: boolean } = {}
+): Promise<number> {
+  const parts = await kvPutLarge(env, RECORDS_KEY, records);
+  if (opts.dropLegacy) await kvDeletePrefix(env, LEGACY_RECORD_PREFIX).catch(() => 0);
+  return parts;
 }
 
 export async function loadOutlook(env: Env): Promise<OutlookBoard | null> {

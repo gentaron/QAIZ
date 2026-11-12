@@ -34,8 +34,9 @@ tag = "v2"
 deleted_classes = ["SnapshotStore"]
 new_sqlite_classes = ["AnalyticsStore"]
 
-# 15分ごとに 1 シャードを更新する。SHARDS=8 なので約 2 時間で全銘柄が一巡する。
-# 日次バーが対象なので、この頻度で十分に新しい。
+# 15分ごとに 1 シャードを更新する。ユニバース ~850 銘柄 (個別株 ~620 は価格+ファンダで
+# 2 本ずつ) を 1 実行 27 本に割るので、SHARDS=auto だと 56 シャード ≒ 14 時間で一巡する。
+# 日次バーが対象なので 1 日 1〜2 回の更新になる。鮮度は record.asOf で銘柄ごとに開示している。
 [triggers]
 crons = ["*/15 * * * *"]
 
@@ -43,9 +44,11 @@ crons = ["*/15 * * * *"]
 # センチメント分析に使うモデル (Workers AI / Meta Llama)
 SENTIMENT_MODEL = "@cf/meta/llama-3.1-8b-instruct"
 
-# ユニバースの分割数。1 実行で回す銘柄数 = ceil(ユニバース / SHARDS)。
-# 「CPU time limit exceeded」が出るようなら増やす (1 回あたりが軽くなる)。
-SHARDS = "8"
+# ユニバースの分割数。"auto" なら、どのシャードも FETCH_BUDGET に収まる最小の数を
+# ユニバースの大きさから自動計算する (src/config/universe.ts の autoShardCount)。
+# 数値で固定すると、銘柄を増やしたときに予算を超えたシャードが毎回 budget-skip になる。
+# 「CPU time limit exceeded」が出るようなら auto より大きい数を入れる (1 回あたりが軽くなる)。
+SHARDS = "auto"
 
 # 1 実行あたりの外部フェッチ上限。Workers 無料プランのサブリクエスト上限
 # (50本/実行) の内側に置く。超えた銘柄は次のシャード巡回で拾われ、

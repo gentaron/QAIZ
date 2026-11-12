@@ -1,4 +1,5 @@
 import {
+  AI_CALL_RESERVE,
   DEFAULT_FETCH_BUDGET,
   DEFAULT_SHARDS,
   REGION_META,
@@ -39,13 +40,14 @@ import { rotationPoint } from "./analytics/rotation.ts";
 import { generateSignals } from "./analytics/signals.ts";
 import { computeTechnicals, sparkline } from "./analytics/technicals.ts";
 import {
-  loadAllSeries,
-  loadRecords,
+  loadMeta,
+  loadRecordsWithSource,
+  loadSeries,
   loadSession,
   nextShard,
   saveMeta,
   saveOutlook,
-  saveRecord,
+  saveRecords,
   saveSeries,
   saveSession,
 } from "./storage.ts";
@@ -75,9 +77,16 @@ import type {
  * ないので record.asOf と dataQuality.lastBarDate をそのまま UI に出す。
  */
 
-/** AI 呼び出し用に取り置く予算 (セクターセンチメント 6 + 概況要約 1) */
-const AI_CALL_RESERVE = 7;
 const SENTIMENT_MAX_CALLS = 6;
+
+/** 価格系列を DO から一度に読む本数 (1 本 ~25 KB。メモリを食い過ぎない大きさ) */
+const SERIES_LOAD_CHUNK = 60;
+
+/** 相関行列に使う銘柄 */
+const CORR_SYMBOLS = [
+  "XLK", "XLF", "XLE", "XLV", "XLY", "XLP", "XLU", "XLI", "XLB", "XLRE", "XLC",
+  "SMH", "GLD", "TLT", "HYG", "BTC-USD", "^GSPC", "^N225", "^STOXX50E", "EEM",
+];
 
 function envInt(v: string | undefined, fallback: number): number {
   const n = Number(v);
@@ -111,7 +120,15 @@ async function fetchOne(
   if (!budget.take(`chart:${inst.symbol}`)) return null;
   try {
     const s = await fetchYahooChart(inst.symbol);
-    if (s) return { ...s, currency: s.currency || inst.currency };
+    if (s) {
+      if (!currencyMatches(inst.currency, s.currency)) {
+        // シンボルが別の銘柄 (別市場・上場廃止後の再利用) を指している疑い。
+        // 名前の付いた別物の価格を流すより、取れなかったことにするほうが安全。
+        errors.push(`currency-mismatch:${inst.symbol}:${s.currency}≠${inst.currency}`);
+        return null;
+      }
+      return { ...s, currency: s.currency || inst.currency };
+    }
   } catch (e) {
     errors.push(`yahoo:${inst.symbol}:${errorLabel(e)}`);
   }
@@ -125,6 +142,20 @@ async function fetchOne(
   }
   errors.push(`no-price:${inst.symbol}`);
   return null;
+}
+
+/**
+ * ユニバースに書いた通貨と、データ源が返した通貨が整合するか。
+ *
+ * ユニバースのシンボルは開発環境から実在確認できない (CLAUDE.md の UNVERSIFIED
+ * 扱い)。シンボルの書き間違いで **別の銘柄** を掴むと、名前だけ正しい
+ * 嘘の系列ができる。通貨は安く確かめられる一致条件なので、ここで落とす。
+ *  - 大文字小文字は無視する (LSE は "GBp" = ペンス建てで返る)
+ *  - データ源が通貨を返さなければ判定しない (欠損は不一致ではない)
+ */
+export function currencyMatches(expected: string, got: string | null | undefined): boolean {
+  if (!got || !expected) return true;
+  return got.toUpperCase() === expected.toUpperCase();
 }
 
 /** 1 銘柄の分析 (価格系列だけから決まる部分) */
@@ -364,32 +395,77 @@ export async function runPipeline(
   // 保持期限を過ぎた日付を少しずつ掃除する。失敗しても分析は続ける。
   const pruned = await prunePit(env).catch(() => ({ deleted: 0, cutoff: "" }));
 
-  /* ---------- 5. 分析 ---------- */
-  const cachedSeries = await loadAllSeries(env).catch(() => ({} as Record<string, Series>));
-  const allSeries: Record<string, Series> = { ...cachedSeries };
-  for (const [k, v] of fetchedSeries) allSeries[k] = v;
-
-  const previous = await loadRecords(env).catch(() => ({} as Record<string, InstrumentRecord>));
+  /* ---------- 5. 分析 ----------
+   *
+   * 以前は毎回 DO から **全銘柄の** 価格系列を読んでいた。~850 銘柄だと
+   * 20 MB 超の JSON を毎回パースすることになり、無料枠の CPU とメモリに収まらない。
+   * 今回取り直していない銘柄は前回の分析結果を使い回すので、系列が要るのは
+   *   - ベンチマーク (今回取った銘柄の β・相関の基準)
+   *   - 相関行列の対象
+   *   - 前回の結果が無い (or 全再計算する) 銘柄
+   * だけ。これらだけを小分けに読む。 */
+  const { records: previous, legacy: legacyRecords } = await loadRecordsWithSource(env).catch(
+    () => ({ records: {} as Record<string, InstrumentRecord>, legacy: false })
+  );
+  const prevMeta = await loadMeta(env).catch(() => null);
   const records: Record<string, InstrumentRecord> = {};
 
+  const benchSymbols = new Set<string>(["^GSPC"]);
+  for (const r of Object.values(REGION_META)) benchSymbols.add(r.benchmark);
+  const fixedSymbols = new Set<string>([...benchSymbols, ...CORR_SYMBOLS]);
+  const baseSeries: Record<string, Series> = {};
+  const fixedToLoad = [...fixedSymbols].filter((s) => !fetchedSeries.has(s));
+  Object.assign(baseSeries, await loadSeries(env, fixedToLoad).catch(() => ({})));
+  for (const [k, v] of fetchedSeries) baseSeries[k] = v;
+
+  const benchOf = (inst: Instrument): Series | null =>
+    baseSeries[REGION_META[inst.region]?.benchmark ?? "^GSPC"] ?? baseSeries["^GSPC"] ?? null;
+
+  /* ---------- 7 (前半). ローテーション ----------
+   * 系列が手元にある回だけ計算し、それ以外は前回の点を使い回す
+   * (日次バーなので 1 サイクル分の遅れは許容範囲)。 */
+  const prevRotation = new Map((prevMeta?.rotation ?? []).map((p) => [p.symbol, p]));
+  const rotationBySymbol = new Map<string, RotationPoint>();
+  const updateRotation = (inst: Instrument, s: Series) => {
+    if (inst.role !== "sector-proxy") return;
+    const bench = baseSeries[REGION_META[inst.region]?.benchmark ?? "^GSPC"];
+    if (!bench || bench.symbol === inst.symbol) return;
+    const p = rotationPoint(inst, s.bars, bench.bars);
+    if (p) rotationBySymbol.set(inst.symbol, p);
+  };
+
+  const analyze = (inst: Instrument, series: Series) => {
+    records[inst.symbol] = analyzeInstrument(inst, series, benchOf(inst));
+    updateRotation(inst, series);
+  };
+
+  const needLoad: Instrument[] = [];
   for (const inst of UNIVERSE) {
-    const series = allSeries[inst.symbol];
-    if (!series) continue;
-
-    const benchSymbol = REGION_META[inst.region]?.benchmark ?? "^GSPC";
-    const bench = allSeries[benchSymbol] ?? allSeries["^GSPC"] ?? null;
-
-    // このシャードで取り直した銘柄だけ重い分析をやり直す。
-    // 他は前回の結果を使い回す (日次バーなので 1 サイクル分の遅れは許容範囲)。
-    const isFresh = fetchedSeries.has(inst.symbol);
     const prev = previous[inst.symbol];
-    let rec: InstrumentRecord;
-    if (isFresh || opts.recomputeAll || !prev) {
-      rec = analyzeInstrument(inst, series, bench);
+    const fresh = fetchedSeries.get(inst.symbol);
+    if (fresh) {
+      // このシャードで取り直した銘柄だけ重い分析をやり直す
+      analyze(inst, fresh);
+    } else if (prev && !opts.recomputeAll) {
+      records[inst.symbol] = { ...prev, instrument: inst };
     } else {
-      rec = { ...prev, instrument: inst };
+      needLoad.push(inst);
     }
+  }
+  for (let i = 0; i < needLoad.length; i += SERIES_LOAD_CHUNK) {
+    const chunk = needLoad.slice(i, i + SERIES_LOAD_CHUNK);
+    const missing = chunk.map((c) => c.symbol).filter((s) => !baseSeries[s]);
+    const loaded = await loadSeries(env, missing).catch(() => ({} as Record<string, Series>));
+    for (const inst of chunk) {
+      const s = baseSeries[inst.symbol] ?? loaded[inst.symbol];
+      if (s) analyze(inst, s);
+    }
+  }
 
+  for (const inst of UNIVERSE) {
+    const rec = records[inst.symbol];
+    if (!rec) continue;
+    const prev = previous[inst.symbol];
     const f = fundamentals.get(inst.symbol);
     if (f) {
       rec.fundamentals = f.fundamentals;
@@ -406,7 +482,6 @@ export async function runPipeline(
       rec.dataQuality.fundamentalsSource =
         rec.dataQuality.fundamentalsSource ?? prev.dataQuality.fundamentalsSource;
     }
-    records[inst.symbol] = rec;
   }
 
   applyCrossSection(records, env.FACTOR_WEIGHTS);
@@ -417,14 +492,11 @@ export async function runPipeline(
   );
   const sectors = buildSectorAggregates(records, sentiment);
 
-  /* ---------- 7. ローテーション ---------- */
+  /* ---------- 7. ローテーション (後半) ---------- */
   const rotation: RotationPoint[] = [];
   for (const inst of UNIVERSE) {
     if (inst.role !== "sector-proxy") continue;
-    const s = allSeries[inst.symbol];
-    const bench = allSeries[REGION_META[inst.region]?.benchmark ?? "^GSPC"];
-    if (!s || !bench || bench.symbol === inst.symbol) continue;
-    const p = rotationPoint(inst, s.bars, bench.bars);
+    const p = rotationBySymbol.get(inst.symbol) ?? prevRotation.get(inst.symbol);
     if (p) rotation.push(p);
   }
 
@@ -464,12 +536,8 @@ export async function runPipeline(
   const outlook = buildOutlook({ sectors, records, rotation, regime, news });
 
   /* ---------- 10. 相関 ---------- */
-  const corrSymbols = [
-    "XLK", "XLF", "XLE", "XLV", "XLY", "XLP", "XLU", "XLI", "XLB", "XLRE", "XLC",
-    "SMH", "GLD", "TLT", "HYG", "BTC-USD", "^GSPC", "^N225", "^STOXX50E", "EEM",
-  ];
-  const corrInputs = corrSymbols
-    .map((s) => ({ s, series: allSeries[s], inst: getInstrument(s) }))
+  const corrInputs = CORR_SYMBOLS
+    .map((s) => ({ s, series: baseSeries[s], inst: getInstrument(s) }))
     .filter((x) => x.series && x.inst)
     .map((x) => ({ symbol: x.s, label: x.inst!.nameJa, bars: x.series!.bars }));
   const correlation = correlationMatrix(corrInputs, 126);
@@ -502,10 +570,15 @@ export async function runPipeline(
 
   // 見通しは柱の内訳を持つぶん重い。meta と同じ値に入れると DO の
   // 1 値あたりの上限 (128 KiB) に当たるので、別キーに分けて保存する。
+  // 銘柄レコードは 1 銘柄 1 キーではなく束ねて保存する (DO 無料枠の書き込み行数対策。
+  // storage.ts の冒頭を参照)。
   await Promise.all([
     saveMeta(env, meta),
     saveOutlook(env, outlook),
-    ...Object.values(records).map((r) => saveRecord(env, r).catch(() => {})),
+    saveRecords(env, records, { dropLegacy: legacyRecords }).catch((e) => {
+      errors.push(`save-records:${errorLabel(e, 60)}`);
+      return 0;
+    }),
   ]);
 
   return { ...meta, outlook, records };

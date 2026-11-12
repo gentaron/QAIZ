@@ -23,6 +23,8 @@ export const SECTOR_META: Record<
   realestate:    { nameJa: "不動産",         nameEn: "Real Estate",            gics: true,  keywords: ["real estate", "REIT", "office vacancy"] },
   gold:          { nameJa: "金・貴金属",     nameEn: "Gold & Precious Metals", gics: false, keywords: ["gold price", "safe haven", "inflation hedge"] },
   crypto:        { nameJa: "暗号資産",       nameEn: "Digital Assets",         gics: false, keywords: ["bitcoin", "crypto", "ethereum"] },
+  bonds:         { nameJa: "債券",           nameEn: "Fixed Income",           gics: false, keywords: ["bond market", "treasury yields", "credit spreads"] },
+  commodities:   { nameJa: "コモディティ",   nameEn: "Commodities",            gics: false, keywords: ["commodities", "oil price", "agriculture prices"] },
   broad:         { nameJa: "市場全体",       nameEn: "Broad Market",           gics: false, keywords: ["stock market", "equity outlook"] },
   macro:         { nameJa: "マクロ",         nameEn: "Macro",                  gics: false, keywords: ["inflation", "central bank", "bond yields"] },
 };
@@ -50,7 +52,7 @@ export const SECTOR_ORDER: SectorId[] = [
   "discretionary", "industrials", "defense", "materials", "energy",
   "financials", "banks", "realestate",
   "health", "biotech", "staples", "utilities",
-  "gold", "crypto", "broad", "macro",
+  "gold", "commodities", "bonds", "crypto", "broad", "macro",
 ];
 
 /**
@@ -63,4 +65,5 @@ export const SECTOR_CYCLICALITY: Partial<Record<SectorId, "cyclical" | "defensiv
   materials: "cyclical", energy: "cyclical", financials: "cyclical", banks: "cyclical",
   realestate: "neutral", health: "defensive", biotech: "neutral",
   staples: "defensive", utilities: "defensive", gold: "defensive", crypto: "cyclical",
+  bonds: "defensive", commodities: "cyclical",
 };

@@ -1,3 +1,5 @@
+import { autoShardCount } from "./universe.ts";
+
 export const VERSION = "1.0.0";
 
 /** キー不要の無料RSSフィード (ニュース/センチメントの取り込み口) */
@@ -15,10 +17,28 @@ export const RSS_FEEDS: { url: string; source: string; region: string }[] = [
 /** 1 実行あたりの外部フェッチ既定上限 (Workers 無料プランのサブリクエスト上限 50 の内側) */
 export const DEFAULT_FETCH_BUDGET = 44;
 
-/** ユニバースの既定分割数 */
-export const DEFAULT_SHARDS = 8;
+/** AI 呼び出し用に取り置く予算 (セクターセンチメント 6 + 概況要約 1) */
+export const AI_CALL_RESERVE = 7;
+
+/** Yahoo の crumb セッション取得 (6 時間に 1 回、2 本) */
+export const SESSION_FETCHES = 2;
+
+/**
+ * 1 実行で価格・ファンダメンタルズの取得に使える本数。
+ * 全体の予算から AI の取り置き・RSS・セッション取得を差し引いた残り。
+ */
+export function priceBudgetPerRun(fetchBudget = DEFAULT_FETCH_BUDGET): number {
+  return Math.max(1, fetchBudget - AI_CALL_RESERVE - RSS_FEEDS.length - SESSION_FETCHES);
+}
+
+/**
+ * ユニバースの既定分割数。ユニバースの大きさと予算から自動で決まる
+ * (wrangler.toml の SHARDS を "auto" にしておけばこの値が使われる)。
+ */
+export const DEFAULT_SHARDS = autoShardCount(priceBudgetPerRun());
 
 export { SECTOR_META, REGION_META, SECTOR_ORDER, SECTOR_CYCLICALITY } from "./sectors.ts";
+export { GICS_SECTORS, INDUSTRY_GROUPS, SECTOR_TO_GICS, expectedGicsSector } from "./gics.ts";
 export {
   UNIVERSE,
   getInstrument,
@@ -26,4 +46,7 @@ export {
   instrumentsInRegion,
   sectorCells,
   shardUniverse,
+  fetchCost,
+  maxShardCost,
+  autoShardCount,
 } from "./universe.ts";
