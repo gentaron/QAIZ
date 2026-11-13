@@ -3,6 +3,7 @@
     python -m qaiz_lab.cli doctor              環境と設定の健全性チェック
     python -m qaiz_lab.cli probe --provider …  データが実際に取れるかを実測
     python -m qaiz_lab.cli pit-sync --url …    Worker の PIT ジャーナルを取り込む
+    python -m qaiz_lab.cli pit-verify          PIT アーカイブの検査 (自動退避の関門)
     python -m qaiz_lab.cli dictionary          DATA_DICTIONARY.md の表を再生成
     python -m qaiz_lab.cli run --experiment R001   研究を再現実行する
     python -m qaiz_lab.cli log                 実験ログの要約
@@ -18,6 +19,8 @@ import argparse
 import json
 import sys
 from pathlib import Path
+
+import pandas as pd
 
 from .config import CONFIG_DIR, DATA_DIR, REPO_ROOT, git_revision
 
@@ -96,31 +99,123 @@ def cmd_pit_sync(args: argparse.Namespace) -> int:
     provider = QaizPitProvider(base_url=args.url)
     raw = provider.fetch_ndjson(start=args.start, end=args.end)
 
-    dest = Path(args.out or (DATA_DIR / "point_in_time" / "qaiz_journal.ndjson"))
-    dest.parent.mkdir(parents=True, exist_ok=True)
+    records = raw.to_dict("records")
+    if getattr(args, "partition", "none") == "month":
+        # 月ごとのファイルに分ける。1 本のファイルに追記し続けると、毎日の差分が
+        # 「巨大なファイルの書き換え」になり、退避先 (git) が重くなる。
+        out_dir = Path(args.out or (DATA_DIR / "point_in_time"))
+        by_month: dict[str, list[dict]] = {}
+        for rec in records:
+            by_month.setdefault(str(rec.get("date"))[:7], []).append(rec)
+        total = 0
+        for month in sorted(by_month):
+            dest = out_dir / f"qaiz_journal-{month}.ndjson"
+            added = _append_pit_records(dest, by_month[month])
+            total += added
+            print(f"  {month}: 新規追加 {added} 件 → {dest}")
+        print(f"取得 {len(raw)} 件 / 新規追加 {total} 件")
+    else:
+        dest = Path(args.out or (DATA_DIR / "point_in_time" / "qaiz_journal.ndjson"))
+        added = _append_pit_records(dest, records)
+        print(f"取得 {len(raw)} 件 / 新規追加 {added} 件 → {dest}")
+    print("追記のみ。既存の観測は書き換えない (PIT の履歴が壊れるため)。")
+    return 0
 
-    existing = set()
+
+def _append_pit_records(dest: Path, records: list[dict]) -> int:
+    """既に在る (date, symbol) を除いて追記する。返り値は追記した件数。
+
+    キーは (date, symbol)。Worker 側が 1 日 1 観測・先勝ちなので、同じキーで
+    observed_at が違う行は来ないはずだが、来ても 2 行目は捨てる (先勝ちを保つ)。
+    """
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    existing: set[tuple] = set()
     if dest.exists():
         with dest.open(encoding="utf-8") as f:
             for line in f:
                 try:
                     r = json.loads(line)
-                    existing.add((r["date"], r["symbol"], r["observed_at"]))
+                    existing.add((r["date"], r["symbol"]))
                 except (json.JSONDecodeError, KeyError):
                     continue
-
     added = 0
     with dest.open("a", encoding="utf-8") as f:
-        for rec in raw.to_dict("records"):
-            key = (rec.get("date"), rec.get("symbol"), rec.get("observed_at"))
+        for rec in records:
+            key = (rec.get("date"), rec.get("symbol"))
             if key in existing:
                 continue
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
             existing.add(key)
             added += 1
+    return added
 
-    print(f"取得 {len(raw)} 件 / 新規追加 {added} 件 → {dest}")
-    print("追記のみ。既存の観測は書き換えない (PIT の履歴が壊れるため)。")
+
+def verify_pit_archive(path: Path) -> dict:
+    """PIT アーカイブを検査して要約を返す。壊れていれば ValueError。
+
+    退避したつもりのファイルが壊れていても、Worker 側の保持期限が過ぎるまで
+    誰も気付かない。気付いたときには元の観測は消えている。だから退避のたびに
+    「全行が読めること・必須項目があること・(date, symbol) が重複しないこと・
+    observed_at がその日付より前になっていないこと」を機械的に確かめる。
+    """
+    import hashlib
+
+    from .providers.base import read_ndjson
+
+    if not path.exists():
+        raise ValueError(f"アーカイブが無い: {path}")
+    try:
+        df = read_ndjson(path)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"パースできない行がある: {e}") from e
+    if df.empty:
+        raise ValueError("アーカイブが空")
+    missing = [c for c in ("date", "symbol", "observed_at") if c not in df.columns]
+    if missing:
+        raise ValueError(f"必須項目が無い: {missing}")
+    if df[["date", "symbol", "observed_at"]].isna().any().any():
+        raise ValueError("date / symbol / observed_at に欠損のある行がある")
+    dup = int(df.duplicated(subset=["date", "symbol"]).sum())
+    if dup:
+        raise ValueError(
+            f"(date, symbol) の重複が {dup} 件。1 日 1 観測・先勝ちの規律が破れている"
+        )
+    # 観測時刻 (UTC) は、その JST 暦日の始まり (= 前日 15:00 UTC) より前にはならない
+    observed = pd.to_datetime(df["observed_at"], utc=True, errors="coerce")
+    if observed.isna().any():
+        raise ValueError("observed_at が時刻として読めない行がある")
+    day_start = pd.to_datetime(df["date"]).dt.tz_localize("Asia/Tokyo").dt.tz_convert("UTC")
+    early = int((observed < day_start).sum())
+    late = int((observed >= day_start + pd.Timedelta(days=1)).sum())
+    if early or late:
+        raise ValueError(
+            f"observed_at が date (JST) の範囲外の行が {early + late} 件。"
+            "観測時刻と日付の対応が壊れている"
+        )
+    return {
+        "file": path.name,
+        "records": int(len(df)),
+        "days": int(df["date"].nunique()),
+        "symbols": int(df["symbol"].nunique()),
+        "oldest": str(df["date"].min()),
+        "newest": str(df["date"].max()),
+        "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+    }
+
+
+def cmd_pit_verify(args: argparse.Namespace) -> int:
+    """PIT アーカイブの検査。壊れていれば非 0 で終わる (自動退避の関門)。"""
+    path = Path(args.path or (DATA_DIR / "point_in_time" / "qaiz_journal.ndjson"))
+    try:
+        summary = verify_pit_archive(path)
+    except ValueError as e:
+        print(f"NG: {e}", file=sys.stderr)
+        return 1
+    if args.manifest:
+        Path(args.manifest).write_text(
+            json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
+    print(json.dumps(summary, ensure_ascii=False))
     return 0
 
 
@@ -239,8 +334,16 @@ def main(argv: list[str] | None = None) -> int:
     ps.add_argument("--url", required=True, help="QAIZ Worker のベースURL")
     ps.add_argument("--start", default=None)
     ps.add_argument("--end", default=None)
-    ps.add_argument("--out", default=None)
+    ps.add_argument("--out", default=None,
+                    help="出力ファイル。--partition month のときは出力ディレクトリ")
+    ps.add_argument("--partition", default="none", choices=["none", "month"],
+                    help="month なら qaiz_journal-YYYY-MM.ndjson に分けて追記する")
     ps.set_defaults(fn=cmd_pit_sync)
+
+    pv = sub.add_parser("pit-verify", help="PIT アーカイブを検査する (重複・欠損・時刻の整合)")
+    pv.add_argument("--path", default=None)
+    pv.add_argument("--manifest", default=None, help="要約 (件数・sha256) の書き出し先")
+    pv.set_defaults(fn=cmd_pit_verify)
 
     pd_ = sub.add_parser("dictionary", help="DATA_DICTIONARY.md を再生成")
     pd_.add_argument("--check", action="store_true", help="更新せず差分の有無だけ検査 (CI用)")

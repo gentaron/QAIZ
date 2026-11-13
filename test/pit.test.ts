@@ -5,6 +5,9 @@ import {
   PIT_RETENTION_DAYS,
   PIT_SCHEMA_VERSION,
   jstDate,
+  PIT_INDEX_KEY,
+  loadPitIndex,
+  loadPitPage,
   loadPitRecords,
   pitKey,
   pitStatus,
@@ -24,8 +27,12 @@ import type { Consensus, Env, Fundamentals } from "../src/types.ts";
  */
 
 /** Durable Object の代わりにメモリ上のストアを持つ最小の Env スタブ。 */
-function fakeEnv(): Env & { _store: Map<string, unknown> } {
+type FakeEnv = Env & { _store: Map<string, unknown>; _ops: { fullScans: number } };
+
+function fakeEnv(): FakeEnv {
   const store = new Map<string, unknown>();
+  // `pit:` 全体を走査した回数。通常運転でここが増えたら、蓄積とともに止まる実装
+  const ops = { fullScans: 0 };
   const stub = {
     fetch: async (_url: string, init?: { body?: string }) => {
       const req = JSON.parse(init?.body ?? "{}") as {
@@ -49,6 +56,7 @@ function fakeEnv(): Env & { _store: Map<string, unknown> } {
           payload = { ok: true };
           break;
         case "list": {
+          if (req.prefix === "pit:") ops.fullScans++;
           const values: Record<string, unknown> = {};
           for (const [k, v] of store) if (k.startsWith(req.prefix ?? "")) values[k] = v;
           payload = { values };
@@ -58,6 +66,21 @@ function fakeEnv(): Env & { _store: Map<string, unknown> } {
           const values: Record<string, unknown> = {};
           for (const k of req.keys ?? []) if (store.has(k)) values[k] = store.get(k);
           payload = { values };
+          break;
+        }
+        case "keys":
+          ops.fullScans += req.prefix === "pit:" ? 1 : 0;
+          payload = { keys: [...store.keys()].filter((k) => k.startsWith(req.prefix ?? "")).sort() };
+          break;
+        case "deletePrefix": {
+          let deleted = 0;
+          for (const k of [...store.keys()]) {
+            if (k.startsWith(req.prefix ?? "\u0000")) {
+              store.delete(k);
+              deleted++;
+            }
+          }
+          payload = { deleted };
           break;
         }
         default:
@@ -72,7 +95,8 @@ function fakeEnv(): Env & { _store: Map<string, unknown> } {
       get: () => stub as unknown as DurableObjectStub,
     },
     _store: store,
-  } as unknown as Env & { _store: Map<string, unknown> };
+    _ops: ops,
+  } as unknown as FakeEnv;
   return env;
 }
 
@@ -186,6 +210,53 @@ test("recordPitObservations: 中身が空なら記録しない", async () => {
   );
   assert.equal(written, 0);
   assert.equal(env._store.size, 0);
+});
+
+test("索引: 記録・状態確認・掃除・エクスポートがジャーナル全体を走査しない", async () => {
+  const env = fakeEnv();
+  const day = 86400_000;
+  const obs = (s: string) => ({ symbol: s, fundamentals: fundamentals(), consensus: null });
+  for (let i = 0; i < 6; i++) await recordPitObservations(env, [obs("A"), obs("B")], T0 + i * day);
+  const idx = await loadPitIndex(env);
+  assert.equal(Object.keys(idx.days).length, 6);
+  assert.equal(idx.days["2026-09-10"], 2);
+
+  // 索引ができた後は、どの操作も `pit:` 全体を読まない。
+  // (最初の 1 回だけ、索引を作るためにキー名を走査する)
+  const scansAfterIndex = env._ops.fullScans;
+  await pitStatus(env, T0);
+  await prunePit(env, T0);
+  await recordPitObservations(env, [obs("C")], T0 + 7 * day);
+  await loadPitPage(env, { maxDays: 2 });
+  assert.equal(env._ops.fullScans, scansAfterIndex, "通常運転でジャーナル全体を走査している");
+});
+
+test("索引: 無い状態 (移行前の環境) からはキー名だけで作り直す", async () => {
+  const env = fakeEnv();
+  await recordPitObservations(env, [{ symbol: "A", fundamentals: fundamentals(), consensus: null }], T0);
+  env._store.delete(PIT_INDEX_KEY);
+  const idx = await loadPitIndex(env);
+  assert.deepEqual(idx.days, { "2026-09-10": 1 });
+  assert.ok(env._store.has(PIT_INDEX_KEY), "作り直した索引が保存されていない");
+});
+
+test("loadPitPage: 日数で区切り、続きの日付を返す", async () => {
+  const env = fakeEnv();
+  const day = 86400_000;
+  for (let i = 0; i < 5; i++) {
+    await recordPitObservations(
+      env, [{ symbol: "A", fundamentals: fundamentals(), consensus: null }], T0 + i * day
+    );
+  }
+  const p1 = await loadPitPage(env, { maxDays: 2 });
+  assert.deepEqual(p1.records.map((r) => r.date), ["2026-09-10", "2026-09-11"]);
+  assert.equal(p1.nextFrom, "2026-09-12");
+  const p2 = await loadPitPage(env, { from: p1.nextFrom!, maxDays: 2 });
+  const p3 = await loadPitPage(env, { from: p2.nextFrom!, maxDays: 2 });
+  assert.equal(p3.nextFrom, null);
+  // ページを繋ぐと欠けも重複も無い
+  const all = [...p1.records, ...p2.records, ...p3.records].map((r) => r.date);
+  assert.deepEqual(all, ["2026-09-10", "2026-09-11", "2026-09-12", "2026-09-13", "2026-09-14"]);
 });
 
 test("loadPitRecords: 期間で絞り込め、日付順に並ぶ", async () => {

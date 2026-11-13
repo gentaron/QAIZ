@@ -16,7 +16,13 @@ import {
   loadRecords,
   loadSeries,
 } from "./storage.ts";
-import { loadPitRecords, pitStatus, toNdjson } from "./pit.ts";
+import {
+  PIT_EXPORT_DEFAULT_DAYS,
+  PIT_EXPORT_MAX_DAYS,
+  loadPitPage,
+  pitStatus,
+  toNdjson,
+} from "./pit.ts";
 import { PRESETS, SUMMARY_FIELDS, runScreener } from "./analytics/screener.ts";
 import type { Filter, Operator, ScreenerQuery } from "./analytics/screener.ts";
 import type { Env, InstrumentRecord, RegionId, SectorId } from "./types.ts";
@@ -57,7 +63,7 @@ export { AnalyticsStore };
  *   GET  /api/outlook?region=US     セクター先行き見通しランキング
  *   GET  /api/news                  収集済みニュース + AI 概況要約
  *   GET  /api/pit/status            Point-in-Time ジャーナルの蓄積状況
- *   GET  /api/pit/export?from=&to=  PIT ジャーナルの NDJSON エクスポート (研究ラボ用)
+ *   GET  /api/pit/export?from=&to=&days=  PIT ジャーナルの NDJSON エクスポート (ページ送り。研究ラボ用)
  *   POST /api/refresh?shard=n&full=1  パイプライン手動実行 (Bearer REFRESH_TOKEN 必須)
  *   GET  /*                         静的ダッシュボード
  */
@@ -180,21 +186,27 @@ async function handleApi(
   }
 
   if (path === "/api/pit/export") {
+    // 1 回で返すのは最大 days 日ぶん (既定 3、上限 7)。全期間を 1 応答にすると、
+    // 蓄積が進んだ時点で Worker のメモリと CPU を超える。続きは
+    // X-QAIZ-PIT-Next-From の日付を from に渡して取りに来る。
     const from = url.searchParams.get("from") ?? undefined;
     const to = url.searchParams.get("to") ?? undefined;
-    const limit = Number(url.searchParams.get("limit")) || undefined;
-    const records = await loadPitRecords(env, { from, to, limit });
+    const daysParam = Number(url.searchParams.get("days"));
+    const maxDays = Number.isFinite(daysParam) && daysParam >= 1
+      ? Math.min(PIT_EXPORT_MAX_DAYS, Math.floor(daysParam))
+      : PIT_EXPORT_DEFAULT_DAYS;
+    const page = await loadPitPage(env, { from, to, maxDays });
+    const headers: Record<string, string> = {
+      "Content-Type": "application/x-ndjson; charset=utf-8",
+      // 観測は追記のみで書き換わらないが、新しい観測が増えるのでキャッシュは短く
+      "Cache-Control": "public, max-age=300",
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Expose-Headers": "X-QAIZ-PIT-Records, X-QAIZ-PIT-Next-From",
+      "X-QAIZ-PIT-Records": String(page.records.length),
+    };
+    if (page.nextFrom) headers["X-QAIZ-PIT-Next-From"] = page.nextFrom;
     // NDJSON で返す。ラボ側は 1 行ずつ追記マージするので、配列より扱いやすい。
-    return new Response(toNdjson(records), {
-      status: 200,
-      headers: {
-        "Content-Type": "application/x-ndjson; charset=utf-8",
-        // 観測は追記のみで書き換わらないが、新しい観測が増えるのでキャッシュは短く
-        "Cache-Control": "public, max-age=300",
-        "Access-Control-Allow-Origin": "*",
-        "X-QAIZ-PIT-Records": String(records.length),
-      },
-    });
+    return new Response(toNdjson(page.records), { status: 200, headers });
   }
 
   /* ---- 予測履歴 (スナップショットとは独立に積み上がる) ---- */
