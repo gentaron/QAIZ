@@ -765,7 +765,7 @@ function panelPipeline(m, generatedAt) {
         </div>
       </div>
     </div>
-    <div class="note">ユニバースは 15 分ごとに 1 シャードずつ更新される (全周 約2時間)。銘柄ごとに鮮度が違うため、各レコードの as-of を個別詳細に表示している。<b>ファンダメンタルズが取得できなかった銘柄は推定値で埋めず、空欄のままにしている。</b></div>
+    <div class="note">ユニバースは 15 分ごとに 1 シャードずつ更新される (${m.shards} シャード = 全周 ${(m.shards * 15 / 60).toFixed(1)} 時間)。指数・マクロ・セクター代表だけは余った予算で別に取り直す${m.quality && m.quality.hotAgeHours ? ` (実測: 取得からの経過 中央値 ${m.quality.hotAgeHours.p50} 時間 / 最大 ${m.quality.hotAgeHours.max} 時間)` : ""}。銘柄ごとに鮮度が違うため、各レコードの as-of を個別詳細に表示している。<b>ファンダメンタルズが取得できなかった銘柄は推定値で埋めず、空欄のままにしている。</b></div>
   </div>`;
 }
 

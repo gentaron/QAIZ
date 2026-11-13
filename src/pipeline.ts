@@ -38,6 +38,7 @@ import {
   parseWeights,
 } from "./analytics/factors.ts";
 import { recordForecasts } from "./forecast.ts";
+import { computeQuality } from "./quality.ts";
 import { buildOutlook } from "./analytics/outlook.ts";
 import { computeRegime, computeRegionalTrends } from "./analytics/regime.ts";
 import { computePriceSummary } from "./analytics/returns.ts";
@@ -46,6 +47,8 @@ import { rotationPoint } from "./analytics/rotation.ts";
 import { generateSignals } from "./analytics/signals.ts";
 import { computeTechnicals, sparkline } from "./analytics/technicals.ts";
 import {
+  kvGet,
+  kvPut,
   loadMeta,
   loadRecordsWithSource,
   loadSeries,
@@ -84,6 +87,51 @@ import type {
  */
 
 const SENTIMENT_MAX_CALLS = 6;
+
+/**
+ * ニュースと AI を回す間隔 (シャード番号がこの倍数の回だけ)。15 分 × 4 = 1 時間に 1 回。
+ *
+ * 以前は毎回 (15 分ごと) RSS 8 本と AI 最大 7 回を使っていた。見出しは 15 分では
+ * ほとんど変わらないので、その 15 本を 4 回に 3 回は「指数・マクロ・セクター代表の
+ * 取り直し」に回す。シャードの大きさは変えないので、全銘柄の一巡 (約 24 時間) は延びない。
+ */
+export const NEWS_EVERY = 4;
+
+/** 回していない回に、前回の結果を引き継いでよい最大の古さ */
+const NEWS_MAX_AGE_MS = 3 * 3600_000;
+
+const HOT_CURSOR_KEY = "cursor:hot:v1";
+
+/**
+ * 指数・マクロ・セクター代表 (約 100 本)。個別株と同じ 24 時間周期で回すと、
+ * 「米国が引けて 46 分経っても S&P 500 が前日の終値のまま」になる (2026-11-14 に実際に
+ * 起きた)。レジーム・ローテーション・見通しはこの 100 本だけで決まるので、ここだけ速く回す。
+ */
+export function hotList(universe: Instrument[] = UNIVERSE): Instrument[] {
+  return universe
+    .filter((i) => i.role === "benchmark" || i.role === "macro" || i.role === "sector-proxy")
+    .sort((a, b) => (a.priority ?? 5) - (b.priority ?? 5) || a.symbol.localeCompare(b.symbol));
+}
+
+/** カーソル位置から、今回のシャードに入っていないものを最大 n 本選ぶ */
+export function pickHot(
+  hot: Instrument[],
+  cursor: number,
+  n: number,
+  exclude: Set<string>
+): { picked: Instrument[]; next: number } {
+  const picked: Instrument[] = [];
+  if (hot.length === 0 || n <= 0) return { picked, next: cursor };
+  let i = ((cursor % hot.length) + hot.length) % hot.length;
+  let steps = 0;
+  while (picked.length < n && steps < hot.length) {
+    const inst = hot[i];
+    if (!exclude.has(inst.symbol)) picked.push(inst);
+    i = (i + 1) % hot.length;
+    steps++;
+  }
+  return { picked, next: i };
+}
 
 /** 価格系列を DO から一度に読む本数 (1 本 ~25 KB。メモリを食い過ぎない大きさ) */
 const SERIES_LOAD_CHUNK = 60;
@@ -181,9 +229,12 @@ export function analyzeInstrument(
   if (bars.length < 252) warnings.push(`価格データが${bars.length}本のみ (1年未満の指標は算出不可)`);
   if (series.source === "stooq") warnings.push("Stooq由来: 配当調整なし。配当込みリターンとは差が出る");
 
+  // asOf は **価格を取得した時刻**。以前は分析した時刻を入れていたので、保存済みの系列を
+  // 再計算しただけで「更新時刻は新しいのに価格は古い」レコードができていた。
+  const fetchedAt = series.fetchedAt || new Date().toISOString();
   return {
     instrument: inst,
-    asOf: new Date().toISOString(),
+    asOf: fetchedAt,
     price,
     technicals,
     risk,
@@ -200,6 +251,8 @@ export function analyzeInstrument(
       priceSource: series.source,
       fundamentalsSource: null,
       lastBarDate: new Date(bars[bars.length - 1].t * 1000).toISOString().slice(0, 10),
+      fetchedAt,
+      processedAt: new Date().toISOString(),
       warnings,
     },
   };
@@ -367,16 +420,22 @@ export async function runPipeline(
   const shards = envInt(env.SHARDS, DEFAULT_SHARDS);
   // AI 呼び出し (セクターセンチメント最大 6 + 概況要約 1) の枠を先に取り置く。
   // 価格取得に先着で食われると、概況の要約が毎回出なくなる。
-  const budget = new FetchBudget(
-    envInt(env.FETCH_BUDGET, DEFAULT_FETCH_BUDGET),
-    AI_CALL_RESERVE
-  );
-
   const shard = opts.shard !== undefined ? opts.shard : await nextShard(env, shards);
   const targets = shardUniverse(shard, shards);
+  const prevMeta = await loadMeta(env).catch(() => null);
+
+  // ニュースと AI は 4 回に 1 回。前回の結果が無い・古すぎるときは今回回す。
+  const prevNewsAge = prevMeta?.newsBrief?.asOf ? started - Date.parse(prevMeta.newsBrief.asOf) : Infinity;
+  const newsRun = shard % NEWS_EVERY === 0 || !prevMeta || !(prevNewsAge < NEWS_MAX_AGE_MS);
+  const budget = new FetchBudget(
+    envInt(env.FETCH_BUDGET, DEFAULT_FETCH_BUDGET),
+    newsRun ? AI_CALL_RESERVE : 0
+  );
 
   /* ---------- 1. ニュース ---------- */
-  const news = await fetchNews(budget).catch(() => [] as NewsItem[]);
+  const news = newsRun
+    ? await fetchNews(budget).catch(() => [] as NewsItem[])
+    : prevMeta?.news ?? [];
 
   /* ---------- 2. Yahoo セッション (ファンダ取得用) ---------- */
   let session = await loadSession(env).catch(() => null);
@@ -393,7 +452,6 @@ export async function runPipeline(
   );
   const fetchedSeries = new Map<string, Series>();
   for (const s of fetched) if (s) fetchedSeries.set(s.symbol, s);
-  await Promise.all([...fetchedSeries.values()].map((s) => saveSeries(env, s).catch(() => {})));
 
   /* ---------- 4. ファンダメンタルズ ---------- */
   const fundamentals = new Map<
@@ -413,6 +471,24 @@ export async function runPipeline(
       }
     });
   }
+
+  /* ---------- 4.2 指数・マクロ・セクター代表の取り直し ----------
+   * シャードとファンダを取り終えて余った予算を使う (2 本は Stooq への退避用に残す)。
+   * ニュースを回さない回は 15 本ほど余るので、約 100 本が 2 時間あまりで一巡する。 */
+  let hotRefreshed = 0;
+  const hotBudget = Math.max(0, budget.remaining - (newsRun ? AI_CALL_RESERVE : 0) - 2);
+  if (hotBudget > 0) {
+    const cursor = (await kvGet<number>(env, HOT_CURSOR_KEY).catch(() => null)) ?? 0;
+    const { picked, next } = pickHot(hotList(), cursor, hotBudget, new Set(targets.map((t) => t.symbol)));
+    const got = await mapWithConcurrency(picked, 4, (inst) => fetchOne(inst, budget, errors));
+    for (const s of got) {
+      if (!s) continue;
+      fetchedSeries.set(s.symbol, s);
+      hotRefreshed++;
+    }
+    await kvPut(env, HOT_CURSOR_KEY, next).catch(() => {});
+  }
+  await Promise.all([...fetchedSeries.values()].map((s) => saveSeries(env, s).catch(() => {})));
 
   /* ---------- 4.5 PIT ジャーナルへの記録 ----------
    *
@@ -453,7 +529,6 @@ export async function runPipeline(
   const { records: previous, legacy: legacyRecords } = await loadRecordsWithSource(env).catch(
     () => ({ records: {} as Record<string, InstrumentRecord>, legacy: false })
   );
-  const prevMeta = await loadMeta(env).catch(() => null);
   const records: Record<string, InstrumentRecord> = {};
 
   const benchSymbols = new Set<string>(["^GSPC"]);
@@ -533,9 +608,16 @@ export async function runPipeline(
   applyCrossSection(records, env.FACTOR_WEIGHTS, { now: started });
 
   /* ---------- 6. 集計 ---------- */
-  const sentiment = await computeSentiment(env, news, budget, SENTIMENT_MAX_CALLS).catch(
-    () => new Map<string, SentimentResult>()
-  );
+  // 回さない回は、前回のセクター集計に付いていた判定をそのまま使う (新しく作らない)
+  const sentiment = newsRun
+    ? await computeSentiment(env, news, budget, SENTIMENT_MAX_CALLS).catch(
+        () => new Map<string, SentimentResult>()
+      )
+    : new Map<string, SentimentResult>(
+        (prevMeta?.sectors ?? [])
+          .filter((x) => x.sentiment)
+          .map((x) => [`${x.region}/${x.sector}`, x.sentiment!] as [string, SentimentResult])
+      );
   const sectors = buildSectorAggregates(records, sentiment);
 
   /* ---------- 7. ローテーション (後半) ---------- */
@@ -586,7 +668,10 @@ export async function runPipeline(
    */
   const briefContext: BriefContext = { regime, breadth, sectors };
   let newsBrief: NewsBrief;
-  if (budget.takeReserved("ai-brief")) {
+  if (!newsRun && prevMeta?.newsBrief) {
+    // 前回の要約を引き継ぐ。asOf は作った時刻のままなので、古さは画面で分かる
+    newsBrief = prevMeta.newsBrief;
+  } else if (budget.takeReserved("ai-brief")) {
     newsBrief = await generateNewsBrief(env, news, briefContext).catch((e) =>
       ruleBasedBrief(news, briefContext, `要約の生成に失敗: ${errorLabel(e, 40)}`)
     );
@@ -613,19 +698,9 @@ export async function runPipeline(
     return { recorded: 0, scored: 0 };
   });
 
-  /* ---------- 9-e. データ品質 ---------- */
-  const staleList = list.filter((r) => isStale(r, started));
-  const quality = {
-    fresh: list.length - staleList.length,
-    stale: staleList.length,
-    missing: UNIVERSE.length - list.length,
-    staleAfterDays: STALE_AFTER_DAYS,
-    oldestBarDate: list.reduce<string | null>(
-      (a, r) => (a === null || r.dataQuality.lastBarDate < a ? r.dataQuality.lastBarDate : a),
-      null
-    ),
-    staleSample: staleList.slice(0, 12).map((r) => r.instrument.symbol),
-  };
+  /* ---------- 9-e. データ品質 ----------
+   * 鮮度・市場への追随・怪しい値を集計する。各レコードの behindMarket もここで付く。 */
+  const quality = computeQuality(records, UNIVERSE, started, isStale, STALE_AFTER_DAYS);
 
   /* ---------- 10. 相関 ---------- */
   const corrInputs = CORR_SYMBOLS
@@ -657,6 +732,8 @@ export async function runPipeline(
       elapsedMs: Date.now() - started,
       errors: [...errors, ...budget.skipped.map((s) => `budget-skip:${s}`)].slice(0, 30),
       pit: { written: pitWritten, pruned: pruned.deleted },
+      newsRefreshed: newsRun,
+      hotRefreshed,
       quality,
       forecasts,
     },
