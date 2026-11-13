@@ -1,0 +1,141 @@
+{
+ "type": "FeatureCollection",
+ "metadata": {
+  "generated": 1794571064000,
+  "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=2026-10-01&minmagnitude=6.3&orderby=time",
+  "title": "USGS Earthquakes",
+  "status": 200,
+  "api": "2.8.4",
+  "count": 3
+ },
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "mag": 6.4,
+    "place": "30 km WSW of Lata, Solomon Islands",
+    "time": 1794195299466,
+    "updated": 1794282147855,
+    "tz": null,
+    "url": "https://earthquake.usgs.gov/earthquakes/eventpage/us7000tx16",
+    "detail": "https://earthquake.usgs.gov/fdsnws/event/1/query?eventid=us7000tx16&format=geojson",
+    "felt": 2,
+    "cdi": 5.8,
+    "mmi": 6.361,
+    "alert": "green",
+    "status": "reviewed",
+    "tsunami": 0,
+    "sig": 631,
+    "net": "us",
+    "code": "7000tx16",
+    "ids": ",us7000tx16,usauto7000tx16,atto7tyf,",
+    "sources": ",us,usauto,at,",
+    "types": ",dyfi,ground-failure,internal-moment-tensor,internal-origin,losspager,moment-tensor,origin,phase-data,shakemap,",
+    "nst": 129,
+    "dmin": 5.706,
+    "rms": 0.87,
+    "gap": 29,
+    "magType": "mww",
+    "type": "earthquake",
+    "title": "M 6.4 - 30 km WSW of Lata, Solomon Islands"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     165.5616,
+     -10.8669,
+     17
+    ]
+   },
+   "id": "us7000tx16"
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "mag": 6.4,
+    "place": "southeast of Easter Island",
+    "time": 1793260190096,
+    "updated": 1794471510586,
+    "tz": null,
+    "url": "https://earthquake.usgs.gov/earthquakes/eventpage/us7000ttxz",
+    "detail": "https://earthquake.usgs.gov/fdsnws/event/1/query?eventid=us7000ttxz&format=geojson",
+    "felt": null,
+    "cdi": null,
+    "mmi": 0,
+    "alert": "green",
+    "status": "reviewed",
+    "tsunami": 0,
+    "sig": 630,
+    "net": "us",
+    "code": "7000ttxz",
+    "ids": ",usauto7000ttxz,us7000ttxz,",
+    "sources": ",usauto,us,",
+    "types": ",internal-moment-tensor,losspager,moment-tensor,origin,phase-data,shakemap,",
+    "nst": 81,
+    "dmin": 13.383,
+    "rms": 1.02,
+    "gap": 32,
+    "magType": "mww",
+    "type": "earthquake",
+    "title": "M 6.4 - southeast of Easter Island"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -98.0105,
+     -36.4649,
+     10
+    ]
+   },
+   "id": "us7000ttxz"
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "mag": 6.5,
+    "place": "Bonin Islands, Japan region",
+    "time": 1792894162321,
+    "updated": 1794548377184,
+    "tz": null,
+    "url": "https://earthquake.usgs.gov/earthquakes/eventpage/us6000u4r9",
+    "detail": "https://earthquake.usgs.gov/fdsnws/event/1/query?eventid=us6000u4r9&format=geojson",
+    "felt": 1,
+    "cdi": 1,
+    "mmi": 0,
+    "alert": "green",
+    "status": "reviewed",
+    "tsunami": 1,
+    "sig": 650,
+    "net": "us",
+    "code": "6000u4r9",
+    "ids": ",us6000u4r9,attnfxzn,usauto6000u4r9,",
+    "sources": ",us,at,usauto,",
+    "types": ",dyfi,impact-link,internal-moment-tensor,internal-origin,losspager,moment-tensor,origin,phase-data,shakemap,",
+    "nst": 158,
+    "dmin": 2.311,
+    "rms": 0.75,
+    "gap": 24,
+    "magType": "mww",
+    "type": "earthquake",
+    "title": "M 6.5 - Bonin Islands, Japan region"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     139.7102,
+     27.8093,
+     475
+    ]
+   },
+   "id": "us6000u4r9"
+  }
+ ],
+ "bbox": [
+  -98.0105,
+  -36.4649,
+  10,
+  168.2783,
+  52.0153,
+  475
+ ]
+}
