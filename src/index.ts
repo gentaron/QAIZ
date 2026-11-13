@@ -16,11 +16,20 @@ import {
   loadRecords,
   loadSeries,
 } from "./storage.ts";
-import { loadPitRecords, pitStatus, toNdjson } from "./pit.ts";
+import {
+  PIT_EXPORT_DEFAULT_DAYS,
+  PIT_EXPORT_MAX_DAYS,
+  loadPitPage,
+  pitStatus,
+  toNdjson,
+} from "./pit.ts";
 import { PRESETS, SUMMARY_FIELDS, runScreener } from "./analytics/screener.ts";
 import type { Filter, Operator, ScreenerQuery } from "./analytics/screener.ts";
 import type { Env, InstrumentRecord, RegionId, SectorId } from "./types.ts";
 import { buildFeed, regimeItem } from "./feed.ts";
+import { buildAtlas } from "./atlas.ts";
+import { loadLedger, loadScorecardSummary } from "./forecast.ts";
+import { acquireRunSlot, authorizeRefresh } from "./guard.ts";
 
 export { AnalyticsStore };
 
@@ -47,12 +56,15 @@ export { AnalyticsStore };
  *   GET  /api/regime                相場レジーム判定
  *   GET  /api/feed                  ネットワーク向けの出口 (gentaron.feed/1)
  *   GET  /api/correlation           相関行列・主成分・クラスタ
- *   GET  /api/factors               ファクターランキング
+ *   GET  /api/factors?group=equity  ファクターランキング (個別株 / fund で土俵を分ける)
+ *   GET  /api/atlas                 全銘柄の地形を 1 往復で配る束 (保有を問い合わせに載せない連携用)
+ *   GET  /api/forecasts             予測履歴の採点 (書き換えない台帳からの集計)
+ *   GET  /api/forecasts/{symbol}    セクター代表 1 本の予測履歴
  *   GET  /api/outlook?region=US     セクター先行き見通しランキング
  *   GET  /api/news                  収集済みニュース + AI 概況要約
  *   GET  /api/pit/status            Point-in-Time ジャーナルの蓄積状況
- *   GET  /api/pit/export?from=&to=  PIT ジャーナルの NDJSON エクスポート (研究ラボ用)
- *   POST /api/refresh?shard=n&full=1  パイプライン手動実行
+ *   GET  /api/pit/export?from=&to=&days=  PIT ジャーナルの NDJSON エクスポート (ページ送り。研究ラボ用)
+ *   POST /api/refresh?shard=n&full=1  パイプライン手動実行 (Bearer REFRESH_TOKEN 必須)
  *   GET  /*                         静的ダッシュボード
  */
 
@@ -63,7 +75,7 @@ function json(data: unknown, status = 200, maxAge = 120): Response {
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": status === 200 ? `public, max-age=${maxAge}` : "no-store",
       "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Headers": "Content-Type",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization",
       "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
     },
   });
@@ -174,24 +186,59 @@ async function handleApi(
   }
 
   if (path === "/api/pit/export") {
+    // 1 回で返すのは最大 days 日ぶん (既定 3、上限 7)。全期間を 1 応答にすると、
+    // 蓄積が進んだ時点で Worker のメモリと CPU を超える。続きは
+    // X-QAIZ-PIT-Next-From の日付を from に渡して取りに来る。
     const from = url.searchParams.get("from") ?? undefined;
     const to = url.searchParams.get("to") ?? undefined;
-    const limit = Number(url.searchParams.get("limit")) || undefined;
-    const records = await loadPitRecords(env, { from, to, limit });
+    const daysParam = Number(url.searchParams.get("days"));
+    const maxDays = Number.isFinite(daysParam) && daysParam >= 1
+      ? Math.min(PIT_EXPORT_MAX_DAYS, Math.floor(daysParam))
+      : PIT_EXPORT_DEFAULT_DAYS;
+    const page = await loadPitPage(env, { from, to, maxDays });
+    const headers: Record<string, string> = {
+      "Content-Type": "application/x-ndjson; charset=utf-8",
+      // 観測は追記のみで書き換わらないが、新しい観測が増えるのでキャッシュは短く
+      "Cache-Control": "public, max-age=300",
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Expose-Headers": "X-QAIZ-PIT-Records, X-QAIZ-PIT-Next-From",
+      "X-QAIZ-PIT-Records": String(page.records.length),
+    };
+    if (page.nextFrom) headers["X-QAIZ-PIT-Next-From"] = page.nextFrom;
     // NDJSON で返す。ラボ側は 1 行ずつ追記マージするので、配列より扱いやすい。
-    return new Response(toNdjson(records), {
-      status: 200,
-      headers: {
-        "Content-Type": "application/x-ndjson; charset=utf-8",
-        // 観測は追記のみで書き換わらないが、新しい観測が増えるのでキャッシュは短く
-        "Cache-Control": "public, max-age=300",
-        "Access-Control-Allow-Origin": "*",
-        "X-QAIZ-PIT-Records": String(records.length),
-      },
-    });
+    return new Response(toNdjson(page.records), { status: 200, headers });
+  }
+
+  /* ---- 予測履歴 (スナップショットとは独立に積み上がる) ---- */
+  if (path === "/api/forecasts") {
+    return json(await loadScorecardSummary(env), 200, 300);
+  }
+  if (path.startsWith("/api/forecasts/")) {
+    const symbol = decodeURIComponent(path.slice("/api/forecasts/".length));
+    const ledger = await loadLedger(env, symbol);
+    if (!ledger) return json({ error: `${symbol} の予測履歴はまだ無い` }, 404);
+    return json(ledger, 200, 300);
   }
 
   if (path === "/api/refresh" && request.method === "POST") {
+    // 認証 → 重複排除の順。未認証の連打で枠を消費させない。
+    const auth = authorizeRefresh(request, env);
+    if (!auth.ok) return json({ ok: false, error: auth.error }, auth.status);
+    const slot = await acquireRunSlot(env);
+    if (!slot.acquired) {
+      return new Response(
+        JSON.stringify({ ok: false, error: "直前の実行から間隔が短い", retryAfterSec: slot.retryAfterSec }),
+        {
+          status: 429,
+          headers: {
+            "Content-Type": "application/json; charset=utf-8",
+            "Cache-Control": "no-store",
+            "Retry-After": String(slot.retryAfterSec),
+            "Access-Control-Allow-Origin": "*",
+          },
+        }
+      );
+    }
     const shardParam = url.searchParams.get("shard");
     const snapshot = await runPipeline(env, {
       shard: shardParam !== null ? Number(shardParam) : undefined,
@@ -216,8 +263,11 @@ async function handleApi(
 
   const meta = await loadMeta(env);
   if (!meta) {
-    // 初回アクセス: バックグラウンドで生成を始め、クライアントにはポーリングを促す
-    ctx.waitUntil(runPipeline(env).catch(() => {}));
+    // 初回アクセス: バックグラウンドで生成を始め、クライアントにはポーリングを促す。
+    // ここは認証なしで届くので、実行枠が取れたときだけ走らせる (ポーリングのたびに
+    // パイプラインが多重起動するのを防ぐ)。
+    const slot = await acquireRunSlot(env).catch(() => ({ acquired: false, retryAfterSec: 60 }));
+    if (slot.acquired) ctx.waitUntil(runPipeline(env).catch(() => {}));
     return json(
       { status: "generating", message: "初回データを収集中。数十秒後に再読み込みしてください。" },
       503
@@ -227,6 +277,7 @@ async function handleApi(
   /* ---- 記録を要するエンドポイント ---- */
   const needsRecords =
     path === "/api/overview" ||
+    path === "/api/atlas" ||
     path === "/api/screener" ||
     path === "/api/factors" ||
     path === "/api/compare" ||
@@ -235,22 +286,29 @@ async function handleApi(
   const records = needsRecords ? await loadRecords(env) : {};
   const list = Object.values(records);
 
-  const needsOutlook = path === "/api/overview" || path === "/api/outlook";
+  const needsOutlook =
+    path === "/api/overview" || path === "/api/outlook" || path === "/api/atlas";
   const outlook = needsOutlook ? await loadOutlook(env) : null;
 
   switch (true) {
     case path === "/api/overview": {
       // ダッシュボードの初期描画に必要なものだけを 1 往復で返す。
       // 全レコードを載せると数百 KB になるので、上位だけ要約する。
+      // 個別株 (5 因子) とファンド (2 因子) は土俵が違うので、同じ表に並べない。
       const top = runScreener(list, {
-        roles: ["constituent", "sector-proxy"],
+        roles: ["constituent"],
         sort: [{ field: "factors.composite", dir: "desc" }],
         limit: 25,
       });
       const bottom = runScreener(list, {
-        roles: ["constituent", "sector-proxy"],
+        roles: ["constituent"],
         sort: [{ field: "factors.composite", dir: "asc" }],
         limit: 10,
+      });
+      const fundTop = runScreener(list, {
+        roles: ["sector-proxy"],
+        sort: [{ field: "factors.composite", dir: "desc" }],
+        limit: 12,
       });
       const macro = runScreener(list, {
         roles: ["macro", "benchmark"],
@@ -276,9 +334,18 @@ async function handleApi(
         outlook,
         leaders: top,
         laggards: bottom,
+        fundLeaders: fundTop,
+        rankingNote:
+          "leaders / laggards は個別株だけ (ファンダ込みの 5 因子)。fundLeaders はセクター代表 ETF だけ " +
+          "(勢いと低ボラの 2 因子)。土俵が違うので点数を横に比べない。",
         macro,
         meta: meta.meta,
       });
+    }
+
+    case path === "/api/atlas": {
+      const forecasts = await loadScorecardSummary(env).catch(() => null);
+      return json(buildAtlas(meta, records, outlook, forecasts), 200, 300);
     }
 
     case path === "/api/sectors": {
@@ -382,8 +449,9 @@ async function handleApi(
     case path === "/api/factors": {
       const region = url.searchParams.get("region");
       const sector = url.searchParams.get("sector");
+      const group = url.searchParams.get("group") === "fund" ? "fund" : "equity";
       const result = runScreener(list, {
-        roles: ["constituent", "sector-proxy"],
+        roles: [group === "fund" ? "sector-proxy" : "constituent"],
         regions: region ? [region as RegionId] : undefined,
         sectors: sector ? [sector as SectorId] : undefined,
         sort: [{ field: "factors.composite", dir: "desc" }],
@@ -398,9 +466,11 @@ async function handleApi(
       });
       return json({
         generatedAt: meta.generatedAt,
+        group,
         note:
-          "value/quality/growth はセクター内の相対評価、momentum/lowVol はユニバース全体の相対評価。" +
-          "composite はそれらの Z スコアを加重平均したもの。",
+          "group=equity は個別株 (5 因子、被覆 6 割以上)、group=fund はセクター代表 ETF (勢い・低ボラの 2 因子)。" +
+          "順位も Z スコアも group の中だけで取っている。value/quality/growth はセクター内の相対評価。" +
+          "ウェイトは設計値で、実データでの検証は済んでいない。",
         ...result,
       });
     }
@@ -483,7 +553,7 @@ export default {
         status: 204,
         headers: {
           "Access-Control-Allow-Origin": "*",
-          "Access-Control-Allow-Headers": "Content-Type",
+          "Access-Control-Allow-Headers": "Content-Type, Authorization",
           "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
         },
       });

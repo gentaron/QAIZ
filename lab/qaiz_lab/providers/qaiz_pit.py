@@ -105,14 +105,7 @@ class QaizPitProvider:
         if self.archive_path and Path(self.archive_path).exists():
             raw = read_ndjson(self.archive_path)
         elif self.base_url:
-            qs = []
-            if start:
-                qs.append(f"from={start}")
-            if end:
-                qs.append(f"to={end}")
-            url = f"{self.base_url}/api/pit/export" + ("?" + "&".join(qs) if qs else "")
-            text = retry_with_backoff(lambda: _get_text(url))
-            raw = read_ndjson(text)
+            raw = self._fetch_pages(start=start, end=end)
         else:
             raise RuntimeError(
                 "base_url も archive_path も設定されていない。"
@@ -130,6 +123,40 @@ class QaizPitProvider:
         if end:
             raw = raw[raw["date"] <= end]
         return raw
+
+    def _fetch_pages(self, *, start: str | None, end: str | None) -> pd.DataFrame:
+        """`/api/pit/export` をページ送りで最後まで読む。
+
+        Worker は 1 応答あたり数日ぶんしか返さず、続きがあれば
+        `X-QAIZ-PIT-Next-From` に次の開始日を入れる。ヘッダが無ければ最終ページ
+        (ページ送りに対応する前の Worker は常に 1 ページで全件を返す)。
+
+        途中のページが取れなければ例外にする。**取れた分だけで続行しない** —
+        欠けた期間が「観測が無かった日」と区別できなくなる。
+        """
+        frames: list[pd.DataFrame] = []
+        cursor = start
+        seen: set[str] = set()
+        while True:
+            qs = [f"days={PAGE_DAYS}"]
+            if cursor:
+                qs.append(f"from={cursor}")
+            if end:
+                qs.append(f"to={end}")
+            url = f"{self.base_url}/api/pit/export?" + "&".join(qs)
+            text, next_from = retry_with_backoff(lambda u=url: _get_page(u))
+            page = read_ndjson(text)
+            if not page.empty:
+                frames.append(page)
+            if not next_from:
+                break
+            if next_from in seen or (cursor is not None and next_from <= cursor):
+                raise RuntimeError(
+                    f"PIT エクスポートのページ送りが進まない (next={next_from}, cursor={cursor})"
+                )
+            seen.add(next_from)
+            cursor = next_from
+        return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
 
     def to_pit_table(
         self,
@@ -195,6 +222,16 @@ class QaizPitProvider:
             "推定でも規則からの逆算でもない。"
         )
         return table
+
+
+#: 1 ページで要求する日数 (Worker 側の上限は 7)
+PAGE_DAYS = 7
+
+
+def _get_page(url: str, timeout: int = 60) -> tuple[str, str | None]:
+    """本文と、続きの開始日 (無ければ None) を返す。"""
+    with urllib.request.urlopen(url, timeout=timeout) as res:
+        return res.read().decode("utf-8"), res.headers.get("X-QAIZ-PIT-Next-From")
 
 
 def _get_text(url: str, timeout: int = 60) -> str:

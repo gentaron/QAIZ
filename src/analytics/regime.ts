@@ -1,4 +1,4 @@
-import type { Breadth, InstrumentRecord, Regime } from "../types.ts";
+import type { Breadth, InstrumentRecord, Regime, RegionId, RegionalTrend } from "../types.ts";
 import { isNum, round } from "./stats.ts";
 
 /**
@@ -11,6 +11,13 @@ import { isNum, round } from "./stats.ts";
  *
  * 判定は「今どういう地形にいるか」の記述であって、予測ではない。
  * playbook もその地形で外しにくい戦術に限定している。
+ *
+ * 対象市場を混ぜない: トレンドは S&P500 と **米国個別株の幅** だけで決める。
+ * 以前は世界全体 (ETF 込み) の幅を米国のトレンドに混ぜていた。他地域は
+ * computeRegionalTrends が、その地域の指数とその地域の幅で別に判定する。
+ *
+ * evidence の読み (reading) は、スコアに使った閾値と同じ条件から作る。
+ * 判定が中立なのに文章だけ「信用不安」と書く、といった食い違いを作らない。
  */
 
 interface Ctx {
@@ -21,39 +28,44 @@ function spread(a: number | null | undefined, b: number | null | undefined): num
   return isNum(a) && isNum(b) ? a - b : null;
 }
 
-export function computeRegime(
-  records: Record<string, InstrumentRecord>,
-  breadth: Breadth | null
-): Regime | null {
-  const ctx: Ctx = { get: (s) => records[s] };
-  const spx = ctx.get("^GSPC");
-  if (!spx) return null;
+/** トレンド加点の最大値 (200日線 1 + クロス 0.7 + ADX 0.4 + 幅 0.6) */
+const TREND_SCORE_MAX = 2.7;
 
-  const evidence: Regime["evidence"] = [];
+type Ev = Regime["evidence"];
 
-  /* --- トレンド --- */
-  let trendScore = 0;
-  const above200 = spx.technicals.ma.above.sma200;
+/**
+ * 1 つの指数についてトレンドの向きと判定強度を出す。
+ * 幅 (breadth) はその指数と同じ市場のものだけを渡すこと。
+ */
+function trendAxis(
+  bench: InstrumentRecord,
+  benchName: string,
+  breadth: Breadth | null,
+  breadthName: string,
+  evidence: Ev
+): { trend: Regime["trend"]; strength: number } {
+  let score = 0;
+  const above200 = bench.technicals.ma.above.sma200;
   if (above200 !== null) {
-    trendScore += above200 ? 1 : -1;
+    score += above200 ? 1 : -1;
     evidence.push({
-      name: "S&P500 対 200日線",
-      value: spx.technicals.ma.deviation200,
+      name: `${benchName} 対 200日線`,
+      value: bench.technicals.ma.deviation200,
       reading: above200 ? "200日線の上 (上昇基調)" : "200日線の下 (下降基調)",
     });
   }
-  if (spx.technicals.ma.cross !== "none") {
-    trendScore += spx.technicals.ma.cross === "golden" ? 0.7 : -0.7;
+  if (bench.technicals.ma.cross !== "none") {
+    score += bench.technicals.ma.cross === "golden" ? 0.7 : -0.7;
     evidence.push({
-      name: "50日線 / 200日線",
+      name: `${benchName} 50日線 / 200日線`,
       value: null,
-      reading: spx.technicals.ma.cross === "golden" ? "ゴールデンクロス" : "デッドクロス",
+      reading: bench.technicals.ma.cross === "golden" ? "ゴールデンクロス" : "デッドクロス",
     });
   }
-  const adx = spx.technicals.adx;
+  const adx = bench.technicals.adx;
   if (adx) {
     evidence.push({
-      name: "S&P500 ADX(14)",
+      name: `${benchName} ADX(14)`,
       value: adx.adx,
       reading:
         adx.regime === "trending"
@@ -62,21 +74,78 @@ export function computeRegime(
             ? "方向感なし (レンジ)"
             : "移行期",
     });
-    if (adx.regime === "ranging") trendScore *= 0.5;
-    else trendScore += adx.direction === "up" ? 0.4 : -0.4;
+    if (adx.regime === "ranging") score *= 0.5;
+    else score += adx.direction === "up" ? 0.4 : -0.4;
   }
-  if (breadth && isNum(breadth.pctAbove200dma)) {
+  if (breadth && isNum(breadth.pctAbove200dma) && breadth.evaluated200 >= 3) {
     const p = breadth.pctAbove200dma;
-    trendScore += p >= 60 ? 0.6 : p <= 40 ? -0.6 : 0;
+    score += p >= 60 ? 0.6 : p <= 40 ? -0.6 : 0;
     evidence.push({
-      name: "200日線超えの銘柄比率",
+      name: `${breadthName}の 200日線超え比率`,
       value: p,
-      reading: `${p.toFixed(0)}% — 上昇の裾野は${p >= 60 ? "広い" : p <= 40 ? "狭い" : "まちまち"}`,
+      reading:
+        `${p.toFixed(0)}% (判定できた ${breadth.evaluated200} / 対象 ${breadth.count} 銘柄) — ` +
+        `上昇の裾野は${p >= 60 ? "広い" : p <= 40 ? "狭い" : "まちまち"}`,
     });
   }
+  return {
+    trend: score >= 1 ? "bull" : score <= -1 ? "bear" : "range",
+    strength: round(Math.min(1, Math.abs(score) / TREND_SCORE_MAX), 2)!,
+  };
+}
 
-  const trend: Regime["trend"] = trendScore >= 1 ? "bull" : trendScore <= -1 ? "bear" : "range";
-  const trendConfidence = round(Math.min(1, Math.abs(trendScore) / 2.7), 2)!;
+/** 閾値と同じ条件から 3 値の読みを作る (判定と文章を食い違わせない) */
+function threeWay(x: number, hi: number, lo: number, up: string, down: string, flat: string): string {
+  return x > hi ? up : x < lo ? down : flat;
+}
+
+/**
+ * 地域ごとのトレンド。その地域の指数と、その地域の個別株の幅だけを使う。
+ * ボラティリティとリスク選好は米ドル建ての世界指標なので、ここでは判定しない。
+ */
+export function computeRegionalTrends(
+  records: Record<string, InstrumentRecord>,
+  regions: { region: RegionId; nameJa: string; benchmark: string; breadth: Breadth | null }[]
+): RegionalTrend[] {
+  const out: RegionalTrend[] = [];
+  for (const r of regions) {
+    const bench = records[r.benchmark];
+    if (!bench) continue;
+    const evidence: Ev = [];
+    const axis = trendAxis(bench, bench.instrument.nameJa, r.breadth, `${r.nameJa}個別株`, evidence);
+    out.push({
+      region: r.region,
+      nameJa: r.nameJa,
+      benchmark: r.benchmark,
+      trend: axis.trend,
+      strength: axis.strength,
+      breadthEvaluated: r.breadth && isNum(r.breadth.pctAbove200dma) ? r.breadth.evaluated200 : null,
+      evidence,
+    });
+  }
+  return out;
+}
+
+/**
+ * @param usBreadth 米国個別株の幅。世界全体の幅を渡してはいけない
+ * @param regional  computeRegionalTrends の結果 (そのまま載せるだけ)
+ */
+export function computeRegime(
+  records: Record<string, InstrumentRecord>,
+  usBreadth: Breadth | null,
+  regional: RegionalTrend[] = []
+): Regime | null {
+  const ctx: Ctx = { get: (s) => records[s] };
+  const spx = ctx.get("^GSPC");
+  if (!spx) return null;
+
+  const evidence: Regime["evidence"] = [];
+  const breadth = usBreadth;
+
+  /* --- トレンド --- */
+  const axis = trendAxis(spx, "S&P500", breadth, "米国個別株", evidence);
+  const trend = axis.trend;
+  const trendStrength = axis.strength;
 
   /* --- ボラティリティ --- */
   let volatility: Regime["volatility"] = "normal";
@@ -118,10 +187,17 @@ export function computeRegime(
   const creditSpread = spread(hyg?.price.r3m, lqd?.price.r3m);
   if (creditSpread !== null) {
     riskScore += creditSpread > 0.005 ? 1 : creditSpread < -0.005 ? -1 : 0;
+    // HYG と LQD は金利感応度 (デュレーション) も違う。これは債券 ETF 同士の
+    // リターン差であって、信用スプレッド (OAS) そのものではない。
     evidence.push({
-      name: "信用スプレッド代理 (HYG − LQD, 3ヶ月)",
+      name: "HY 対 IG の相対パフォーマンス (HYG − LQD, 3ヶ月リターン差)",
       value: round(creditSpread, 4),
-      reading: `${(creditSpread * 100).toFixed(2)}pt — ハイイールドが投資適格に${creditSpread >= 0 ? "優位 (リスク選好)" : "劣後 (信用不安)"}`,
+      reading: `${(creditSpread * 100).toFixed(2)}pt — ${threeWay(
+        creditSpread, 0.005, -0.005,
+        "ハイイールドが投資適格に優位 (リスク選好)",
+        "ハイイールドが投資適格に劣後 (信用への警戒)",
+        "差は小さい (中立)"
+      )}。信用スプレッドそのものではない`,
     });
   }
   const copper = ctx.get("HG=F");
@@ -132,7 +208,12 @@ export function computeRegime(
     evidence.push({
       name: "銅 / 金 (3ヶ月リターン差)",
       value: round(cg, 4),
-      reading: `${(cg * 100).toFixed(1)}pt — 実需 (銅) が退避 (金) に${cg >= 0 ? "勝っている" : "負けている"}`,
+      reading: `${(cg * 100).toFixed(1)}pt — ${threeWay(
+        cg, 0.02, -0.02,
+        "実需 (銅) が退避 (金) に勝っている",
+        "実需 (銅) が退避 (金) に負けている",
+        "差は小さい (中立)"
+      )}`,
     });
   }
   const rut = ctx.get("^RUT");
@@ -142,7 +223,9 @@ export function computeRegime(
     evidence.push({
       name: "小型 / 大型 (ラッセル2000 − S&P500, 3ヶ月)",
       value: round(smallLarge, 4),
-      reading: `${(smallLarge * 100).toFixed(1)}pt — 小型株が${smallLarge >= 0 ? "優位" : "劣後"}`,
+      reading: `${(smallLarge * 100).toFixed(1)}pt — ${threeWay(
+        smallLarge, 0.01, -0.01, "小型株が優位", "小型株が劣後", "差は小さい (中立)"
+      )}`,
     });
   }
   const tnx = ctx.get("^TNX");
@@ -150,7 +233,11 @@ export function computeRegime(
     evidence.push({
       name: "米10年金利",
       value: tnx.price.last,
-      reading: `${tnx.price.last.toFixed(2)}% (1ヶ月 ${isNum(tnx.price.r1m) ? (tnx.price.r1m! * 100).toFixed(1) : "?"}%) — 金利は${isNum(tnx.price.r1m) && tnx.price.r1m! > 0 ? "上昇" : "低下"}方向`,
+      reading: isNum(tnx.price.r1m)
+        ? `${tnx.price.last.toFixed(2)}% (1ヶ月 ${(tnx.price.r1m * 100).toFixed(1)}%) — 金利は${
+            tnx.price.r1m > 0 ? "上昇" : tnx.price.r1m < 0 ? "低下" : "横ばい"
+          }方向`
+        : `${tnx.price.last.toFixed(2)}% — 1ヶ月の変化は算出できない`,
     });
   }
   const dxy = ctx.get("DX-Y.NYB");
@@ -159,7 +246,12 @@ export function computeRegime(
     evidence.push({
       name: "ドル指数 (3ヶ月)",
       value: round(dxy.price.r3m, 4),
-      reading: `${(dxy.price.r3m! * 100).toFixed(1)}% — ドル${dxy.price.r3m! > 0 ? "高 (新興国・商品に逆風)" : "安 (リスク資産に追い風)"}`,
+      reading: `${(dxy.price.r3m! * 100).toFixed(1)}% — ${threeWay(
+        dxy.price.r3m!, 0.03, -0.03,
+        "ドル高 (新興国・商品に逆風)",
+        "ドル安 (リスク資産に追い風)",
+        "ドルはほぼ横ばい (中立)"
+      )}`,
     });
   }
 
@@ -172,7 +264,13 @@ export function computeRegime(
     playbook.push("順張りが機能しやすい地形。モメンタム上位・200日線上の銘柄を軸に。");
     playbook.push("バリュエーションの割高さは短期では効きにくい。撤退ルールを価格 (移動平均割れ) で持つ。");
   } else if (trend === "bull" && riskAppetite !== "risk-on") {
-    playbook.push("指数は上だが裾野が弱い。クオリティ (高ROE・低負債) に寄せ、低流動性の小型は避ける。");
+    // 「裾野が弱い」と書けるのは、実際に幅を測ってそうだったときだけ。
+    const p200 = breadth && isNum(breadth.pctAbove200dma) ? breadth.pctAbove200dma : null;
+    playbook.push(
+      p200 !== null && p200 < 50
+        ? `指数は上だが裾野が弱い (米国個別株の 200日線超えは ${p200.toFixed(0)}%)。クオリティ (高ROE・低負債) に寄せ、低流動性の小型は避ける。`
+        : "指数は上だが、リスク選好の指標 (HY/IG・銅/金・小型/大型・ドル) は揃っていない。クオリティ (高ROE・低負債) に寄せ、低流動性の小型は避ける。"
+    );
   } else if (trend === "bear") {
     playbook.push("下降基調。押し目買いより戻り売られの確認を優先。現金比率が最大のポジション。");
     playbook.push("低ボラ・ディフェンシブ (生活必需品/公益/ヘルスケア) の相対優位が出やすい。");
@@ -191,7 +289,14 @@ export function computeRegime(
   return {
     asOf: new Date().toISOString(),
     trend,
-    trendConfidence,
+    trendStrength,
+    trendConfidence: trendStrength,
+    scope: {
+      trend: "米国 (S&P500 と米国個別株の幅)",
+      volatility: "米国 (VIX)",
+      riskAppetite: "米ドル建ての世界指標 (HY/IG・銅/金・小型/大型・ドル指数)",
+    },
+    regional,
     volatility,
     riskAppetite,
     evidence,

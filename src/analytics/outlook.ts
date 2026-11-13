@@ -93,7 +93,7 @@ const SCORE_Z_RESOLUTION = 0.0025;
  *
  * score は「上がる確率」ではない。同じ土俵に並べたときの**相対的な
  * 有利さの順位**である。確率として読ませないために direction と
- * conviction (確信度) を必ず併記し、想定変動幅は ATR から別に出す。
+ * conviction (材料一致度。確率ではない) を必ず併記し、想定変動幅は ATR から別に出す。
  */
 
 /** 想定する時間軸。柱のウェイトはこの horizon を前提に決めてある */
@@ -291,7 +291,7 @@ const PILLARS: PillarDef[] = [
     reading: (f, z) =>
       z === null
         ? "アナリスト予想が取得できていない"
-        : `EPS改定 ${fmtSigned(f.epsRevisionNet, 2)} / 目標まで ${fmtPct(f.upsideToTarget)} — 予想は${z >= 0 ? "上向き" : "下向き"}に改定`,
+        : `EPS改定 ${isNum(f.epsRevisionNet) ? fmtSigned(f.epsRevisionNet, 2) : "未観測"} / 目標まで ${isNum(f.upsideToTarget) ? fmtPct(f.upsideToTarget) : "未観測"} — 地域内では相対的に${z >= 0 ? "強い" : "弱い"}`,
   },
   {
     key: "valuation",
@@ -459,10 +459,10 @@ export function regimeTilt(f: {
     notes.push("リスクオフ");
   }
   if (r.trend === "bull") {
-    tilt += 0.4 * sign * r.trendConfidence;
+    tilt += 0.4 * sign * r.trendStrength;
     notes.push("上昇基調");
   } else if (r.trend === "bear") {
-    tilt -= 0.4 * sign * r.trendConfidence;
+    tilt -= 0.4 * sign * r.trendStrength;
     notes.push("下降基調");
   }
   if (r.volatility === "stress") {
@@ -789,7 +789,11 @@ export function buildOutlook(input: OutlookInput): OutlookBoard | null {
       .slice(0, 3)
       .map((p) => `${p.label}: ${p.reading}`);
 
-    const direction: SectorOutlook["direction"] = z >= 0.25 ? "up" : z <= -0.25 ? "down" : "neutral";
+    // 画面に出す (丸めた) z から方向を決める。丸める前の値で判定すると、
+    // 「z = 0.25 と表示されているのに neutral」という食い違いが境界で起きる。
+    const zShown = Math.abs(z) < SCORE_Z_RESOLUTION ? 0 : round(z, 3)!;
+    const direction: SectorOutlook["direction"] =
+      zShown >= 0.25 ? "up" : zShown <= -0.25 ? "down" : "neutral";
     const headlines = matchHeadlines(news, SECTOR_META[f.agg.sector].keywords, 5);
 
     return {
@@ -801,7 +805,7 @@ export function buildOutlook(input: OutlookInput): OutlookBoard | null {
       memberCount: f.agg.memberCount,
       // score の分解能 (0.1 点 = |z| 0.0025) より小さい z は 0 に揃える。
       // 揃えないと「z はマイナスなのに score は中立の 50」という食い違いが出る。
-      z: Math.abs(z) < SCORE_Z_RESOLUTION ? 0 : round(z, 3)!,
+      z: zShown,
       score: zToScore(Math.abs(z) < SCORE_Z_RESOLUTION ? 0 : z)!,
       direction,
       horizon: OUTLOOK_HORIZON,
@@ -816,6 +820,7 @@ export function buildOutlook(input: OutlookInput): OutlookBoard | null {
       thesis: buildThesis(f, z, direction, drivers, risks),
       invalidation: buildInvalidation(f, direction),
       expectedMove1m: isNum(f.atrPercent) ? round(f.atrPercent * Math.sqrt(21), 4) : null,
+      expectedMoveBasis: EXPECTED_MOVE_BASIS,
       sentiment: f.agg.sentiment,
       headlines,
     };
@@ -871,7 +876,8 @@ export function buildOutlook(input: OutlookInput): OutlookBoard | null {
     method:
       "13本の柱 (トレンド / 相対力 / 加速 / 短期リバーサル / 参加の幅 / 業績改定 / バリュエーション / 質・成長 / リスク / ニュース / レジーム整合 / 平均回帰 / 市場の地合い) を " +
       "地域内で標準化してウェイト加重した合成シグナル。score は上昇確率ではなく、同じ土俵に並べたときの相対順位を 0-100 に写したもの。" +
-      "想定時間軸は " + OUTLOOK_HORIZON + "。柱が食い違っているケースは conviction が下がる。",
+      "想定時間軸は " + OUTLOOK_HORIZON + "。conviction は材料一致度 (被覆 × 柱の一致率 × シグナルの強さ) で、" +
+      "当たる確率ではない。柱が食い違っているケースは下がる。ウェイトは設計値で、実データでの検証は済んでいない。",
     weights: PILLARS.map((p) => ({
       key: p.key,
       label: p.label,
@@ -880,6 +886,9 @@ export function buildOutlook(input: OutlookInput): OutlookBoard | null {
     })),
   };
 }
+
+const EXPECTED_MOVE_BASIS =
+  "ATR(14)% × √21 の参考レンジ。ATR はリターンの標準偏差ではなく、確率の付いた予測区間でもない";
 
 /** プール単位で Z を取る (プールをまたいだ比較はしない) */
 function zByPool(raw: (number | null)[], pools: PoolKey[]): (number | null)[] {
@@ -916,10 +925,10 @@ function buildThesis(
   const name = f.agg.nameJa;
   const head =
     direction === "up"
-      ? `${name}は ${OUTLOOK_HORIZON} で買い優位`
+      ? `${name}は地域内で相対的に強い材料が多い (時間軸 ${OUTLOOK_HORIZON})`
       : direction === "down"
-        ? `${name}は ${OUTLOOK_HORIZON} で売り優位 (または回避)`
-        : `${name}は方向感に乏しい`;
+        ? `${name}は地域内で相対的に弱い材料が多い (時間軸 ${OUTLOOK_HORIZON})`
+        : `${name}は材料が拮抗している`;
 
   const bits: string[] = [];
   if (isNum(f.rsRatio)) {
@@ -933,11 +942,8 @@ function buildThesis(
   if (isNum(f.pctAbove200dma)) {
     bits.push(`構成銘柄の ${fmtPctPoint(f.pctAbove200dma)} が 200日線の上`);
   }
-  if (isNum(f.epsRevisionNet) || isNum(f.upsideToTarget)) {
-    bits.push(
-      `アナリスト予想は${isNum(f.epsRevisionNet) && f.epsRevisionNet < 0 ? "下方" : "上方"}改定寄り`
-    );
-  }
+  const analyst = analystBit(f.epsRevisionNet, f.upsideToTarget);
+  if (analyst) bits.push(analyst);
 
   const counter =
     direction === "up" && risks.length > 0
@@ -947,6 +953,28 @@ function buildThesis(
         : "";
 
   return `${head} (合成Z ${fmtSigned(z, 2)})。${bits.join("、")}${bits.length ? "。" : ""}${counter}`;
+}
+
+/**
+ * アナリスト予想についての一文。
+ *
+ * 改定の向きを書けるのは、改定を実際に観測できたときだけ。以前は EPS 改定が
+ * 欠損でも目標株価との乖離さえあれば「上方改定寄り」と書いていた。
+ * 目標株価との乖離は「改定」ではないので、別の事実として書く。
+ */
+export function analystBit(
+  epsRevisionNet: number | null,
+  upsideToTarget: number | null
+): string | null {
+  if (isNum(epsRevisionNet)) {
+    return `アナリスト予想は${
+      epsRevisionNet > 0 ? "上方改定寄り" : epsRevisionNet < 0 ? "下方改定寄り" : "上方と下方が拮抗"
+    }`;
+  }
+  if (isNum(upsideToTarget)) {
+    return `目標株価までの乖離は ${fmtPct(upsideToTarget)} (予想改定は未観測)`;
+  }
+  return null;
 }
 
 /**

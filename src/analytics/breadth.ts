@@ -9,9 +9,12 @@ import { isNum, mean, round } from "./stats.ts";
  * 広いのか狭いのかが 1 行で分かる。
  */
 export function computeBreadth(scope: string, records: InstrumentRecord[]): Breadth | null {
-  // マクロ (金利・為替・商品) と業種・テーマ・国・債券 ETF (role "etf") は除く。
-  // 債券 ETF や国 ETF が混ざると「株の上昇の広がり」ではなくなる。
-  const rs = records.filter((r) => r.instrument.role !== "macro" && r.instrument.role !== "etf");
+  // 数えるのは個別株 (role "constituent") だけ。
+  // 以前は macro と etf だけを除いていたので、セクター代表 ETF・金・債券 ETF・
+  // 指数そのものが母数に残り、「株の上昇の広がり」ではないものを測っていた。
+  const rs = records.filter(
+    (r) => r.instrument.role === "constituent" && r.instrument.assetClass === "equity"
+  );
   if (rs.length < 3) return null;
 
   const above50 = rs.map((r) => r.technicals.ma.above.sma50).filter((x): x is boolean => x !== null);
@@ -43,7 +46,10 @@ export function computeBreadth(scope: string, records: InstrumentRecord[]): Brea
 
   return {
     scope,
+    basis: "個別株のみ (ETF・指数・商品・為替は母数に入れない)",
     count: rs.length,
+    evaluated50: above50.length,
+    evaluated200: above200.length,
     pctAbove50dma: pct(above50),
     pctAbove200dma: p200,
     advancers,

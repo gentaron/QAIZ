@@ -83,7 +83,7 @@ test("分類: 全セクター ID がメタ定義を持つ", () => {
 /** Yahoo の取引所サフィックス → 取引通貨 */
 const SUFFIX_CURRENCY: Record<string, string> = {
   T: "JPY", L: "GBP", DE: "EUR", PA: "EUR", AS: "EUR", MI: "EUR", MC: "EUR", HE: "EUR",
-  BR: "EUR", SW: "CHF", CO: "DKK", ST: "SEK", HK: "HKD", SS: "CNY", SZ: "CNY",
+  BR: "EUR", SW: "CHF", CO: "DKK", ST: "SEK", OL: "NOK", HK: "HKD", SS: "CNY", SZ: "CNY",
   NS: "INR", KS: "KRW", TW: "TWD", AX: "AUD", TO: "CAD", SA: "BRL",
 };
 
@@ -122,6 +122,28 @@ test("通貨照合: 一致・大文字小文字違い (GBp)・欠損は通し、
 /* ------------------------------------------------------------------ */
 /* シャードと無料枠の予算                                              */
 /* ------------------------------------------------------------------ */
+
+test("シャード: 全銘柄が 24 時間以内に一巡する (無料枠で持てるユニバースの上限)", () => {
+  // cron は 15 分ごと = 1 日 96 実行。シャード数が 96 以上になると一巡が 1 日を超え、
+  // 日次の横断比較に 2 日前の価格が混ざる。ちょうど 96 だと各シャードが毎日同じ時刻に
+  // 当たり、特定の市場だけ常に場中の価格を拾うので、95 以下に抑える。
+  assert.ok(
+    DEFAULT_SHARDS <= 95,
+    `シャード数 ${DEFAULT_SHARDS} — ユニバースが無料枠の 1 日一巡の上限を超えている。銘柄を減らすこと`
+  );
+});
+
+test("拡張ユニバース: 中核より後に取りに行く (priority 6) / 個別株だけ", () => {
+  const ext = UNIVERSE.filter((i) => i.priority === 6);
+  assert.ok(ext.length > 400, `拡張ユニバースが ${ext.length} 銘柄しか無い`);
+  for (const i of ext) {
+    assert.equal(i.role, "constituent", i.symbol);
+    assert.equal(i.assetClass, "equity", i.symbol);
+    assert.ok(i.industry, `${i.symbol} に産業グループが無い`);
+  }
+  const core = UNIVERSE.filter((i) => (i.priority ?? 5) < 6);
+  assert.ok(Math.max(...core.map((i) => i.priority ?? 5)) < 6);
+});
 
 test("シャード: 既定の分割数なら、どのシャードも 1 実行の予算に収まる", () => {
   const per = priceBudgetPerRun();
@@ -197,12 +219,13 @@ test("セル集計: ETF しか無いセル (債券など) は ETF で代用し�
   assert.ok(row!.r1m !== null);
 });
 
-test("市場の幅: 業種・テーマ・債券 ETF (role=etf) は数えない", async () => {
+test("市場の幅: 個別株だけを数える (ETF・セクター代表は母数に入れない)", async () => {
   const { computeBreadth } = await import("../src/analytics/breadth.ts");
   const up = (s: string, role: Instrument["role"]) => rec(s, role, trending(300, 100, 0.002));
   const down = (s: string) => rec(s, "etf", trending(300, 100, -0.003));
-  const b = computeBreadth("t", [up("A", "constituent"), up("B", "constituent"), up("C", "sector-proxy"), down("D"), down("E"), down("F")]);
+  const b = computeBreadth("t", [up("A", "constituent"), up("B", "constituent"), up("G", "constituent"), up("C", "sector-proxy"), down("D"), down("E"), down("F")]);
   assert.ok(b);
-  assert.equal(b!.count, 3);
+  assert.equal(b!.count, 3, "セクター代表 ETF が株の幅の母数に入っている");
+  assert.equal(b!.evaluated200, 3);
   assert.equal(b!.pctAbove200dma, 100);
 });

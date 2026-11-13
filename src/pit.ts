@@ -1,4 +1,4 @@
-import { kvDelete, kvGet, kvList, kvPut } from "./storage.ts";
+import { kvDeletePrefix, kvGet, kvKeys, kvList, kvPut } from "./storage.ts";
 import type { Consensus, Env, Fundamentals } from "./types.ts";
 
 /**
@@ -139,6 +139,10 @@ export async function recordPitObservations(
   const date = jstDate(now);
   const observedAt = new Date(now).toISOString();
   let written = 0;
+  if (observations.length === 0) return 0;
+  // 索引は書き込みの **前** に読む。後で読むと、索引が無い環境では作り直しの
+  // 走査が今回書いた分まで数え、その上にもう一度足して二重計上になる。
+  const idx = await loadPitIndex(env);
 
   for (const obs of observations) {
     const fundamentals = pickNumbers(obs.fundamentals, FUNDAMENTAL_FIELDS);
@@ -162,37 +166,103 @@ export async function recordPitObservations(
     await kvPut(env, key, record).catch(() => {});
     written++;
   }
+  if (written > 0) {
+    idx.days[date] = (idx.days[date] ?? 0) + written;
+    await kvPut(env, PIT_INDEX_KEY, idx).catch(() => {});
+  }
   return written;
+}
+
+/* ------------------------------------------------------------------ */
+/* 日付の索引                                                          */
+/* ------------------------------------------------------------------ */
+
+/**
+ * ジャーナルにどの日付が何件あるかの索引。
+ *
+ * 以前は掃除 (prunePit)・状態確認・エクスポートのたびに `pit:` 以下を **全件**
+ * 読んでいた。掃除は 15 分ごとの cron から呼ばれるので、1 日 ~1,150 観測 ×
+ * 数百バイトが積み上がると、数週間で 1 回の実行が数十 MB の読み込みになり、
+ * 無料枠の CPU・メモリを超えてパイプラインごと止まる。
+ *
+ * 索引があれば、必要な日付の分だけ `pit:<date>:` で読める。
+ * キーは `pit:` の外に置く (一覧に混ざらないように)。
+ */
+export const PIT_INDEX_KEY = "pitidx:v1";
+
+export interface PitIndex {
+  /** 日付 (JST) → その日の観測件数 */
+  days: Record<string, number>;
+}
+
+/**
+ * 索引を読む。無ければキー名だけを走査して作る (索引を入れる前から動いている
+ * 環境の移行用。値は読まないので、蓄積があっても 1 回で終わる)。
+ */
+export async function loadPitIndex(env: Env): Promise<PitIndex> {
+  const got = await kvGet<PitIndex>(env, PIT_INDEX_KEY).catch(() => null);
+  if (got && typeof got.days === "object" && got.days !== null) return got;
+  const idx: PitIndex = { days: {} };
+  const keys = await kvKeys(env, "pit:").catch(() => [] as string[]);
+  for (const k of keys) {
+    const date = k.split(":")[1];
+    if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) idx.days[date] = (idx.days[date] ?? 0) + 1;
+  }
+  if (keys.length > 0) await kvPut(env, PIT_INDEX_KEY, idx).catch(() => {});
+  return idx;
 }
 
 export function pitKey(date: string, symbol: string): string {
   return `pit:${date}:${symbol}`;
 }
 
-/** 日付昇順・銘柄昇順で読み出す。キーが `pit:<date>:<symbol>` なので文字列順で日付順になる。 */
+/** 1 回のエクスポートで返す最大日数の既定値 (1 日 ~1,150 観測 ≒ 0.7 MB) */
+export const PIT_EXPORT_DEFAULT_DAYS = 3;
+export const PIT_EXPORT_MAX_DAYS = 7;
+
+export interface PitPage {
+  records: PitRecord[];
+  /** まだ続きがあるとき、次に from に渡す日付。無ければ null */
+  nextFrom: string | null;
+}
+
+/**
+ * 日付昇順・銘柄昇順で、最大 maxDays 日ぶんを読み出す。
+ * 読むのは索引にある該当日付の `pit:<date>:` だけ (全件は読まない)。
+ */
+export async function loadPitPage(
+  env: Env,
+  opts: { from?: string; to?: string; maxDays?: number } = {}
+): Promise<PitPage> {
+  const idx = await loadPitIndex(env);
+  const dates = Object.keys(idx.days)
+    .filter((d) => (!opts.from || d >= opts.from) && (!opts.to || d <= opts.to))
+    .sort();
+  const take = opts.maxDays === undefined ? dates : dates.slice(0, Math.max(1, opts.maxDays));
+  const records: PitRecord[] = [];
+  for (const date of take) {
+    const raw = await kvList<PitRecord>(env, `pit:${date}:`);
+    const day = Object.values(raw).filter((v) => v && typeof v === "object" && !!v.date);
+    day.sort((a, b) => a.symbol.localeCompare(b.symbol));
+    records.push(...day);
+  }
+  return { records, nextFrom: take.length < dates.length ? dates[take.length] : null };
+}
+
+/** 期間内の全レコード。件数が大きくなりうるので、API からは loadPitPage を使うこと */
 export async function loadPitRecords(
   env: Env,
   opts: { from?: string; to?: string; limit?: number } = {}
 ): Promise<PitRecord[]> {
-  const raw = await kvList<PitRecord>(env, "pit:");
-  const out: PitRecord[] = [];
-  for (const [key, value] of Object.entries(raw)) {
-    if (!value || typeof value !== "object" || !value.date) continue;
-    const date = key.split(":")[1];
-    if (opts.from && date < opts.from) continue;
-    if (opts.to && date > opts.to) continue;
-    out.push(value);
-  }
-  out.sort((a, b) =>
-    a.date === b.date ? a.symbol.localeCompare(b.symbol) : a.date.localeCompare(b.date)
-  );
-  return opts.limit ? out.slice(0, opts.limit) : out;
+  const { records } = await loadPitPage(env, { from: opts.from, to: opts.to });
+  return opts.limit ? records.slice(0, opts.limit) : records;
 }
 
 export interface PitStatus {
   schemaVersion: string;
   records: number;
   days: number;
+  /** 最新日に観測できた銘柄数 (全期間の延べではない) */
   symbols: number;
   oldest: string | null;
   newest: string | null;
@@ -204,12 +274,12 @@ export interface PitStatus {
 }
 
 export async function pitStatus(env: Env, now: number = Date.now()): Promise<PitStatus> {
-  const records = await loadPitRecords(env);
-  const dates = new Set(records.map((r) => r.date));
-  const symbols = new Set(records.map((r) => r.symbol));
-  const sorted = [...dates].sort();
+  // 索引だけで答える (ジャーナル本体は読まない)
+  const idx = await loadPitIndex(env);
+  const sorted = Object.keys(idx.days).sort();
   const oldest = sorted[0] ?? null;
   const newest = sorted[sorted.length - 1] ?? null;
+  const total = sorted.reduce((a, d) => a + (idx.days[d] ?? 0), 0);
 
   let daysUntilPrune: number | null = null;
   if (oldest) {
@@ -219,9 +289,9 @@ export async function pitStatus(env: Env, now: number = Date.now()): Promise<Pit
 
   return {
     schemaVersion: PIT_SCHEMA_VERSION,
-    records: records.length,
-    days: dates.size,
-    symbols: symbols.size,
+    records: total,
+    days: sorted.length,
+    symbols: newest ? idx.days[newest] ?? 0 : 0,
     oldest,
     newest,
     retentionDays: PIT_RETENTION_DAYS,
@@ -241,9 +311,8 @@ export async function pitStatus(env: Env, now: number = Date.now()): Promise<Pit
 /**
  * 保持期限を超えた日付を削除する。
  *
- * 1 回の実行で削除する件数に上限を設けている。cron の実行時間は有限で、
- * 数千件を一度に消そうとすると途中で切れて中途半端な状態になる。
- * 少しずつ消せば、次のサイクルで続きから消える。
+ * 日付単位で消す。1 回の実行で消す件数には上限があり (maxDeletes を超えた時点で
+ * 次の日付に進まない)、残りは次のサイクルで続きから消える。
  */
 export async function prunePit(
   env: Env,
@@ -251,17 +320,20 @@ export async function prunePit(
   maxDeletes = 200
 ): Promise<{ deleted: number; cutoff: string }> {
   const cutoff = jstDate(now - PIT_RETENTION_DAYS * 86400000);
-  const raw = await kvList<PitRecord>(env, "pit:");
-  let deleted = 0;
+  // 索引から期限切れの日付だけを拾う。ジャーナル本体は読まない。
+  const idx = await loadPitIndex(env);
+  const expired = Object.keys(idx.days).filter((d) => d < cutoff).sort();
+  if (expired.length === 0) return { deleted: 0, cutoff };
 
-  for (const key of Object.keys(raw).sort()) {
+  let deleted = 0;
+  for (const date of expired) {
     if (deleted >= maxDeletes) break;
-    const date = key.split(":")[1];
-    if (date && date < cutoff) {
-      await kvDelete(env, key).catch(() => {});
-      deleted++;
-    }
+    const n = await kvDeletePrefix(env, `pit:${date}:`).catch(() => -1);
+    if (n < 0) break; // 消せなかった日付は索引に残し、次の実行でやり直す
+    delete idx.days[date];
+    deleted += Math.max(n, 1);
   }
+  if (deleted > 0) await kvPut(env, PIT_INDEX_KEY, idx).catch(() => {});
   return { deleted, cutoff };
 }
 

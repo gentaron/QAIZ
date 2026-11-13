@@ -31,9 +31,15 @@ import {
   VALUATION_METRICS,
   buildScorecards,
 } from "./analytics/fundamentals.ts";
-import { computeFactors, parseWeights } from "./analytics/factors.ts";
+import {
+  EQUITY_MIN_COVERAGE,
+  FUND_MIN_COVERAGE,
+  computeFactors,
+  parseWeights,
+} from "./analytics/factors.ts";
+import { recordForecasts } from "./forecast.ts";
 import { buildOutlook } from "./analytics/outlook.ts";
-import { computeRegime } from "./analytics/regime.ts";
+import { computeRegime, computeRegionalTrends } from "./analytics/regime.ts";
 import { computePriceSummary } from "./analytics/returns.ts";
 import { computeRisk } from "./analytics/risk.ts";
 import { rotationPoint } from "./analytics/rotation.ts";
@@ -206,14 +212,46 @@ export function analyzeInstrument(
  * まったく違うため)。ファクター合成はユニバース全体で行う — value/quality/
  * growth は既にセクター内相対に直っているので、そのまま横に並べてよい。
  */
+/** 最後のバーがこの日数より古い銘柄は、横断比較 (順位) から外す */
+export const STALE_AFTER_DAYS = 10;
+
+/**
+ * 価格が古すぎるか。
+ *
+ * 暦日 10 日は、週末 + 大型連休 (春節・ゴールデンウィーク) をまたいでも
+ * 普通に更新されていれば超えない長さ。これを超えるのは、取得に失敗し続けて
+ * いるか、上場廃止・売買停止の疑いがある銘柄。
+ */
+export function isStale(rec: InstrumentRecord, now: number): boolean {
+  const t = Date.parse(`${rec.dataQuality.lastBarDate}T00:00:00Z`);
+  return !Number.isFinite(t) || now - t > STALE_AFTER_DAYS * 86_400_000;
+}
+
+const STALE_WARNING = `価格が ${STALE_AFTER_DAYS} 日以上更新されていないため、順位から除外`;
+
 export function applyCrossSection(
   records: Record<string, InstrumentRecord>,
-  weightsJson: string | undefined
+  weightsJson: string | undefined,
+  opts: { now?: number } = {}
 ): void {
   const all = Object.values(records);
-  const comparable = all.filter(
-    (r) => r.instrument.role === "constituent" || r.instrument.role === "sector-proxy"
-  );
+  // 鮮度の検査は now を渡されたときだけ行う (本番のパイプラインは必ず渡す)。
+  // 古い価格のまま順位表に残すと、止まった銘柄が「低ボラ・安定」に見えて上位に来る。
+  const stale = new Set<string>();
+  if (opts.now !== undefined) {
+    for (const r of all) {
+      const w = r.dataQuality.warnings.filter((x) => x !== STALE_WARNING);
+      if (isStale(r, opts.now)) {
+        stale.add(r.instrument.symbol);
+        w.push(STALE_WARNING);
+      }
+      r.dataQuality.warnings = w;
+    }
+  }
+  const usable = (r: InstrumentRecord) => !stale.has(r.instrument.symbol);
+  // 個別株とファンドは土俵を分ける (測れる因子の数が違う)
+  const equities = all.filter((r) => r.instrument.role === "constituent" && usable(r));
+  const funds = all.filter((r) => r.instrument.role === "sector-proxy" && usable(r));
 
   // --- セクター単位のスコアカード ---
   const bySector = new Map<string, InstrumentRecord[]>();
@@ -245,21 +283,29 @@ export function applyCrossSection(
     }
   }
 
-  // --- ファクター合成 ---
-  const factors = computeFactors(
-    comparable.map((r) => ({
-      symbol: r.instrument.symbol,
-      price: r.price,
-      risk: r.risk,
-      valuation: r.valuation,
-      quality: r.quality,
-      growth: r.growth,
-      technicalScore: r.technicals.compositeScore,
-      above200dma: r.technicals.ma.above.sma200,
-    })),
-    parseWeights(weightsJson)
-  );
-  for (const r of comparable) r.factors = factors.get(r.instrument.symbol) ?? null;
+  // --- ファクター合成 (土俵ごと) ---
+  const weights = parseWeights(weightsJson);
+  const toInput = (r: InstrumentRecord) => ({
+    symbol: r.instrument.symbol,
+    price: r.price,
+    risk: r.risk,
+    valuation: r.valuation,
+    quality: r.quality,
+    growth: r.growth,
+    technicalScore: r.technicals.compositeScore,
+    above200dma: r.technicals.ma.above.sma200,
+  });
+  for (const r of all) r.factors = null;
+  const eqFactors = computeFactors(equities.map(toInput), weights, {
+    group: "equity",
+    minCoverage: EQUITY_MIN_COVERAGE,
+  });
+  for (const r of equities) r.factors = eqFactors.get(r.instrument.symbol) ?? null;
+  const fundFactors = computeFactors(funds.map(toInput), weights, {
+    group: "fund",
+    minCoverage: FUND_MIN_COVERAGE,
+  });
+  for (const r of funds) r.factors = fundFactors.get(r.instrument.symbol) ?? null;
 
   // --- シグナル (スコアカードが揃ってから) ---
   for (const r of all) {
@@ -484,7 +530,7 @@ export async function runPipeline(
     }
   }
 
-  applyCrossSection(records, env.FACTOR_WEIGHTS);
+  applyCrossSection(records, env.FACTOR_WEIGHTS, { now: started });
 
   /* ---------- 6. 集計 ---------- */
   const sentiment = await computeSentiment(env, news, budget, SENTIMENT_MAX_CALLS).catch(
@@ -513,8 +559,26 @@ export async function runPipeline(
     if (b) breadth.push(b);
   }
 
-  /* ---------- 9. レジーム ---------- */
-  const regime = computeRegime(records, globalBreadth);
+  /* ---------- 9. レジーム ----------
+   * 米国のトレンドには米国個別株の幅だけを渡す (世界全体の幅を混ぜない)。
+   * 他地域は、その地域の指数と幅で別に判定する。 */
+  const breadthOf = (region: RegionId) =>
+    computeBreadth(
+      REGION_META[region].nameJa,
+      list.filter((r) => r.instrument.region === region)
+    );
+  const regionalTrends = computeRegionalTrends(
+    records,
+    (Object.keys(REGION_META) as RegionId[])
+      .filter((region) => region !== "US" && REGION_META[region].benchmark !== "^GSPC")
+      .map((region) => ({
+        region,
+        nameJa: REGION_META[region].nameJa,
+        benchmark: REGION_META[region].benchmark,
+        breadth: breadthOf(region),
+      }))
+  );
+  const regime = computeRegime(records, breadthOf("US"), regionalTrends);
 
   /* ---------- 9-b. ニュース概況の要約 ---------- *
    * レジームと幅が出てからでないと「数字と突き合わせた要約」が書けないので、
@@ -534,6 +598,34 @@ export async function runPipeline(
    * 外部フェッチも AI も使わない純粋な計算。予算切れでも必ず出る。
    */
   const outlook = buildOutlook({ sectors, records, rotation, regime, news });
+
+  /* ---------- 9-d. 予測履歴 ----------
+   * 今回価格を取り直したセクター代表だけ、今日の予測を 1 件記録し (先勝ち)、
+   * 満期が来た過去の予測を採点する。失敗しても分析は続ける。 */
+  const forecasts = await recordForecasts(env, {
+    outlook,
+    fetched: fetchedSeries,
+    benchSeries: baseSeries,
+    benchmarkOf: (region) => REGION_META[region as RegionId]?.benchmark ?? "^GSPC",
+    now: started,
+  }).catch((e) => {
+    errors.push(`forecast:${errorLabel(e, 60)}`);
+    return { recorded: 0, scored: 0 };
+  });
+
+  /* ---------- 9-e. データ品質 ---------- */
+  const staleList = list.filter((r) => isStale(r, started));
+  const quality = {
+    fresh: list.length - staleList.length,
+    stale: staleList.length,
+    missing: UNIVERSE.length - list.length,
+    staleAfterDays: STALE_AFTER_DAYS,
+    oldestBarDate: list.reduce<string | null>(
+      (a, r) => (a === null || r.dataQuality.lastBarDate < a ? r.dataQuality.lastBarDate : a),
+      null
+    ),
+    staleSample: staleList.slice(0, 12).map((r) => r.instrument.symbol),
+  };
 
   /* ---------- 10. 相関 ---------- */
   const corrInputs = CORR_SYMBOLS
@@ -565,6 +657,8 @@ export async function runPipeline(
       elapsedMs: Date.now() - started,
       errors: [...errors, ...budget.skipped.map((s) => `budget-skip:${s}`)].slice(0, 30),
       pit: { written: pitWritten, pruned: pruned.deleted },
+      quality,
+      forecasts,
     },
   };
 

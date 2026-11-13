@@ -22,6 +22,30 @@
 目標ウェイトの差が実際の発注量。これを無視して「毎回グロス 100% を建て直す」
 と、回転率を最大 2 倍過大評価し、コストを過大に見積もる (保守側だが、
 キャパシティ分析の結論が変わるので正しく計算する)。
+
+ドリフト後のウェイトは **純資産 (NAV) を分母** に取る。グロス (絶対値合計) で
+割り直すと、ロング 20% / ショート 20% / 現金 60% が価格変化ゼロでも
+50% / -50% に化け、同じ目標を維持するだけで売買が発生したことになる。
+
+## 注文時点で知り得ないものを使わない
+
+    流動性 (ADV)   … 約定日の **前営業日まで** の売買代金だけで計算する。
+                     約定日当日の代金は、寄り付きで発注する時点では未確定。
+    売買可能性      … 約定日の価格が付いているかだけで決める。**出口の価格が
+                     将来欠けるか** は見ない (見ると、上場廃止・売買停止に
+                     なる銘柄をバックテストだけが事前に避けてしまう)。
+
+出口の価格が無い銘柄は「保有中に起きたイベント」として処理する:
+    - 保有期間中に最後に付いた価格があれば、それで評価する (stale exit)
+    - 約定後に一度も価格が付かなければ、ロングは `missing_exit_long_return`
+      (既定 -100%)、ショートは利益 0 とする。どちらの側にも有利にしない。
+
+## コスト不明はコスト 0 ではない
+
+発注があるのに ADV が無い銘柄は、インパクトが計算できない。0 円にすると
+流動性の分からない銘柄ほど無料で売買できたことになる。`unknown_cost_policy`:
+    "conservative" … `unknown_cost_bps` (片道。既定 100bp) を明示的な仮定として課す
+    "raise"        … その場で止める
 """
 
 from __future__ import annotations
@@ -49,6 +73,12 @@ class BacktestConfig:
     #: シグナルを追加で何営業日遅らせるか (ストレステスト用。0 が既定)
     signal_delay_days: int = 0
     seed: int = 20260910
+    #: 約定後に一度も価格が付かなかったロングの期間リターン (上場廃止の保守的な扱い)
+    missing_exit_long_return: float = -1.0
+    #: 発注があるのにコストが計算できない (ADV 欠損) ときの扱い: "conservative" | "raise"
+    unknown_cost_policy: str = "conservative"
+    #: "conservative" のときに課す片道コスト (bps)。実測ではなく明示的な仮定
+    unknown_cost_bps: float = 100.0
 
 
 @dataclass
@@ -90,8 +120,13 @@ def run_backtest(
     cal = panel.calendar
     assert_label_alignment(pd.DatetimeIndex(scores.index), cal, config.conv.execution_lag_sessions)
 
+    if config.unknown_cost_policy not in ("conservative", "raise"):
+        raise ValueError(f"未知の unknown_cost_policy: {config.unknown_cost_policy}")
+
     px = panel.price_for(config.conv.execution_price)
-    adv = panel.adv(adv_window)
+    # 約定日の前営業日までで確定した ADV。shift(1) を外すと、約定日当日の
+    # 売買代金 (発注時点では未確定) が建玉の大きさとコストに入り込む。
+    adv_known = panel.adv(adv_window).shift(1)
 
     # リバランス日: シグナルのある営業日を rebalance_days おきに拾う
     signal_dates = [d for d in scores.index if cal.position(d) is not None]
@@ -104,6 +139,9 @@ def run_backtest(
     weight_rows: dict[pd.Timestamp, pd.Series] = {}
     prev_w = pd.Series(0.0, index=scores.columns, dtype=float)
     skipped: list[str] = []
+    nav = 1.0
+    events = {"stale_exit": 0, "missing_exit": 0, "unknown_cost_trades": 0}
+    ruined = False
 
     for i, d in enumerate(rebal_dates[:-1]):
         entry = cal.shift(d, total_lag)
@@ -113,22 +151,25 @@ def run_backtest(
             skipped.append(str(pd.Timestamp(d).date()))
             continue
 
+        capital = config.capital_jpy * nav
+        adv_row = (
+            adv_known.loc[entry].reindex(scores.columns)
+            if entry in adv_known.index
+            else pd.Series(np.nan, index=scores.columns)
+        )
+
         row = scores.loc[d]
         w = weight_fn(
             row,
             sectors=sectors,
-            adv=adv.loc[entry] if entry in adv.index else None,
-            capital_jpy=config.capital_jpy,
+            adv=adv_row,
+            capital_jpy=capital,
             constraints=config.constraints,
         ).reindex(scores.columns).fillna(0.0)
 
         p0 = px.loc[entry].reindex(scores.columns)
-        p1 = px.loc[exit_].reindex(scores.columns)
-        with np.errstate(divide="ignore", invalid="ignore"):
-            period_ret = (p1 / p0 - 1.0).replace([np.inf, -np.inf], np.nan)
-
-        # 価格が取れない銘柄には建てない (0 リターンで持つのは嘘)
-        tradable = period_ret.notna() & p0.notna() & (p0 > 0)
+        # 売買可能性は約定日の価格だけで決める。出口の価格は見ない。
+        tradable = p0.notna() & (p0 > 0)
         w = w.where(tradable, 0.0)
         gross = w.abs().sum()
         if gross <= 1e-12:
@@ -140,20 +181,54 @@ def run_backtest(
         if gross > 1.0 + 1e-12:
             w = w / gross
 
+        # 出口価格: 約定日より後、出口日までに最後に付いた価格
+        window = px.loc[entry:exit_].reindex(columns=scores.columns)
+        p1_exact = window.iloc[-1]
+        after_entry = window.iloc[1:]
+        p1_last = after_entry.ffill().iloc[-1] if len(after_entry) else p1_exact
+        held = w.abs() > 1e-12
+        stale = held & p1_exact.isna() & p1_last.notna()
+        missing = held & p1_last.isna()
+        with np.errstate(divide="ignore", invalid="ignore"):
+            period_ret = (p1_last / p0 - 1.0).replace([np.inf, -np.inf], np.nan)
+        if missing.any():
+            period_ret = period_ret.where(
+                ~missing, np.where(w > 0, config.missing_exit_long_return, 0.0)
+            )
+        # 建てていない銘柄の NaN は寄与 0 (ウェイトが 0)。建てた銘柄に NaN は残らない。
+        period_ret = period_ret.where(held, 0.0)
+        events["stale_exit"] += int(stale.sum())
+        events["missing_exit"] += int(missing.sum())
+
         # 発注量 = 目標ウェイト - ドリフト後の前回ウェイト
         delta = (w - prev_w).abs()
-        trade_value = delta * config.capital_jpy
-        adv_row = adv.loc[entry].reindex(scores.columns) if entry in adv.index else pd.Series(np.nan, index=scores.columns)
-        cost_jpy = np.nan_to_num(
-            cost_model.trade_cost_jpy(trade_value.to_numpy(), adv_row.to_numpy()), nan=0.0
-        ).sum()
+        trade_value = delta * capital
+        raw_cost = np.asarray(
+            cost_model.trade_cost_jpy(trade_value.to_numpy(), adv_row.to_numpy()), dtype=float
+        )
+        traded = trade_value.to_numpy() > 1e-9
+        unknown = traded & ~np.isfinite(raw_cost)
+        if unknown.any():
+            if config.unknown_cost_policy == "raise":
+                names = list(scores.columns[unknown][:5])
+                raise ValueError(
+                    f"{pd.Timestamp(entry).date()} の発注 {int(unknown.sum())} 件でコストが"
+                    f"計算できない (ADV 欠損)。例: {names}"
+                )
+            raw_cost = np.where(
+                unknown, trade_value.to_numpy() * config.unknown_cost_bps / 1e4, raw_cost
+            )
+            events["unknown_cost_trades"] += int(unknown.sum())
+        # 発注が無い銘柄のコストは 0 (これは「不明」ではなく本当の 0)
+        cost_jpy = float(np.where(traded, raw_cost, 0.0).sum())
 
         holding_days = float(cal.position(exit_) - cal.position(entry))
-        short_value = float(w[w < 0].abs().sum() * config.capital_jpy)
+        short_value = float(w[w < 0].abs().sum() * capital)
         borrow = float(np.nan_to_num(cost_model.borrow_cost_jpy(short_value, holding_days)))
 
-        gross_ret = float((w * period_ret.fillna(0.0)).sum())
-        cost_ret = (cost_jpy + borrow) / config.capital_jpy
+        gross_ret = float((w * period_ret).sum())
+        cost_ret = (cost_jpy + borrow) / capital
+        net_ret = gross_ret - cost_ret
 
         rows.append({
             "date": pd.Timestamp(nxt),
@@ -161,18 +236,25 @@ def run_backtest(
             "exit": exit_,
             "gross_return": gross_ret,
             "cost": cost_ret,
-            "net_return": gross_ret - cost_ret,
+            "net_return": net_ret,
             "turnover": float(delta.sum() / 2.0),
             "n_long": int((w > 0).sum()),
             "n_short": int((w < 0).sum()),
+            "gross": float(w.abs().sum()),
             "holding_days": holding_days,
+            "nav_start": nav,
         })
         weight_rows[pd.Timestamp(d)] = w
 
-        # 次の期の開始ウェイト = 価格変動でドリフトした後のウェイト
-        drifted = w * (1.0 + period_ret.fillna(0.0))
-        g = drifted.abs().sum()
-        prev_w = drifted / g if g > 1e-12 else drifted * 0.0
+        # 次の期の開始ウェイト = 価格変動後の建玉評価額 / 期末の純資産。
+        # 分母は NAV。グロスで割ると現金とグロスエクスポージャーが消える。
+        nav_factor = 1.0 + net_ret
+        if nav_factor <= 1e-9:
+            ruined = True
+            nav = 0.0
+            break
+        prev_w = (w * (1.0 + period_ret)) / nav_factor
+        nav *= nav_factor
 
     if not rows:
         raise ValueError(
@@ -194,11 +276,25 @@ def run_backtest(
         "capital_jpy": config.capital_jpy,
         "execution": config.conv.describe(),
         "signal_delay_days": config.signal_delay_days,
+        "adv_basis": f"rolling({adv_window}).shift(1) — 約定日の前営業日まで",
+        "accounting": "NAV 分母のドリフト。現金は利回り 0。資本は複利で更新",
+        "final_nav": float(nav),
+        "ruined": ruined,
+        "holding_events": dict(events),
+        "missing_exit_long_return": config.missing_exit_long_return,
+        "unknown_cost": {"policy": config.unknown_cost_policy, "bps": config.unknown_cost_bps},
         "cost_model": cost_model.describe(),
         "price_adjustment_mode": panel.adjustment_mode,
         "turnover_source": panel.turnover.attrs.get("mode", "unknown"),
         "gross_stats": stats_gross,
         "cost_drag_annual": float(df["cost"].mean() * periods_per_year),
+        "gross_mean": float(df["gross"].mean()),
+        # 片道回転率 1 (=資本と同額の売買) あたりのコスト。規模を上げたときに
+        # 建玉が縮んでコスト率が下がって見えるのを、こちらで見破る。
+        "cost_per_turnover_bps": (
+            float(df["cost"].sum() / (2.0 * df["turnover"].sum()) * 1e4)
+            if df["turnover"].sum() > 1e-12 else None
+        ),
         "constraints": {
             "max_position": config.constraints.max_position,
             "max_sector_net": config.constraints.max_sector_net,
@@ -244,6 +340,9 @@ def capacity_curve(
             constraints=config.constraints,
             signal_delay_days=config.signal_delay_days,
             seed=config.seed,
+            missing_exit_long_return=config.missing_exit_long_return,
+            unknown_cost_policy=config.unknown_cost_policy,
+            unknown_cost_bps=config.unknown_cost_bps,
         )
         try:
             res = run_backtest(scores, panel, cost_model, cfg, weight_fn=weight_fn,
@@ -253,6 +352,8 @@ def capacity_curve(
                 "sharpe": res.stats["sharpe"],
                 "annual_return": res.stats["annual_return"],
                 "cost_drag_annual": res.meta["cost_drag_annual"],
+                "cost_per_turnover_bps": res.meta["cost_per_turnover_bps"],
+                "gross_mean": res.meta["gross_mean"],
                 "turnover_mean": res.stats.get("turnover_mean"),
                 "max_drawdown": res.stats["max_drawdown"],
             })

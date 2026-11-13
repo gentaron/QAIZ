@@ -2,7 +2,9 @@ name: CodeQL Security Analysis
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - claude/quant-ai-cloudflare-deploy-956zyw
   # CI と同じ理由でベースを絞らない (作業ブランチ宛の PR でも走らせる)
   pull_request:
   schedule:

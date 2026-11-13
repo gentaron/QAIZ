@@ -325,7 +325,7 @@ test("シグナル: バリュートラップ (割安 × 弱いモメンタム) �
     fundamentals: null, consensus: null, valuation: null, quality: null, growth: null,
     factors: {
       value: 85, quality: 50, momentum: 20, growth: 40, lowVol: 50,
-      composite: 55, coverage: 1, rank: 10, peerCount: 40, contributions: [],
+      composite: 55, coverage: 1, rankGroup: "equity", rank: 10, peerCount: 40, contributions: [],
     },
   });
   assert.ok(sigs.some((s) => s.id === "value-trap-risk"));

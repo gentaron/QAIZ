@@ -34,9 +34,12 @@ tag = "v2"
 deleted_classes = ["SnapshotStore"]
 new_sqlite_classes = ["AnalyticsStore"]
 
-# 15分ごとに 1 シャードを更新する。ユニバース ~850 銘柄 (個別株 ~620 は価格+ファンダで
-# 2 本ずつ) を 1 実行 27 本に割るので、SHARDS=auto だと 56 シャード ≒ 14 時間で一巡する。
-# 日次バーが対象なので 1 日 1〜2 回の更新になる。鮮度は record.asOf で銘柄ごとに開示している。
+# 15分ごとに 1 シャードを更新する。ユニバース ~1,370 銘柄 (個別株 ~1,150 は価格+ファンダで
+# 2 本ずつ) を 1 実行 27 本に割るので、SHARDS=auto だと 95 シャード ≒ 23 時間 45 分で一巡する。
+# これが無料枠で持てる上限 (cron 96 回/日)。これ以上銘柄を足すと一巡が 1 日を超えるので、
+# test/universe.test.ts が 95 シャード以下に縛っている。
+# 日次バーが対象なので 1 日 1 回の更新になる。鮮度は record.asOf で銘柄ごとに開示し、
+# 10 日以上古い銘柄は順位から外す (/api/meta の meta.quality)。
 [triggers]
 crons = ["*/15 * * * *"]
 
@@ -58,6 +61,12 @@ FETCH_BUDGET = "44"
 # ファクター合成のウェイト (JSON)。合計は自動で正規化される。
 # 例: バリュー寄りにするなら {"value":0.4,"quality":0.2,"momentum":0.2,"growth":0.1,"lowVol":0.1}
 FACTOR_WEIGHTS = '{"value":0.25,"quality":0.25,"momentum":0.25,"growth":0.15,"lowVol":0.10}'
+
+# 手動更新 (POST /api/refresh) を使うなら、トークンを secret として登録する (無料):
+#   npx wrangler secret put REFRESH_TOKEN      # 16 文字以上
+#   curl -X POST -H "Authorization: Bearer <token>" https://<worker>/api/refresh
+# 未登録なら手動更新は無効で、更新は上の cron だけが行う。[vars] には書かないこと
+# (ここは公開リポジトリに入る)。
 
 # 任意: 有料プランなら CPU 上限を引き上げられる。無料プランでは無視される。
 # [limits]

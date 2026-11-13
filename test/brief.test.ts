@@ -24,6 +24,9 @@ const ctx: BriefContext = {
     asOf: "2026-08-05T00:00:00.000Z",
     trend: "bull",
     trendConfidence: 0.8,
+  trendStrength: 0.8,
+  scope: { trend: "US", volatility: "US", riskAppetite: "global" },
+  regional: [],
     volatility: "normal",
     riskAppetite: "risk-on",
     evidence: [{ name: "S&P500 対 200日線", value: 0.08, reading: "200日線の上 (上昇基調)" }],
@@ -31,7 +34,7 @@ const ctx: BriefContext = {
   },
   breadth: [
     {
-      scope: "グローバル",
+      scope: "グローバル", basis: "test", evaluated50: 100, evaluated200: 100,
       count: 100,
       pctAbove50dma: 70,
       pctAbove200dma: 65,

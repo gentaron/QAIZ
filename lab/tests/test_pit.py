@@ -150,3 +150,113 @@ def test_empty_codes_returns_empty_panel() -> None:
     panel = table.asof_panel(decision, [])
     assert panel.empty
     assert "margin_long" in panel.columns
+
+
+# ------------------------------------------- アーカイブの検査と取得 --
+
+
+def _write_ndjson(path, rows) -> None:
+    import json as _json
+
+    path.write_text("".join(_json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+
+
+def _row(date: str, symbol: str, observed_at: str) -> dict:
+    return {"date": date, "symbol": symbol, "observed_at": observed_at,
+            "source": "yahoo", "schema_version": "1",
+            "fundamentals": {"forwardPE": 11.0}, "consensus": None}
+
+
+def test_pit_verify_accepts_clean_archive(tmp_path) -> None:
+    from qaiz_lab.cli import verify_pit_archive
+
+    p = tmp_path / "j.ndjson"
+    _write_ndjson(p, [
+        _row("2026-09-10", "7203.T", "2026-09-10T01:00:00.000Z"),
+        # JST 9/11 の 00:30 は UTC では 9/10 15:30。日付は JST で切る
+        _row("2026-09-11", "7203.T", "2026-09-10T15:30:00.000Z"),
+    ])
+    s = verify_pit_archive(p)
+    assert s["records"] == 2 and s["days"] == 2 and len(s["sha256"]) == 64
+
+
+@pytest.mark.parametrize(
+    ("rows", "message"),
+    [
+        # 同じ日・同じ銘柄が 2 行 (先勝ちが破れている)
+        ([_row("2026-09-10", "A", "2026-09-10T01:00:00Z"),
+          _row("2026-09-10", "A", "2026-09-10T05:00:00Z")], "重複"),
+        # 観測時刻が日付より 1 日以上前 (引き継いだ値に別の日付を付けた形)
+        ([_row("2026-09-12", "A", "2026-09-10T01:00:00Z")], "範囲外"),
+        # 観測時刻が日付より後の日 (後から書き足した形)
+        ([_row("2026-09-10", "A", "2026-09-12T01:00:00Z")], "範囲外"),
+        ([{"date": "2026-09-10", "symbol": "A"}], "必須項目"),
+    ],
+)
+def test_pit_verify_rejects_broken_archive(tmp_path, rows, message) -> None:
+    """壊したアーカイブで落ちること。通すだけの検査は検査ではない。"""
+    from qaiz_lab.cli import verify_pit_archive
+
+    p = tmp_path / "j.ndjson"
+    _write_ndjson(p, rows)
+    with pytest.raises(ValueError, match=message):
+        verify_pit_archive(p)
+
+
+def test_pit_fetch_follows_pages_and_fails_on_stuck_cursor(monkeypatch) -> None:
+    import json as _json
+
+    from qaiz_lab.providers import qaiz_pit
+
+    pages = {
+        None: ([_row("2026-09-10", "A", "2026-09-10T01:00:00Z")], "2026-09-11"),
+        "2026-09-11": ([_row("2026-09-11", "A", "2026-09-11T01:00:00Z")], None),
+    }
+
+    def fake(url: str, timeout: int = 60):
+        cursor = url.split("from=")[1].split("&")[0] if "from=" in url else None
+        rows, nxt = pages[cursor]
+        return "".join(_json.dumps(r) + "\n" for r in rows), nxt
+
+    monkeypatch.setattr(qaiz_pit, "_get_page", fake)
+    df = qaiz_pit.QaizPitProvider(base_url="https://x").fetch_ndjson()
+    assert list(df["date"]) == ["2026-09-10", "2026-09-11"], "2 ページ目を読んでいない"
+
+    # 続きの日付が進まない応答は、黙って打ち切らずに止める
+    monkeypatch.setattr(qaiz_pit, "_get_page",
+                        lambda url, timeout=60: (fake("x")[0], "2026-09-10") if "from=" not in url
+                        else (fake("x")[0], "2026-09-10"))
+    monkeypatch.setattr(qaiz_pit, "retry_with_backoff", lambda fn, **_kw: fn())
+    with pytest.raises(RuntimeError, match="進まない"):
+        qaiz_pit.QaizPitProvider(base_url="https://x").fetch_ndjson()
+
+
+def test_pit_sync_partitions_by_month_and_is_append_only(tmp_path, monkeypatch) -> None:
+    """月別に分かれること、2 回流しても増えないこと、既存の行を書き換えないこと。"""
+    import argparse
+
+    import pandas as pd
+
+    from qaiz_lab import cli
+    from qaiz_lab.providers import qaiz_pit
+
+    rows = [
+        _row("2026-09-30", "A", "2026-09-30T01:00:00.000Z"),
+        _row("2026-10-01", "A", "2026-10-01T01:00:00.000Z"),
+        _row("2026-10-01", "B", "2026-10-01T02:00:00.000Z"),
+    ]
+    monkeypatch.setattr(qaiz_pit.QaizPitProvider, "fetch_ndjson",
+                        lambda self, start=None, end=None: pd.DataFrame(rows))
+    args = argparse.Namespace(url="https://x", start=None, end=None,
+                              out=str(tmp_path), partition="month")
+    assert cli.cmd_pit_sync(args) == 0
+    sep, octo = tmp_path / "qaiz_journal-2026-09.ndjson", tmp_path / "qaiz_journal-2026-10.ndjson"
+    assert len(sep.read_text().splitlines()) == 1
+    assert len(octo.read_text().splitlines()) == 2
+    before = octo.read_bytes()
+
+    # 同じ日・同じ銘柄で観測時刻だけ違う行が来ても、先に入った行が残る
+    rows[1] = _row("2026-10-01", "A", "2026-10-01T09:00:00.000Z")
+    assert cli.cmd_pit_sync(args) == 0
+    assert octo.read_bytes() == before, "既存の観測が書き換わった / 重複して追記された"
+    assert cli.verify_pit_archive(octo)["records"] == 2

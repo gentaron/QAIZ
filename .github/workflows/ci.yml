@@ -7,8 +7,14 @@ name: CI
 # 研究ラボのテストが合成データだけで完結しているのは意図的な設計で、
 # 「API キーが無いと検証できない研究基盤」は他人が再現できない。
 on:
+  # 既定ブランチは main ではない (claude/quant-ai-cloudflare-deploy-956zyw)。
+  # main だけを対象にしていたので、既定ブランチへの直接 push は検査されていなかった。
+  # ブランチ名を書かずに「既定ブランチ」を指定する構文は無いので、両方を並べる。
+  # 既定ブランチを変えたら、ここと codeql.yml を合わせて直すこと。
   push:
-    branches: [main]
+    branches:
+      - main
+      - claude/quant-ai-cloudflare-deploy-956zyw
   # ベースを絞らない。作業ブランチ同士の PR (機能ブランチに積み上げる運用) でも
   # 型検査とテストを回すため。branches: [main] を付けていると、そういう PR は
   # GitHub 側で除外されてチェックが 1 つも走らず、「赤くないから通っている」と

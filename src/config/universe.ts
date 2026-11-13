@@ -1,4 +1,5 @@
 import type { IndustryGroupId, Instrument, RegionId, SectorId } from "../types.ts";
+import { EXTENDED_EQUITIES, EXTENDED_PRIORITY } from "./universe-extended.ts";
 
 /**
  * 分析ユニバース。
@@ -1095,6 +1096,17 @@ const MACRO: Instrument[] = [
   inst("USDBRL=X",   "USD/BRL",               "ドルレアル",    "BR", "macro", "macro", "fx", "BRL", { priority: 5 }),
 ];
 
+/** 拡張ユニバース (universe-extended.ts)。中核より後に取りに行く */
+const EXTENDED: Instrument[] = EXTENDED_EQUITIES.flatMap((g) =>
+  equities(
+    g.region,
+    g.currency,
+    g.rows.map(([symbol, name, nameJa, sector, industry]): EqRow => [
+      symbol, name, nameJa, sector, industry, EXTENDED_PRIORITY,
+    ])
+  )
+);
+
 export const UNIVERSE: Instrument[] = [
   ...BENCHMARKS,
   ...MACRO,
@@ -1120,6 +1132,7 @@ export const UNIVERSE: Instrument[] = [
   ...LOCAL_ETFS,
   ...COMMODITY_ETFS,
   ...CRYPTO,
+  ...EXTENDED,
 ];
 
 const BY_SYMBOL = new Map(UNIVERSE.map((i) => [i.symbol, i]));

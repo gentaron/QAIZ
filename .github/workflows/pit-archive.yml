@@ -1,0 +1,97 @@
+name: PIT archive
+
+# Point-in-Time ジャーナルの自動退避 (無料枠内)。
+#
+# Worker 側の PIT ジャーナルは 400 日で消える。予想 PER・目標株価・レーティングは
+# 後から過去分を取り直せないので、消える前に退避していない観測は永久に失われる。
+# 手で `pit-sync` を回す運用は、忘れた日がそのまま欠損になる。
+#
+# 毎日 1 回、直近 40 日ぶんを取り直して月別ファイルに追記し、検査を通ったものだけを
+# `pit-archive` ブランチに積む。既定ブランチには触らない (データの追記で CI を回さず、
+# コードの履歴とデータの履歴を分ける)。
+#
+# 有効化: リポジトリの Settings > Secrets and variables > Actions > Variables に
+#   QAIZ_URL = https://qaiz.<account>.workers.dev
+# を登録する。未登録ならこのワークフローは何もしない。
+on:
+  schedule:
+    # 毎日 18:17 UTC (JST 03:17)。JST の日付が変わり、その日の最初の観測が入った後
+    - cron: "17 18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pit-archive
+  cancel-in-progress: false
+
+jobs:
+  archive:
+    name: 退避と検査
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: ${{ vars.QAIZ_URL != '' }}
+    env:
+      QAIZ_URL: ${{ vars.QAIZ_URL }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install lab
+        run: python -m pip install -e lab
+
+      - name: 退避ブランチを取り出す (無ければ作る)
+        run: |
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if ! git clone --quiet --depth 1 --branch pit-archive "$remote" archive; then
+            mkdir archive
+            git -C archive init --quiet --initial-branch pit-archive
+            git -C archive remote add origin "$remote"
+            printf '%s\n' \
+              '# PIT archive' '' \
+              'QAIZ Worker の Point-in-Time ジャーナルの退避先。' \
+              '`.github/workflows/pit-archive.yml` が毎日追記する。**手で編集しない。**' \
+              '追記のみで、既存の行は書き換えない。' > archive/README.md
+          fi
+
+      - name: 直近 40 日ぶんを月別ファイルに追記
+        working-directory: lab
+        run: |
+          start=$(date -u -d '40 days ago' +%F)
+          python -m qaiz_lab.cli pit-sync --url "$QAIZ_URL" --start "$start" \
+            --partition month --out ../archive
+
+      # 検査に落ちたら commit しない。壊れたアーカイブを「退避済み」として積むと、
+      # Worker 側の保持期限が過ぎた後に初めて気付くことになる。
+      - name: 検査 (重複・欠損・観測時刻と日付の整合)
+        working-directory: lab
+        run: |
+          shopt -s nullglob
+          files=(../archive/qaiz_journal-*.ndjson)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "::error::退避ファイルが 1 つも無い"
+            exit 1
+          fi
+          : > ../archive/MANIFEST.ndjson
+          for f in "${files[@]}"; do
+            python -m qaiz_lab.cli pit-verify --path "$f" >> ../archive/MANIFEST.ndjson
+          done
+          cat ../archive/MANIFEST.ndjson
+
+      - name: commit & push
+        working-directory: archive
+        run: |
+          git add -A
+          if git diff --cached --quiet; then
+            echo "新しい観測は無い"
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit --quiet -m "data: PIT ジャーナルを退避 ($(date -u +%F))"
+          git push --quiet origin pit-archive

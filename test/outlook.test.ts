@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import {
   OUTLOOK_HORIZON,
+  analystBit,
   buildOutlook,
   meanReversionTilt,
   regimeTilt,
@@ -320,6 +321,9 @@ const regimeOf = (over: Partial<Regime>): Regime => ({
   asOf: "2026-08-05T00:00:00.000Z",
   trend: "range",
   trendConfidence: 0.5,
+  trendStrength: 0.5,
+  scope: { trend: "US", volatility: "US", riskAppetite: "global" },
+  regional: [],
   volatility: "normal",
   riskAppetite: "neutral",
   evidence: [],
@@ -346,6 +350,9 @@ test("レジーム整合: 3軸が食い違う地形では傾きが打ち消し�
   const mixed = regimeOf({
     trend: "bull",
     trendConfidence: 1,
+  trendStrength: 1,
+  scope: { trend: "US", volatility: "US", riskAppetite: "global" },
+  regional: [],
     volatility: "stress",
     riskAppetite: "neutral",
   });
@@ -362,6 +369,9 @@ test("レジーム整合: 傾きは ±1.5 で飽和する", () => {
   const extreme = regimeOf({
     trend: "bull",
     trendConfidence: 1,
+  trendStrength: 1,
+  scope: { trend: "US", volatility: "US", riskAppetite: "global" },
+  regional: [],
     volatility: "low",
     riskAppetite: "risk-on",
   });
@@ -411,4 +421,25 @@ test("地域の強弱: 3 地域以上なら Z が付き、平均はほぼ 0", ()
   assert.ok(vals.length >= 3, "地域の Z が付いていない");
   const m = vals.reduce((a, b) => a + b, 0) / vals.length;
   assert.ok(Math.abs(m) < 0.5, `Z の平均が 0 から離れすぎ (${m})`);
+});
+
+test("見通しの文章: 観測していない予想改定を語らない", () => {
+  // 目標株価との乖離しか無いのに「上方改定寄り」と書くのは、入力に無い事実の付け足し
+  const onlyTarget = analystBit(null, 0.12)!;
+  assert.ok(!onlyTarget.includes("改定寄り"), onlyTarget);
+  assert.ok(onlyTarget.includes("未観測"));
+  assert.ok(analystBit(0.3, null)!.includes("上方改定寄り"));
+  assert.ok(analystBit(-0.3, 0.5)!.includes("下方改定寄り"), "目標株価の乖離が改定の向きを上書きしている");
+  assert.ok(analystBit(0, 0.1)!.includes("拮抗"));
+  assert.equal(analystBit(null, null), null);
+});
+
+test("見通し: 参考レンジは作り方を必ず添える (予測区間と誤読させない)", () => {
+  const board = baseBoard!;
+  for (const r of [...board.bullish, ...board.bearish]) {
+    assert.ok(r.expectedMoveBasis.includes("ATR"));
+    assert.ok(r.expectedMoveBasis.includes("予測区間でもない"));
+    assert.ok(!r.thesis.includes("買い優位") && !r.thesis.includes("売り優位"), r.thesis);
+  }
+  assert.ok(board.method.includes("当たる確率ではない"));
 });

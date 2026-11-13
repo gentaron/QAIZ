@@ -42,7 +42,7 @@ const SESSION_KEY = "session:yahoo";
 type MetaSnapshot = Omit<Snapshot, "records" | "outlook">;
 
 interface RpcRequest {
-  op: "get" | "put" | "delete" | "list" | "mget" | "mput" | "deletePrefix";
+  op: "get" | "put" | "delete" | "list" | "keys" | "mget" | "mput" | "deletePrefix";
   key?: string;
   keys?: string[];
   prefix?: string;
@@ -61,7 +61,7 @@ export interface StorageLike {
   put(entries: Record<string, unknown>): Promise<void>;
   delete(key: string): Promise<boolean>;
   delete(keys: string[]): Promise<number>;
-  list<T>(opts: { prefix?: string }): Promise<Map<string, T>>;
+  list<T>(opts: { prefix?: string; startAfter?: string; limit?: number }): Promise<Map<string, T>>;
 }
 
 export class AnalyticsStore {
@@ -122,6 +122,27 @@ export class AnalyticsStore {
         }
         return json({ ok: true, deleted: keys.length });
       }
+      case "keys": {
+        // キー名だけを返す。値を呼び出し側へ運ばないので、大きな名前空間でも軽い。
+        // DO 側でも 1,000 件ずつ読み、全件を一度にメモリへ載せない。
+        const prefix = req.prefix ?? "";
+        const keys: string[] = [];
+        let startAfter: string | undefined;
+        for (;;) {
+          const page = await this.storage.list<unknown>({
+            prefix,
+            limit: 1000,
+            ...(startAfter ? { startAfter } : {}),
+          });
+          const got = [...page.keys()];
+          keys.push(...got);
+          if (got.length < 1000) break;
+          const last = got[got.length - 1];
+          if (last === startAfter) break; // カーソルが進まないストレージで回り続けない
+          startAfter = last;
+        }
+        return json({ keys });
+      }
       case "list": {
         const m = await this.storage.list<unknown>({ prefix: req.prefix ?? "" });
         const out: Record<string, unknown> = {};
@@ -173,6 +194,12 @@ export async function kvDelete(env: Env, key: string): Promise<void> {
 export async function kvList<T>(env: Env, prefix: string): Promise<Record<string, T>> {
   const { values } = await rpc<{ values: Record<string, T> }>(env, { op: "list", prefix });
   return values ?? {};
+}
+
+/** プレフィックスに一致するキー名だけを返す (値は運ばない) */
+export async function kvKeys(env: Env, prefix: string): Promise<string[]> {
+  const { keys } = await rpc<{ keys?: string[] }>(env, { op: "keys", prefix });
+  return keys ?? [];
 }
 
 export async function kvMput(
