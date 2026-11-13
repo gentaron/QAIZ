@@ -789,7 +789,11 @@ export function buildOutlook(input: OutlookInput): OutlookBoard | null {
       .slice(0, 3)
       .map((p) => `${p.label}: ${p.reading}`);
 
-    const direction: SectorOutlook["direction"] = z >= 0.25 ? "up" : z <= -0.25 ? "down" : "neutral";
+    // 画面に出す (丸めた) z から方向を決める。丸める前の値で判定すると、
+    // 「z = 0.25 と表示されているのに neutral」という食い違いが境界で起きる。
+    const zShown = Math.abs(z) < SCORE_Z_RESOLUTION ? 0 : round(z, 3)!;
+    const direction: SectorOutlook["direction"] =
+      zShown >= 0.25 ? "up" : zShown <= -0.25 ? "down" : "neutral";
     const headlines = matchHeadlines(news, SECTOR_META[f.agg.sector].keywords, 5);
 
     return {
@@ -801,7 +805,7 @@ export function buildOutlook(input: OutlookInput): OutlookBoard | null {
       memberCount: f.agg.memberCount,
       // score の分解能 (0.1 点 = |z| 0.0025) より小さい z は 0 に揃える。
       // 揃えないと「z はマイナスなのに score は中立の 50」という食い違いが出る。
-      z: Math.abs(z) < SCORE_Z_RESOLUTION ? 0 : round(z, 3)!,
+      z: zShown,
       score: zToScore(Math.abs(z) < SCORE_Z_RESOLUTION ? 0 : z)!,
       direction,
       horizon: OUTLOOK_HORIZON,
