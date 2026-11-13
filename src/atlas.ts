@@ -7,7 +7,7 @@ import type { InstrumentRecord, OutlookBoard, Snapshot } from "./types.ts";
  *
  * ## なぜ束で配るか (プライバシー)
  *
- * 保有銘柄の分析をしたい利用者 (AssetLog など) が `/api/compare?symbols=…` を
+ * 保有銘柄の分析をしたい利用者が `/api/compare?symbols=…` を
  * 呼ぶと、**何を保有しているか** がクエリ文字列としてこの Worker に届く。
  * アクセスログにも残る。それを避けるため、ここでは問い合わせの中身に依らず
  * 全銘柄を同じ形で返す。利用者は手元で自分の保有と突き合わせる。

@@ -588,7 +588,7 @@ export interface Regime {
   trendStrength: number;
   /**
    * @deprecated trendStrength と同じ値。名前が「確率」と誤読されるため改名した。
-   * 下流 (genesisvault / VAIZ / assetlog) が読み替えるまで残す。
+   * 下流 (genesisvault / VAIZ) が読み替えるまで残す。
    */
   trendConfidence: number;
   /** どの市場の地形か。トレンドとボラは米国、リスク選好は米ドル建ての世界指標 */
