@@ -152,3 +152,30 @@ test("パイプライン: 2 シャード回すと両方の銘柄が残り、予�
   assert.equal(stored.legacy, false);
   assert.equal(Object.keys(stored.records).length, Object.keys(c.records).length);
 });
+
+/* ---------------- 場中の未確定バー ---------------- */
+
+test("未確定バー: 取引時間中の当日バーだけを落とす (2026-11-13 の実測値で検査)", async () => {
+  const { dropInProgressBar } = await import("../src/datasources/yahoo.ts");
+  // SAP.DE: 11-13 08:00 UTC に寄り付き、16:30 UTC に引ける。11:58 UTC に取得した
+  const sap = [{ t: 1794470400 }, { t: 1794556800 }];
+  const sapRegular = { start: 1794556800, end: 1794587400 };
+  const during = dropInProgressBar(sap, sapRegular, 1794571108);
+  assert.equal(during.dropped, true);
+  assert.equal(during.bars.length, 1, "場中の途中経過を日次バーとして残している");
+
+  // 引けた後に取りに行けば、同じバーは確定値として残す
+  const after = dropInProgressBar(sap, sapRegular, sapRegular.end + 60);
+  assert.equal(after.dropped, false);
+  assert.equal(after.bars.length, 2);
+
+  // AAPL: 取得時点で今日の取引はまだ始まっていない。最後のバーは前日の確定値
+  const aapl = [{ t: 1794407400 }, { t: 1794493800 }];
+  const pre = dropInProgressBar(aapl, { start: 1794580200, end: 1794603600 }, 1794571108);
+  assert.equal(pre.dropped, false, "前日の確定バーを落としている");
+
+  // 取引時間帯が分からなければ何も落とさない (推測で最新バーを捨てない)
+  assert.equal(dropInProgressBar(sap, undefined, 1794571108).dropped, false);
+  assert.equal(dropInProgressBar(sap, { start: 1794556800 }, 1794571108).dropped, false);
+  assert.equal(dropInProgressBar([], sapRegular, 1794571108).dropped, false);
+});

@@ -87,8 +87,14 @@ const SUFFIX_CURRENCY: Record<string, string> = {
   NS: "INR", KS: "KRW", TW: "TWD", AX: "AUD", TO: "CAD", SA: "BRL",
 };
 
+/** サフィックスの規則に合わないことを **実測で確かめた** 銘柄だけを書く (推測で足さない) */
+const CURRENCY_EXCEPTIONS: Record<string, string> = {
+  "CPG.L": "USD", // ロンドン上場・米ドル建て (2026-11-13 実測)
+};
+
 function expectedCurrency(i: Instrument): string | null {
   if (i.assetClass !== "equity" && i.assetClass !== "etf") return null;
+  if (CURRENCY_EXCEPTIONS[i.symbol]) return CURRENCY_EXCEPTIONS[i.symbol];
   const m = /\.([A-Z]{1,2})$/.exec(i.symbol);
   if (!m) return "USD"; // サフィックス無しは米国上場
   return SUFFIX_CURRENCY[m[1]] ?? "UNKNOWN-SUFFIX";

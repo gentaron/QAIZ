@@ -236,7 +236,6 @@ const US_EQUITIES: Instrument[] = equities("US", "USD", [
   ["VZ",   "Verizon",                "ベライゾン",         "communication", "telecom", 3],
   ["TMUS", "T-Mobile US",            "Tモバイル",          "communication", "telecom", 4],
   ["CHTR", "Charter Communications", "チャーター",         "communication", "media-entertainment", 5],
-  ["EA",   "Electronic Arts",        "エレクトロニック・アーツ", "communication", "media-entertainment", 5],
   ["TTWO", "Take-Two Interactive",   "テイクツー",         "communication", "media-entertainment", 5],
   // 一般消費財
   ["AMZN", "Amazon.com",             "アマゾン",           "discretionary", "discretionary-retail", 1],
@@ -318,7 +317,7 @@ const US_EQUITIES: Instrument[] = equities("US", "USD", [
   ["APO",  "Apollo Global Management","アポロ",            "financials", "financial-services", 5],
   ["PGR",  "Progressive",            "プログレッシブ",     "financials", "insurance", 4],
   ["CB",   "Chubb",                  "チャブ",             "financials", "insurance", 4],
-  ["MMC",  "Marsh & McLennan",       "マーシュ・マクレナン","financials", "insurance", 5],
+  ["MRSH", "Marsh",                  "マーシュ (旧 MMC)",  "financials", "insurance", 5],
   ["AON",  "Aon",                    "エーオン",           "financials", "insurance", 5],
   ["MET",  "MetLife",                "メットライフ",       "financials", "insurance", 5],
   ["PRU",  "Prudential Financial",   "プルデンシャル",     "financials", "insurance", 5],
@@ -448,8 +447,6 @@ const US_EQUITIES: Instrument[] = equities("US", "USD", [
   ["CCI",  "Crown Castle",           "クラウン・キャッスル","realestate", "equity-reits", 5],
   ["DLR",  "Digital Realty",         "デジタル・リアルティ","realestate", "equity-reits", 5],
   ["VICI", "VICI Properties",        "VICI",               "realestate", "equity-reits", 5],
-  ["AVB",  "AvalonBay Communities",  "アバロンベイ",       "realestate", "equity-reits", 5],
-  ["EQR",  "Equity Residential",     "エクイティ・レジデンシャル", "realestate", "equity-reits", 5],
   ["CBRE", "CBRE Group",             "CBRE",               "realestate", "real-estate-management", 5],
 ]);
 
@@ -711,7 +708,8 @@ const EU_EQUITIES: Instrument[] = [
   ...equities("EU", "CHF", [
     ["NESN.SW", "Nestle",                "ネスレ",           "staples", "food-beverage-tobacco", 3],
     ["NOVN.SW", "Novartis",              "ノバルティス",     "health", "pharma-biotech", 3],
-    ["ROG.SW",  "Roche Holding",         "ロシュ",           "health", "pharma-biotech", 3],
+    // Yahoo では ROG.SW (無議決権証券) が取れず、RO.SW (無記名株) だけが取れる (2026-11-13 実測)
+    ["RO.SW",   "Roche Holding (bearer)", "ロシュ",          "health", "pharma-biotech", 3],
     ["LONN.SW", "Lonza Group",           "ロンザ",           "health", "pharma-biotech", 5],
     ["UBSG.SW", "UBS Group",             "UBS",              "financials", "financial-services", 4],
     ["ZURN.SW", "Zurich Insurance",      "チューリッヒ保険", "financials", "insurance", 5],
@@ -761,7 +759,7 @@ const UK_EQUITIES: Instrument[] = equities("UK", "GBP", [
   ["EXPN.L",  "Experian",              "エクスペリアン",   "industrials", "commercial-services", 5],
   ["RR.L",    "Rolls-Royce Holdings",  "ロールス・ロイス", "defense", "capital-goods", 3],
   ["BA.L",    "BAE Systems",           "BAEシステムズ",    "defense", "capital-goods", 3],
-  ["CPG.L",   "Compass Group",         "コンパス",         "discretionary", "consumer-services", 5],
+  
   ["NG.L",    "National Grid",         "ナショナル・グリッド", "utilities", "utilities", 4],
   ["SSE.L",   "SSE",                   "SSE",              "utilities", "utilities", 5],
   ["VOD.L",   "Vodafone Group",        "ボーダフォン",     "communication", "telecom", 5],
@@ -770,6 +768,11 @@ const UK_EQUITIES: Instrument[] = equities("UK", "GBP", [
 /* ================================================================== */
 /* 中華圏・アジア                                                      */
 /* ================================================================== */
+
+// ロンドン上場だが米ドル建てで取引されている銘柄 (2026-11-13 実測で通貨 USD)
+const UK_USD_EQUITIES: Instrument[] = equities("UK", "USD", [
+  ["CPG.L",   "Compass Group",         "コンパス",         "discretionary", "consumer-services", 5],
+]);
 
 const HK_EQUITIES: Instrument[] = equities("HK", "HKD", [
   ["0700.HK", "Tencent Holdings",      "テンセント",       "communication", "media-entertainment", 2],
@@ -941,7 +944,7 @@ const BR_EQUITIES: Instrument[] = equities("BR", "BRL", [
   ["ABEV3.SA", "Ambev",                "アンベブ",         "staples", "food-beverage-tobacco", 4],
   ["WEGE3.SA", "WEG",                  "WEG",              "industrials", "capital-goods", 4],
   ["RENT3.SA", "Localiza",             "ローカリーザ",     "industrials", "transportation", 5],
-  ["ELET3.SA", "Eletrobras",           "エレトロブラス",   "utilities", "utilities", 5],
+  ["AXIA3.SA", "Axia Energia",         "アクシア・エネルジア (旧エレトロブラス)", "utilities", "utilities", 5],
 ]);
 
 /* ================================================================== */
@@ -1047,7 +1050,7 @@ const BENCHMARKS: Instrument[] = [
   inst("^IXIC",     "NASDAQ Composite","NASDAQ総合",     "US", "broad", "benchmark", "index", "USD", { priority: 1 }),
   inst("^RUT",      "Russell 2000",   "ラッセル2000",   "US", "broad", "benchmark", "index", "USD", { priority: 2 }),
   inst("^N225",     "Nikkei 225",     "日経平均",       "JP", "broad", "benchmark", "index", "JPY", { priority: 0 }),
-  inst("^TOPX",     "TOPIX",          "TOPIX",          "JP", "broad", "benchmark", "index", "JPY", { priority: 2 }),
+  // TOPIX 指数 (^TOPX) は Yahoo から取れない (2026-11-13 実測で 404)。TOPIX は連動 ETF の 1306.T で見る
   inst("^STOXX50E", "EURO STOXX 50",  "ユーロ・ストックス50", "EU", "broad", "benchmark", "index", "EUR", { priority: 1 }),
   inst("^GDAXI",    "DAX",            "DAX",            "EU", "broad", "benchmark", "index", "EUR", { priority: 2 }),
   inst("^FTSE",     "FTSE 100",       "FTSE 100",       "UK", "broad", "benchmark", "index", "GBP", { priority: 2 }),
@@ -1077,9 +1080,9 @@ const MACRO: Instrument[] = [
   inst("SI=F",       "Silver Futures",        "銀先物",        "GLOBAL", "macro", "macro", "commodity", "USD", { priority: 3 }),
   inst("PL=F",       "Platinum Futures",      "プラチナ先物",  "GLOBAL", "macro", "macro", "commodity", "USD", { priority: 4 }),
   inst("HG=F",       "Copper Futures",        "銅先物",        "GLOBAL", "macro", "macro", "commodity", "USD", { priority: 2 }),
-  inst("ZC=F",       "Corn Futures",          "トウモロコシ先物", "GLOBAL", "macro", "macro", "commodity", "USD", { priority: 4 }),
-  inst("ZW=F",       "Wheat Futures",         "小麦先物",      "GLOBAL", "macro", "macro", "commodity", "USD", { priority: 4 }),
-  inst("ZS=F",       "Soybean Futures",       "大豆先物",      "GLOBAL", "macro", "macro", "commodity", "USD", { priority: 4 }),
+  inst("ZC=F",       "Corn Futures",          "トウモロコシ先物", "GLOBAL", "macro", "macro", "commodity", "USX", { priority: 4 }),
+  inst("ZW=F",       "Wheat Futures",         "小麦先物",      "GLOBAL", "macro", "macro", "commodity", "USX", { priority: 4 }),
+  inst("ZS=F",       "Soybean Futures",       "大豆先物",      "GLOBAL", "macro", "macro", "commodity", "USX", { priority: 4 }),
   inst("TLT",        "iShares 20+ Yr Treasury","米長期国債ETF", "US", "macro", "macro", "etf", "USD", { stooq: "tlt.us", priority: 2 }),
   inst("HYG",        "iShares High Yield Corp","ハイイールド債","US", "macro", "macro", "etf", "USD", { stooq: "hyg.us", priority: 2 }),
   inst("LQD",        "iShares Investment Grade","投資適格社債", "US", "macro", "macro", "etf", "USD", { stooq: "lqd.us", priority: 3 }),
@@ -1119,6 +1122,7 @@ export const UNIVERSE: Instrument[] = [
   ...EU_SECTOR_ETFS,
   ...EU_EQUITIES,
   ...UK_EQUITIES,
+  ...UK_USD_EQUITIES,
   ...HK_EQUITIES,
   ...CN_EQUITIES,
   ...IN_EQUITIES,
