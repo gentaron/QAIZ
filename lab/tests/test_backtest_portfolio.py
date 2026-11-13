@@ -218,10 +218,16 @@ def test_capacity_degrades_at_large_size(panel) -> None:
         scores, panel, CostModel(), BacktestConfig(rebalance_days=20),
         weight_fn=quantile_weights, capitals=[1e6, 1e10],
     )
-    drags = curve["cost_drag_annual"].dropna()
-    assert len(drags) == 2
-    assert drags.iloc[-1] > drags.iloc[0], (
-        "資産規模を 1万倍にしてもコストが増えていない (インパクトが効いていない)"
+    assert curve["cost_drag_annual"].notna().sum() == 2
+    small, large = curve.iloc[0], curve.iloc[-1]
+    # 規模を上げると (a) 売買 1 単位あたりのコストが上がり、(b) ADV 上限に当たって
+    # 建てられる割合が下がる。資本全体に対するコスト率は (b) のせいで下がりうるので、
+    # それを「キャパシティがある」と読み違えないよう両方を見る。
+    assert large["cost_per_turnover_bps"] > small["cost_per_turnover_bps"], (
+        "資産規模を 1万倍にしても売買あたりのコストが増えていない (インパクトが効いていない)"
+    )
+    assert large["gross_mean"] < small["gross_mean"], (
+        "資産規模を 1万倍にしても建玉が流動性上限で縮んでいない"
     )
 
 
@@ -259,3 +265,149 @@ def test_universe_masking_uses_nan_not_zero(panel) -> None:
     excluded = masked.isna()
     assert excluded.any().any()
     assert not (masked == 0).any().any(), "ユニバース外が 0 で埋められている"
+
+
+# ------------------------------------------- 未来参照と会計の回帰テスト --
+
+
+def _flat_bars(n_days: int = 80, codes=("A", "B", "C", "D")) -> pd.DataFrame:
+    """価格が一切動かない市場。会計の検算用 (リターンはコストだけで決まる)。"""
+    dates = pd.bdate_range("2024-01-01", periods=n_days)
+    rows = [
+        {"date": d, "code": c, "open": 100.0, "high": 100.0, "low": 100.0,
+         "close": 100.0, "volume": 1_000_000.0}
+        for d in dates for c in codes
+    ]
+    return pd.DataFrame(rows)
+
+
+def _fixed_weights(target: dict[str, float]):
+    def fn(row, **_kw):
+        return pd.Series(target).reindex(row.index).fillna(0.0)
+    return fn
+
+
+_WARMUP = 15
+
+_FREE = dict(commission_bps=0.0, half_spread_bps=0.0, impact_coefficient_bps=0.0,
+             borrow_annual_bps=0.0)
+
+
+def test_drift_keeps_cash_and_gross_exposure() -> None:
+    """ロング 20% / ショート 20% を価格変化ゼロで持ち越しても、売買は発生しない。
+
+    ドリフト後のウェイトをグロスで割り直す実装だと 50% / -50% になり、
+    2 期目以降に回転率 30% が毎回計上される。
+    """
+    p = build_price_panel(_flat_bars())
+    # ADV の助走期間 (10 営業日) を過ぎてから始める。助走中は ADV が不明で、
+    # コスト不明の仮定 (片道 100bp) が乗る。
+    scores = pd.DataFrame(1.0, index=p.dates[_WARMUP:], columns=p.codes)
+    res = run_backtest(scores, p, CostModel(**_FREE), BacktestConfig(rebalance_days=10),
+                       weight_fn=_fixed_weights({"A": 0.2, "B": -0.2}))
+    assert res.turnover.iloc[0] == pytest.approx(0.2)
+    assert (res.turnover.iloc[1:].abs() < 1e-12).all(), (
+        "同じ目標を維持しているだけなのに売買が計上されている"
+    )
+    assert (res.costs.iloc[1:].abs() < 1e-12).all()
+
+
+def test_nav_matches_hand_calculation() -> None:
+    """A だけが 2 期目に +10%。手計算した NAV と一致すること。"""
+    bars = _flat_bars(n_days=60, codes=("A", "B"))
+    dates = sorted(bars["date"].unique())
+    # 約定は翌営業日の寄り。2 回目の約定日以降の A を 110 にする
+    jump = dates[_WARMUP + 11]
+    m = (bars["code"] == "A") & (bars["date"] >= jump)
+    bars.loc[m, ["open", "high", "low", "close"]] = 110.0
+    p = build_price_panel(bars)
+    scores = pd.DataFrame(1.0, index=p.dates[_WARMUP:_WARMUP + 21], columns=p.codes)
+    res = run_backtest(scores, p, CostModel(**_FREE), BacktestConfig(rebalance_days=10),
+                       weight_fn=_fixed_weights({"A": 0.5}))
+    # 1 期目: 約定 100 → 出口 110。50% × 10% = +5%
+    assert res.gross_returns.iloc[0] == pytest.approx(0.05)
+    # 2 期目の開始ウェイトは 0.55/1.05。目標 0.5 に戻す売買が片道で出る
+    expected_turnover = abs(0.5 - 0.55 / 1.05) / 2.0
+    assert res.turnover.iloc[1] == pytest.approx(expected_turnover)
+    assert res.meta["final_nav"] == pytest.approx(1.05)
+
+
+def test_entry_day_turnover_does_not_change_orders(panel, market) -> None:
+    """約定日当日の売買代金を書き換えても、その日の発注は変わらない。
+
+    寄り付きで発注する時点で、当日の出来高はまだ分からない。
+    """
+    rng = np.random.default_rng(21)
+    scores = pd.DataFrame(
+        rng.standard_normal((len(panel.dates), len(panel.codes))),
+        index=panel.dates, columns=panel.codes,
+    )
+    cfg = BacktestConfig(rebalance_days=20, capital_jpy=5e9,
+                         constraints=PortfolioConstraints(max_adv_participation=0.01))
+    base = run_backtest(scores, panel, CostModel(), cfg, weight_fn=quantile_weights)
+
+    # 最後の約定日だけを書き換える (それより後の期の ADV には正当に効くため、
+    # 途中の日を書き換えると後続の期が変わるのは正しい挙動)
+    bars = market["bars"].copy()
+    last_entry = panel.calendar.shift(base.weights.index[-1], 1)
+    hit = pd.to_datetime(bars["date"]).dt.normalize() == last_entry
+    assert hit.any()
+    bars.loc[hit, "volume"] = bars.loc[hit, "volume"] * 1000.0
+    if "turnover" in bars.columns:
+        bars.loc[hit, "turnover"] = bars.loc[hit, "turnover"] * 1000.0
+    tampered = run_backtest(scores, build_price_panel(bars), CostModel(), cfg,
+                            weight_fn=quantile_weights)
+
+    pd.testing.assert_frame_equal(base.weights, tampered.weights)
+    np.testing.assert_allclose(base.costs.to_numpy(), tampered.costs.to_numpy(), rtol=0, atol=1e-15)
+
+
+def test_future_price_gap_does_not_remove_position() -> None:
+    """保有中に価格が消える銘柄を、建てる時点で避けてはいけない。
+
+    出口価格の欠損で tradable を決める実装だと、この銘柄には最初から建たず、
+    上場廃止の損失がバックテストから消える。
+    """
+    bars = _flat_bars(n_days=40, codes=("A", "B"))
+    dates = sorted(bars["date"].unique())
+    # A は 6 営業日目に 60 まで下げ、その後は価格が付かない (売買停止 → 廃止)
+    bars.loc[(bars["code"] == "A") & (bars["date"] == dates[5]),
+             ["open", "high", "low", "close"]] = 60.0
+    bars = bars[~((bars["code"] == "A") & (bars["date"] > dates[5]))]
+    p = build_price_panel(bars)
+    scores = pd.DataFrame(1.0, index=p.dates[:21], columns=p.codes)
+    res = run_backtest(scores, p, CostModel(**_FREE), BacktestConfig(rebalance_days=10),
+                       weight_fn=_fixed_weights({"A": 0.5, "B": 0.5}))
+    assert res.weights.iloc[0]["A"] == pytest.approx(0.5), "将来の欠損を見て建玉を外している"
+    # 最後に付いた価格 60 で評価: 0.5 × -40% = -20%
+    assert res.gross_returns.iloc[0] == pytest.approx(-0.20)
+    assert res.meta["holding_events"]["stale_exit"] == 1
+
+
+def test_position_with_no_price_after_entry_is_written_off() -> None:
+    bars = _flat_bars(n_days=40, codes=("A", "B"))
+    dates = sorted(bars["date"].unique())
+    bars = bars[~((bars["code"] == "A") & (bars["date"] > dates[1]))]
+    p = build_price_panel(bars)
+    scores = pd.DataFrame(1.0, index=p.dates[:21], columns=p.codes)
+    res = run_backtest(scores, p, CostModel(**_FREE), BacktestConfig(rebalance_days=10),
+                       weight_fn=_fixed_weights({"A": 0.3, "B": -0.3}))
+    # ロング A は全損 (-30%)。ショート B は価格不変で 0。
+    assert res.gross_returns.iloc[0] == pytest.approx(-0.30)
+    assert res.meta["holding_events"]["missing_exit"] == 1
+
+
+def test_unknown_cost_is_not_free() -> None:
+    """ADV が無い銘柄の発注を 0 円にしない。"""
+    bars = _flat_bars(n_days=40, codes=("A", "B"))
+    bars.loc[bars["code"] == "A", "volume"] = np.nan
+    p = build_price_panel(bars)
+    scores = pd.DataFrame(1.0, index=p.dates, columns=p.codes)
+    fn = _fixed_weights({"A": 0.5})
+    res = run_backtest(scores, p, CostModel(), BacktestConfig(rebalance_days=10), weight_fn=fn)
+    # 片道 100bp × 発注 50% = 0.5%
+    assert res.costs.iloc[0] == pytest.approx(0.005)
+    assert res.meta["holding_events"]["unknown_cost_trades"] >= 1
+    with pytest.raises(ValueError, match="コストが"):
+        run_backtest(scores, p, CostModel(),
+                     BacktestConfig(rebalance_days=10, unknown_cost_policy="raise"), weight_fn=fn)
