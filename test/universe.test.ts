@@ -197,12 +197,13 @@ test("セル集計: ETF しか無いセル (債券など) は ETF で代用し�
   assert.ok(row!.r1m !== null);
 });
 
-test("市場の幅: 業種・テーマ・債券 ETF (role=etf) は数えない", async () => {
+test("市場の幅: 個別株だけを数える (ETF・セクター代表は母数に入れない)", async () => {
   const { computeBreadth } = await import("../src/analytics/breadth.ts");
   const up = (s: string, role: Instrument["role"]) => rec(s, role, trending(300, 100, 0.002));
   const down = (s: string) => rec(s, "etf", trending(300, 100, -0.003));
-  const b = computeBreadth("t", [up("A", "constituent"), up("B", "constituent"), up("C", "sector-proxy"), down("D"), down("E"), down("F")]);
+  const b = computeBreadth("t", [up("A", "constituent"), up("B", "constituent"), up("G", "constituent"), up("C", "sector-proxy"), down("D"), down("E"), down("F")]);
   assert.ok(b);
-  assert.equal(b!.count, 3);
+  assert.equal(b!.count, 3, "セクター代表 ETF が株の幅の母数に入っている");
+  assert.equal(b!.evaluated200, 3);
   assert.equal(b!.pctAbove200dma, 100);
 });

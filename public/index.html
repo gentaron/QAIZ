@@ -517,10 +517,10 @@ function outlookCard(r, kind) {
     </div>
     <div class="othesis">${esc(r.thesis)}</div>
     <div class="ometa">
-      <span>確信度 ${r.conviction}</span>${convictionBar(r.conviction)}
+      <span title="被覆 × 柱の一致率 × シグナルの強さ。当たる確率ではない">材料一致度 ${r.conviction}</span>${convictionBar(r.conviction)}
       <span>柱の一致 ${(r.agreement * 100).toFixed(0)}%</span>
       <span>材料の充足 ${(r.coverage * 100).toFixed(0)}%</span>
-      ${isN(r.expectedMove1m) ? `<span>1ヶ月想定変動 ±${(r.expectedMove1m * 100).toFixed(1)}%</span>` : ""}
+      ${isN(r.expectedMove1m) ? `<span title="${esc(r.expectedMoveBasis || "ATR% × √21。予測区間ではない")}">ATR由来の参考レンジ ±${(r.expectedMove1m * 100).toFixed(1)}%</span>` : ""}
     </div>
     <details>
       <summary>判断の内訳 (13本の柱)</summary>
@@ -566,7 +566,7 @@ function panelOutlook(o) {
     </details>
     <div class="note">${esc(o.method)}<br>
       <b>score は上昇確率ではない。</b>同じ土俵に並べたときの相対的な有利さを 0-100 に写した順位指標であり、50 が「中立」にあたる。
-      確信度は「柱がどれだけ同じ向きを向いているか × 材料がどれだけ揃っているか × シグナルの強さ」で、低いものは材料が割れている。
+      材料一致度は「柱がどれだけ同じ向きを向いているか × 材料がどれだけ揃っているか × シグナルの強さ」で、低いものは材料が割れている。当たる確率ではない (的中実績での較正は未実施)。
       1ヶ月想定変動は ATR から出した値幅であって、方向の予測ではない。各カードには<b>否定条件</b>を必ず併記している — 外れたことを後から誤魔化さないため。</div>
   </div>`;
 }
@@ -580,7 +580,7 @@ function panelRegime(r) {
     <h3>相場レジーム <span class="hint">3軸を別々に判定 / 予測ではなく現状の記述</span></h3>
     <div class="pad">
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-        <span class="chip"><b class="${t[1]}">${t[0]}</b><span class="muted small">確信度 ${(r.trendConfidence * 100).toFixed(0)}%</span></span>
+        <span class="chip"><b class="${t[1]}">${t[0]}</b><span class="muted small" title="手で決めた加点の合計 ÷ 最大値。的中確率ではない">判定強度 ${(((isN(r.trendStrength) ? r.trendStrength : r.trendConfidence)) * 100).toFixed(0)}%</span></span>
         <span class="chip"><b class="${v[1]}">${v[0]}</b></span>
         <span class="chip"><b class="${a[1]}">${a[0]}</b></span>
       </div>
@@ -826,7 +826,7 @@ function panelOutlookTable(o, regionSel) {
     { k: "score", t: "見通し", f: score, title: "0-100。50 が中立。上昇確率ではなく相対順位" },
     { k: "z", t: "合成Z", f: (v) => (isN(v) ? `<span class="${v > 0 ? "pos" : v < 0 ? "neg" : ""}">${v >= 0 ? "+" : ""}${v.toFixed(2)}</span>` : DASH) },
     { k: "direction", t: "向き", l: true, f: dirTag },
-    { k: "conviction", t: "確信度", f: (v) => `${score(v)} ${convictionBar(v)}` },
+    { k: "conviction", t: "材料一致度", f: (v) => `${score(v)} ${convictionBar(v)}` },
     { k: "agreement", t: "柱の一致", f: (v) => (isN(v) ? `${(v * 100).toFixed(0)}%` : DASH) },
     { k: "coverage", t: "材料充足", f: (v) => (isN(v) ? `${(v * 100).toFixed(0)}%` : DASH) },
     { k: "topDriver", t: "最大の追い風", l: true, f: (v) => (v ? `<span class="pos">${esc(v)}</span>` : DASH) },
@@ -1112,18 +1112,19 @@ function viewRisk() {
     <td class="l" style="position:sticky;left:0;background:var(--panel);font-family:var(--sans)">${esc(l)}</td>
     ${c.symbols.map((_, j) => {
       const v = c.matrix[i * n + j];
+      if (!isN(v)) return `<td class="muted" style="padding:3px 5px" title="${esc(c.labels[i])} × ${esc(c.labels[j])}: 共通の営業日が足りず計算できない (無相関という意味ではない)">–</td>`;
       return `<td style="background:${corrColor(v)};padding:3px 5px" title="${esc(c.labels[i])} × ${esc(c.labels[j])} = ${v.toFixed(2)}">${i === j ? "" : v.toFixed(2)}</td>`;
     }).join("")}</tr>`).join("");
 
   const div = c.clusters.map((cl) => `<div style="margin-bottom:6px"><span class="tag">クラスタ ${cl.id + 1}</span>
     <span class="small">${cl.symbols.map((s) => esc(labelOf(c, s))).join(" · ")}</span></div>`).join("");
 
-  const loadings = c.symbols.map((s, i) => ({ s, l: c.pc1Loadings[i], n: c.labels[i] })).sort((a, b) => Math.abs(b.l) - Math.abs(a.l));
+  const loadings = c.symbols.map((s, i) => ({ s, l: c.pc1Loadings[i], n: c.labels[i] })).filter((x) => isN(x.l)).sort((a, b) => Math.abs(b.l) - Math.abs(a.l));
 
   return `
   <div class="grid cols-main-fixed">
     <div class="panel">
-      <h3>相関行列 <span class="hint">直近${c.window}営業日の対数リターン</span></h3>
+      <h3>相関行列 <span class="hint">全銘柄に共通する ${isN(c.observations) ? c.observations : c.window} 営業日の対数リターン${c.excluded && c.excluded.length ? ` / 計算不能 ${c.excluded.length} 銘柄は「–」` : ""}</span></h3>
       <div class="scroll" style="max-height:70vh"><table style="font-size:10.5px">
         <thead><tr><th class="l" style="position:sticky;left:0;background:var(--panel2)"></th>${head}</tr></thead>
         <tbody>${body}</tbody></table></div>
@@ -1136,7 +1137,10 @@ function viewRisk() {
             <dt>平均ペア相関</dt><dd class="${c.meanPairwise > 0.6 ? "neg" : c.meanPairwise < 0.3 ? "pos" : ""}">${c.meanPairwise.toFixed(3)}</dd>
             <dt>第1主成分の寄与率</dt><dd class="${c.pc1Share > 0.6 ? "neg" : ""}">${(c.pc1Share * 100).toFixed(1)}%</dd>
             <dt>実効クラスタ数</dt><dd>${c.clusters.length}</dd>
+            ${isN(c.shrinkage) ? `<dt>縮小強度 (Ledoit–Wolf)</dt><dd>${(c.shrinkage * 100).toFixed(0)}%</dd>` : ""}
+            ${isN(c.minEigenvalue) ? `<dt>最小固有値</dt><dd class="${c.minEigenvalue < -1e-6 ? "neg" : ""}">${c.minEigenvalue.toFixed(4)}</dd>` : ""}
           </dl>
+          ${(c.caveats || []).map((x) => `<div class="muted small">・${esc(x)}</div>`).join("")}
           <div class="note" style="border:none;padding:10px 0 0">
             平均ペア相関が高いほど「全部が一緒に動く」相場で、銘柄数を増やしても分散は効かない。第1主成分の寄与率は市場全体が1本の因子でどれだけ説明できるかを表す — 60% を超えると個別要因より地合いが支配している。
           </div>

@@ -544,7 +544,14 @@ export interface RotationPoint {
 /** 市場の幅 */
 export interface Breadth {
   scope: string;
+  /** 何を母数にしたか */
+  basis: string;
+  /** 対象銘柄数 */
   count: number;
+  /** 50日線の上下を実際に判定できた銘柄数 (履歴不足の銘柄は入らない) */
+  evaluated50: number;
+  /** 200日線の上下を実際に判定できた銘柄数 */
+  evaluated200: number;
   pctAbove50dma: number | null;
   pctAbove200dma: number | null;
   advancers: number;
@@ -563,7 +570,21 @@ export interface Regime {
   asOf: string;
   /** トレンド/レンジ */
   trend: "bull" | "bear" | "range";
+  /**
+   * トレンド判定の強度 [0,1]。**的中確率ではない。**
+   * 手で決めた加点 (200日線 ±1 / クロス ±0.7 / ADX ±0.4 / 幅 ±0.6) の合計を
+   * 最大値 2.7 で割っただけの値で、過去の的中実績で較正していない。
+   */
+  trendStrength: number;
+  /**
+   * @deprecated trendStrength と同じ値。名前が「確率」と誤読されるため改名した。
+   * 下流 (genesisvault / VAIZ / assetlog) が読み替えるまで残す。
+   */
   trendConfidence: number;
+  /** どの市場の地形か。トレンドとボラは米国、リスク選好は米ドル建ての世界指標 */
+  scope: { trend: string; volatility: string; riskAppetite: string };
+  /** 地域ごとのトレンド (その地域の指数と、その地域の個別株の幅だけで判定) */
+  regional: RegionalTrend[];
   /** ボラティリティ環境 */
   volatility: "low" | "normal" | "elevated" | "stress";
   /** リスクオン / リスクオフ */
@@ -575,18 +596,46 @@ export interface Regime {
 }
 
 /** 相関・分散構造 */
+export interface RegionalTrend {
+  region: RegionId;
+  nameJa: string;
+  benchmark: string;
+  trend: "bull" | "bear" | "range";
+  /** 判定強度 [0,1]。確率ではない (Regime.trendStrength と同じ作り) */
+  strength: number;
+  /** 幅の母数 (判定できた銘柄数)。幅を使えなかった地域は null */
+  breadthEvaluated: number | null;
+  evidence: { name: string; value: number | null; reading: string }[];
+}
+
 export interface CorrelationBlock {
   symbols: string[];
   labels: string[];
-  /** 行優先の相関行列 */
-  matrix: number[];
+  /**
+   * 行優先の相関行列 (縮小前の標本相関)。
+   * **null は「計算できなかった」であり、無相関 (0) ではない。**
+   */
+  matrix: (number | null)[];
+  /** 相関を取る最大の窓 (営業日) */
   window: number;
+  /** 実際に使えた共通の営業日数 (全ペアで同じ標本) */
+  observations: number;
+  /** 行列に入った銘柄 */
+  included: string[];
+  /** 共通標本が足りず外した銘柄と理由 */
+  excluded: { symbol: string; reason: string }[];
   /** 平均ペア相関。高い = 分散が効かない相場 */
   meanPairwise: number;
-  /** 第1主成分の寄与率 = 市場一体化度 */
+  /** Ledoit–Wolf の縮小強度 [0,1]。大きいほど標本が頼りない */
+  shrinkage: number;
+  /** 標本相関行列の最小固有値。負なら行列が壊れている (正半定値の検査) */
+  minEigenvalue: number;
+  /** 第1主成分の寄与率 = 市場一体化度 (縮小後の行列から) */
   pc1Share: number;
-  /** 第1主成分のローディング */
-  pc1Loadings: number[];
+  /** 第1主成分のローディング (外した銘柄は null) */
+  pc1Loadings: (number | null)[];
+  /** 読み方の注意 */
+  caveats: string[];
   /** 相関距離によるクラスタ (階層クラスタリングの平坦化) */
   clusters: { id: number; symbols: string[] }[];
 }
@@ -724,7 +773,10 @@ export interface SectorOutlook {
   agreement: number;
   /** 評価できた柱のウェイト比率 [0,1] */
   coverage: number;
-  /** 一致率・被覆・シグナルの強さから作る確信度 [0,100] */
+  /**
+   * 材料一致度 [0,100] = 被覆 × 柱の一致率 × シグナルの強さ。
+   * **当たる確率ではない** (的中実績で較正していない)。フィールド名は互換のため据え置き。
+   */
   conviction: number;
 
   /** ランキング上の順位 (1 = 最も上がりやすい) */
@@ -741,7 +793,13 @@ export interface SectorOutlook {
   /** これが起きたら見立ては外れ、と事前に決めておく条件 */
   invalidation: string;
   /** ATR から見た 1 ヶ月の想定変動幅 (±, 小数)。方向の予測ではない */
+  /**
+   * ATR 由来の参考レンジ (ATR% × √21)。ATR はリターンの標準偏差ではないので、
+   * 「この幅に何 % の確率で収まる」という予測区間としては読めない。
+   */
   expectedMove1m: number | null;
+  /** expectedMove1m の作り方 (画面にそのまま出す) */
+  expectedMoveBasis: string;
   sentiment: SentimentResult | null;
   /** 根拠になった見出し */
   headlines: string[];

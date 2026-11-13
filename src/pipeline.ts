@@ -33,7 +33,7 @@ import {
 } from "./analytics/fundamentals.ts";
 import { computeFactors, parseWeights } from "./analytics/factors.ts";
 import { buildOutlook } from "./analytics/outlook.ts";
-import { computeRegime } from "./analytics/regime.ts";
+import { computeRegime, computeRegionalTrends } from "./analytics/regime.ts";
 import { computePriceSummary } from "./analytics/returns.ts";
 import { computeRisk } from "./analytics/risk.ts";
 import { rotationPoint } from "./analytics/rotation.ts";
@@ -513,8 +513,26 @@ export async function runPipeline(
     if (b) breadth.push(b);
   }
 
-  /* ---------- 9. レジーム ---------- */
-  const regime = computeRegime(records, globalBreadth);
+  /* ---------- 9. レジーム ----------
+   * 米国のトレンドには米国個別株の幅だけを渡す (世界全体の幅を混ぜない)。
+   * 他地域は、その地域の指数と幅で別に判定する。 */
+  const breadthOf = (region: RegionId) =>
+    computeBreadth(
+      REGION_META[region].nameJa,
+      list.filter((r) => r.instrument.region === region)
+    );
+  const regionalTrends = computeRegionalTrends(
+    records,
+    (Object.keys(REGION_META) as RegionId[])
+      .filter((region) => region !== "US" && REGION_META[region].benchmark !== "^GSPC")
+      .map((region) => ({
+        region,
+        nameJa: REGION_META[region].nameJa,
+        benchmark: REGION_META[region].benchmark,
+        breadth: breadthOf(region),
+      }))
+  );
+  const regime = computeRegime(records, breadthOf("US"), regionalTrends);
 
   /* ---------- 9-b. ニュース概況の要約 ---------- *
    * レジームと幅が出てからでないと「数字と突き合わせた要約」が書けないので、
