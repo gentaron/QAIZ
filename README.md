@@ -337,6 +337,10 @@ UI にそのまま出しています。予算切れでスキップされた銘�
 | `GET /api/pit/status` | Point-in-Time ジャーナルの蓄積状況 (保持期限の警告つき) |
 | `GET /api/pit/export?from=&to=` | PIT ジャーナルの NDJSON エクスポート (研究ラボ用) |
 | `GET /api/atlas` | 全銘柄を同じ形で返す束 (保有を問い合わせに載せない連携用) |
+| `GET /api/physical` | 現実世界の観測ボード (海運・日射・災害。仮説・未検証で、見通しには入れていない) |
+| `GET /api/physical/sources` | データ源の台帳 (接続済み 6 / 未接続 34 とその理由) |
+| `GET /api/physical/status` | 物理データの収集状況 |
+| `GET /api/physical/series/{id}` | 1 系列の観測履歴 (初めて見た時刻・訂正つき) |
 | `GET /api/forecasts` | 予測履歴の採点 (書き換えない台帳からの集計。確率ではない) |
 | `GET /api/forecasts/{symbol}` | セクター代表 1 本の予測履歴 |
 | `POST /api/refresh?shard=N&full=1` | パイプライン手動実行 (`Authorization: Bearer <REFRESH_TOKEN>` 必須。未設定なら無効) |

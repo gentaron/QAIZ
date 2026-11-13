@@ -92,7 +92,8 @@ export function describeSeries(points: DailyPoint[], nowMs: number): SeriesFeatu
       const m = windowMean(map, end - k * 7 * DAY, 7, 5);
       if (m !== null) hist.push(m);
     }
-    if (hist.length >= 12) {
+    // ほぼ 1 年ぶんの分布が無いと、季節の山谷を「異常」と読んでしまう。履歴が足りない間は出さない
+    if (hist.length >= 40) {
       const med = medianOf(hist)!;
       const mad = medianOf(hist.map((x) => Math.abs(x - med)))!;
       // MAD が 0 (ほぼ一定の系列) では Z を定義しない。0 で割って巨大な値を出さない

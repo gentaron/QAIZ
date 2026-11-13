@@ -1588,6 +1588,111 @@ function panelProvenance(r) {
 }
 
 /* ================================================================== *
+ * タブ: 現実世界 (海運・日射・災害の観測)
+ * ================================================================== */
+function loadPhysical() {
+  if (S.physicalLoading) return;
+  S.physicalLoading = true;
+  Promise.all([
+    api("/api/physical").catch((e) => ({ __error: e.message })),
+    api("/api/physical/sources").catch(() => null),
+  ]).then(([board, sources]) => {
+    S.physical = board; S.physicalSources = sources; S.physicalLoading = false;
+    if (S.tab === "physical") render();
+  });
+}
+
+function physChange(x) {
+  if (!isN(x)) return `<span class="muted">${DASH}</span>`;
+  // 色は「増えた・減った」だけを表す。良し悪しではない (通航の減少が悪材料とは限らない)
+  return `<span style="color:${x >= 0 ? "#5b9bd5" : "#d59a5b"}">${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(1)}%</span>`;
+}
+
+function physMarket(ms) {
+  if (!ms || !ms.length) return "";
+  return ms.map((m) => `<span class="chip" title="このセクターの値動き (市場側の事実)。観測との関係は未検証">${esc(m.label)} <span class="muted small">1ヶ月 ${pct(m.r1m, 1)} / 3ヶ月 ${pct(m.r3m, 1)}</span></span>`).join(" ");
+}
+
+function physItem(i) {
+  const f = i.feature;
+  const lvl = isN(f.level7) ? (Math.abs(f.level7) >= 1000 ? Math.round(f.level7).toLocaleString("ja-JP") : f.level7.toFixed(2)) : DASH;
+  return `<details class="ocard ${i.notable ? "flat" : ""}" style="margin-bottom:8px">
+    <summary style="cursor:pointer;list-style:none">
+      <div class="ocard-h">
+        ${i.notable ? '<span class="tag" title="前年同期比 ±15% 以上、または過去 1 年の分布で ±2σ 以上。目印であって売買の合図ではない">目立つ</span>' : ""}
+        <span class="nm">${esc(i.title)}</span>
+        <span class="muted small">${lvl} ${esc(i.unit)}</span>
+      </div>
+      <div class="ometa">
+        <span>前年同期比 ${physChange(f.yoy)}</span>
+        <span>直前28日比 ${physChange(f.vsPrev28)}</span>
+        <span title="過去1年の7日平均の分布の中での位置。季節性は除いていない">分布内 ${isN(f.zTrail) ? (f.zTrail >= 0 ? "+" : "") + f.zTrail.toFixed(1) + "σ" : DASH}</span>
+        <span class="muted">${esc(f.lastDate || DASH)} まで (${isN(f.lagDays) ? f.lagDays + "日前" : DASH}) / 有効 ${f.days7}/7日 / 履歴 ${f.history}日</span>
+      </div>
+    </summary>
+    ${i.basis ? `<div class="ohint"><b>作り方</b>: ${esc(i.basis)}</div>` : ""}
+    ${i.exposure ? `
+      <div class="ohint"><b>関係しうる経路 (仮説)</b>: ${esc(i.exposure.mechanism)}</div>
+      <div class="ohint"><b>逆の意味になる場合</b>: ${esc(i.exposure.ambiguity)}</div>
+      ${i.exposure.market.length ? `<div class="ohint"><b>並べて見る市場側</b><br>${physMarket(i.exposure.market)}</div>` : ""}` : `<div class="ohint muted">産業との対応は主張していない (観測のみ)。</div>`}
+  </details>`;
+}
+
+function viewPhysical() {
+  if (!S.physical) { loadPhysical(); return `<div class="panel"><div class="pad muted">現実世界の観測を読み込み中…</div></div>`; }
+  const b = S.physical;
+  if (b.__error) return `<div class="panel"><h3>現実世界の観測</h3><div class="pad muted">${esc(b.__error)}。物理データの収集は 3 時間ごとの別 cron で回り、初回は 1 日ほどで揃います。</div></div>`;
+  const domains = [...new Set(b.items.map((i) => i.domain))];
+  const notable = b.items.filter((i) => i.notable);
+  const src = S.physicalSources;
+  const statusJa = { live: "接続済み", candidate: "候補 (形を未実測)", "needs-key": "キーが要る", restricted: "利用条件の確認が先", paid: "有料", "no-api": "入口が無い・無料枠に収まらない" };
+  const events = b.events.map((e) => `<tr>
+      <td class="l">${esc(e.t.slice(0, 10))}</td>
+      <td class="l" style="white-space:normal">${e.url ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.title)}</a>` : esc(e.title)}</td>
+      <td class="l">${esc(e.alert || DASH)}</td>
+      <td class="l" style="white-space:normal">${e.near.length ? e.near.map((n) => `${esc(n.hub)} (${n.km}km)`).join("、") : '<span class="muted">近くに集積地なし</span>'}</td>
+      <td class="l" style="white-space:normal">${physMarket(e.market)}</td></tr>`).join("");
+  return `
+  <div class="panel">
+    <h3>現実世界の観測 <span class="hint">金融市場の外で起きていること / 仮説・未検証</span></h3>
+    <div class="pad small" style="line-height:1.7">
+      ${esc(b.note)}
+      <div class="muted" style="margin-top:6px">観測 ${b.coverage.series} 系列 (うち前年同期と比べられるのは ${b.coverage.withYoy}) / 最新の観測日 ${esc(b.coverage.newest || DASH)}。色は増減を表すだけで、良し悪しではありません。</div>
+    </div>
+  </div>
+  <div style="height:12px"></div>
+  <div class="panel">
+    <h3>いつもと違うもの <span class="hint">${notable.length} 件 / 前年同期比 ±15% 以上 または 分布内 ±2σ 以上</span></h3>
+    <div class="pad">${notable.length ? notable.map(physItem).join("") : '<div class="muted">いまは目立つ変化はありません。</div>'}</div>
+  </div>
+  ${domains.map((d) => `<div style="height:12px"></div>
+  <div class="panel">
+    <h3>${esc(d)} <span class="hint">${b.items.filter((i) => i.domain === d).length} 系列</span></h3>
+    <div class="pad">${b.items.filter((i) => i.domain === d && !i.notable).map(physItem).join("") || '<div class="muted">すべて上の「いつもと違うもの」に出ています。</div>'}</div>
+  </div>`).join("")}
+  <div style="height:12px"></div>
+  <div class="panel">
+    <h3>直近 3 週間の大きな地震・災害 <span class="hint">${b.events.length} 件</span></h3>
+    <div class="scroll"><table style="font-size:11.5px"><thead><tr><th class="l">日付</th><th class="l">出来事</th><th class="l">警戒度</th><th class="l">近くの産業集積地 (300km以内)</th><th class="l">並べて見る市場側</th></tr></thead>
+      <tbody>${events || '<tr><td class="l muted" colspan="5">該当なし</td></tr>'}</tbody></table></div>
+    <div class="note">${esc(b.eventsNote)}</div>
+  </div>
+  ${src ? `<div style="height:12px"></div>
+  <div class="panel">
+    <h3>データ源の台帳 <span class="hint">接続済み ${src.summary.live} / 未接続 ${src.sources.length - src.summary.live} (理由つき)</span></h3>
+    <div class="scroll" style="max-height:60vh"><table style="font-size:11.5px"><thead><tr><th class="l">状態</th><th class="l">データ源</th><th class="l">分野</th><th class="l">測っているもの</th><th class="l">測っていないもの</th><th class="l">利用条件・未接続の理由</th></tr></thead>
+      <tbody>${src.sources.map((x) => `<tr>
+        <td class="l"><span class="tag">${esc(statusJa[x.status] || x.status)}</span></td>
+        <td class="l" style="white-space:normal">${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a>` : esc(x.name)}</td>
+        <td class="l">${esc(x.domain)}</td>
+        <td class="l" style="white-space:normal">${esc(x.measures)}<div class="muted">${esc(x.cadence)}</div></td>
+        <td class="l" style="white-space:normal">${esc(x.doesNotMeasure)}</td>
+        <td class="l" style="white-space:normal">${esc(x.terms)}</td></tr>`).join("")}</tbody></table></div>
+    <div class="note">${esc(src.note)} 出典: IMF PortWatch (portwatch.imf.org)、NASA POWER、USGS、GDACS、NOAA SWPC。</div>
+  </div>` : ""}`;
+}
+
+/* ================================================================== *
  * ルーティングとイベント
  * ================================================================== */
 const TABS = [
@@ -1596,6 +1701,7 @@ const TABS = [
   ["screener", "スクリーナー", viewScreener],
   ["rotation", "ローテーション", viewRotation],
   ["risk", "リスク・相関", viewRisk],
+  ["physical", "現実世界", viewPhysical],
 ];
 
 function renderNav() {
