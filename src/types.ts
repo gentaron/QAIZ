@@ -20,6 +20,11 @@ export interface Env {
   FETCH_BUDGET?: string;
   /** ファクター合成ウェイト (JSON)。未設定ならデフォルト */
   FACTOR_WEIGHTS?: string;
+  /**
+   * 手動更新 (POST /api/refresh) を許可する Bearer トークン (wrangler secret)。
+   * 未設定なら手動更新は無効で、更新は cron だけが行う。
+   */
+  REFRESH_TOKEN?: string;
   /** 任意の無料APIキー (未設定でも全機能が動作する) */
   FINNHUB_KEY?: string;
   FMP_KEY?: string;
@@ -502,7 +507,12 @@ export interface FactorScores {
    * 一目で分かるように、スコアと必ずセットで持たせる。
    */
   coverage: number;
-  /** ピア群内の順位 */
+  /**
+   * どの土俵で順位を付けたか。個別株 (5 因子) とファンド (勢い・低ボラの 2 因子) は
+   * 測っているものが違うので、順位表を分ける。**同じ 80 点でも土俵が違えば比べられない。**
+   */
+  rankGroup: "equity" | "fund";
+  /** rankGroup 内の順位 */
   rank: number | null;
   peerCount: number;
   /** どのファクターが合成を押し上げ/押し下げたか */
@@ -904,6 +914,20 @@ export interface Snapshot {
     dataSources: string[];
     /** 直近の更新にかかった時間 */
     elapsedMs: number;
+    /** データ品質 (鮮度)。古い銘柄は順位から外している */
+    quality?: {
+      /** 価格が鮮度の基準内の銘柄数 */
+      fresh: number;
+      /** 最後のバーが staleAfterDays 日より古い銘柄数 (順位から除外) */
+      stale: number;
+      /** まだ一度も取れていない銘柄数 */
+      missing: number;
+      staleAfterDays: number;
+      oldestBarDate: string | null;
+      staleSample: string[];
+    };
+    /** 予測履歴: 今回記録した件数と、満期が来て採点した件数 */
+    forecasts?: { recorded: number; scored: number };
     errors: string[];
     /**
      * Point-in-Time ジャーナルの書き込み状況。

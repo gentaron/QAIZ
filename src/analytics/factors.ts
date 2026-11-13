@@ -117,9 +117,30 @@ function lowVolComponents(inputs: FactorInput[]): (number | null)[] {
   });
 }
 
+export interface FactorGroupOptions {
+  /** 順位を付ける土俵 */
+  group: FactorScores["rankGroup"];
+  /** 合成を付けるのに必要な、使えたウェイトの最低割合 */
+  minCoverage: number;
+}
+
+/**
+ * 個別株の合成に必要な被覆。勢い + 低ボラ (既定 0.35) だけでは届かないので、
+ * ファンダメンタルズが 1 つも取れていない株は順位に入らない。
+ */
+export const EQUITY_MIN_COVERAGE = 0.6;
+/** ファンドはファンダメンタルズが原理的に無く、勢い + 低ボラ (0.35) が上限 */
+export const FUND_MIN_COVERAGE = 0.3;
+
+/**
+ * inputs は **同じ土俵の銘柄だけ** を渡すこと。Z スコアも順位もこの集合の中で取る。
+ * 個別株とファンドを混ぜて渡すと、5 因子で測った株と 2 因子で測った ETF が
+ * 同じ順位表に並ぶ。
+ */
 export function computeFactors(
   inputs: FactorInput[],
-  weights: FactorWeights = DEFAULT_FACTOR_WEIGHTS
+  weights: FactorWeights = DEFAULT_FACTOR_WEIGHTS,
+  opts: FactorGroupOptions = { group: "equity", minCoverage: FUND_MIN_COVERAGE }
 ): Map<string, FactorScores> {
   const out = new Map<string, FactorScores>();
   if (inputs.length === 0) return out;
@@ -141,11 +162,9 @@ export function computeFactors(
     ];
     const wm = weightedMean(parts);
     coverages.push(round(wm.usedWeight, 3)!);
-    // 使えたウェイトが 3 割に満たない銘柄には総合を付けない。
-    // ETF や指数はファンダが原理的に存在せず勢い+低ボラ (既定 0.35) しか
-    // 埋まらないので、閾値をこれ以上上げると全ETFが圏外になる。
-    // 代わりに coverage を返し、どの土俵で付けたスコアかを開示する。
-    return wm.usedWeight >= 0.3 ? wm.value : null;
+    // 使えたウェイトが足りない銘柄には総合を付けない (閾値は土俵ごと)。
+    // coverage も返し、どれだけの材料で付けたスコアかを開示する。
+    return wm.usedWeight >= opts.minCoverage ? wm.value : null;
   });
 
   // 順位付け (合成が取れた銘柄のみ)
@@ -178,6 +197,7 @@ export function computeFactors(
       lowVol: zToScore(zLowVol[i]),
       composite: zToScore(composites[i]),
       coverage: coverages[i],
+      rankGroup: opts.group,
       rank: rankOf.get(i) ?? null,
       peerCount: ranked.length,
       contributions,

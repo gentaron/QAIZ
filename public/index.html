@@ -687,7 +687,7 @@ function panelLeaders(top, bottom) {
     { k: "technicals.rsi14", t: "RSI", f: (v) => num(v, 0) },
   ];
   return `<div class="panel">
-    <h3>ファクター総合ランキング <span class="hint">上位25 / 下位10</span></h3>
+    <h3>ファクター総合ランキング <span class="hint">個別株のみ・上位25 / 下位10 (ETF は土俵が違うので別表)</span></h3>
     ${table([...(top.rows || []), ...(bottom.rows || [])], cols, { sortKey: "factors.composite", sortDir: "desc" })}
     <div class="note">割安・質・成長は<b>セクター内</b>の相対評価、勢い・低ボラは<b>ユニバース全体</b>の相対評価。欠損の多い銘柄には総合スコアを付けていない (カバレッジ30%未満は算出しない)。</div>
   </div>`;
@@ -1702,9 +1702,10 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal
 
 document.getElementById("refresh").onclick = async () => {
   const b = document.getElementById("refresh");
-  b.disabled = true; b.textContent = "更新中…";
+  b.disabled = true; b.textContent = "再読込中…";
+  // 収集の実行 (POST /api/refresh) は Bearer トークンが要る。画面からは
+  // 最新の集計を読み直すだけにする (収集そのものは cron が 15 分ごとに回す)。
   try {
-    await fetch("/api/refresh", { method: "POST" });
     await boot();
   } catch (e) { /* 表示は boot 側で扱う */ }
   b.disabled = false; b.textContent = "更新";
