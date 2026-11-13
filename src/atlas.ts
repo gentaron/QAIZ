@@ -90,7 +90,8 @@ export function buildAtlas(
   records: Record<string, InstrumentRecord>,
   outlook: OutlookBoard | null,
   forecasts: unknown,
-  now: number = Date.now()
+  now: number = Date.now(),
+  physical: unknown = null
 ) {
   const rows = UNIVERSE.map((i) => records[i.symbol])
     .filter((r): r is InstrumentRecord => !!r)
@@ -134,6 +135,8 @@ export function buildAtlas(
         }
       : null,
     forecasts,
+    /** 現実世界の観測ボード (仮説・未検証。src/physical/board.ts)。まだ無ければ null */
+    physical,
     cols: ATLAS_COLS,
     rows,
   };

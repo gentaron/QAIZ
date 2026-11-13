@@ -21,7 +21,11 @@ import type { IndustryGroupId, RegionId, SectorId } from "../types.ts";
  * 全銘柄 priority 6 (中核より後)。サブリクエスト予算に当たったとき、
  * 落ちるのは拡張ユニバースが先になる。
  *
- * ## 実在確認について
+ * ## 実在確認について (2026-11-13 に全銘柄を Yahoo で実測済み)
+ *
+ * 追加時点で 526 銘柄中 521 が取得でき、通貨も一致した。取れなかった 5 銘柄
+ * (6201.T / 9719.T / AHT.L / BK / IHG.L) は外した。以下は将来の変化への備え。
+ *
  *
  * universe.ts と同じく、シンボルの実在はこのリポジトリの中では確かめられない
  * (開発環境から Yahoo に届かない)。取得時の通貨照合で別銘柄を弾き、取れなかった
@@ -137,7 +141,7 @@ export const EXTENDED_EQUITIES: ExtGroup[] = [
       ["RJF", "Raymond James", "レイモンド・ジェームズ", "financials", "financial-services"],
       ["TROW", "T. Rowe Price", "Tロウ・プライス", "financials", "financial-services"],
       ["STT", "State Street", "ステート・ストリート", "financials", "financial-services"],
-      ["BK", "Bank of New York Mellon", "BNYメロン", "financials", "financial-services"],
+      ["BNY", "Bank of New York Mellon", "BNYメロン", "financials", "financial-services"],
       ["NTRS", "Northern Trust", "ノーザン・トラスト", "financials", "financial-services"],
       ["COIN", "Coinbase Global", "コインベース", "financials", "financial-services"],
       ["HOOD", "Robinhood Markets", "ロビンフッド", "financials", "financial-services"],
@@ -196,6 +200,8 @@ export const EXTENDED_EQUITIES: ExtGroup[] = [
       ["PPL", "PPL Corporation", "PPL", "utilities", "utilities"],
       ["FE", "FirstEnergy", "ファーストエナジー", "utilities", "utilities"],
       ["EIX", "Edison International", "エジソン・インターナショナル", "utilities", "utilities"],
+      ["AVB", "AvalonBay Communities", "アバロンベイ", "realestate", "equity-reits"],
+      ["EQR", "Equity Residential", "エクイティ・レジデンシャル", "realestate", "equity-reits"],
       ["EXR", "Extra Space Storage", "エクストラ・スペース", "realestate", "equity-reits"],
       ["SBAC", "SBA Communications", "SBAコミュニケーションズ", "realestate", "equity-reits"],
       ["INVH", "Invitation Homes", "インビテーション・ホームズ", "realestate", "equity-reits"],
@@ -212,7 +218,6 @@ export const EXTENDED_EQUITIES: ExtGroup[] = [
       ["7211.T", "Mitsubishi Motors", "三菱自動車", "discretionary", "autos"],
       ["7261.T", "Mazda Motor", "マツダ", "discretionary", "autos"],
       ["7202.T", "Isuzu Motors", "いすゞ自動車", "discretionary", "autos"],
-      ["6201.T", "Toyota Industries", "豊田自動織機", "discretionary", "autos"],
       ["7259.T", "Aisin", "アイシン", "discretionary", "autos"],
       ["5101.T", "Yokohama Rubber", "横浜ゴム", "discretionary", "autos"],
       ["7276.T", "Koito Manufacturing", "小糸製作所", "discretionary", "autos"],
@@ -246,7 +251,6 @@ export const EXTENDED_EQUITIES: ExtGroup[] = [
       ["6525.T", "Kokusai Electric", "KOKUSAI ELECTRIC", "semis", "semis"],
       ["4684.T", "Obic", "オービック", "software", "software-services"],
       ["4716.T", "Oracle Corporation Japan", "日本オラクル", "software", "software-services"],
-      ["9719.T", "SCSK", "SCSK", "tech", "software-services"],
       ["3626.T", "TIS", "TIS", "tech", "software-services"],
       ["6532.T", "BayCurrent", "ベイカレント", "industrials", "commercial-services"],
       ["3659.T", "Nexon", "ネクソン", "communication", "media-entertainment"],
@@ -270,7 +274,7 @@ export const EXTENDED_EQUITIES: ExtGroup[] = [
       ["8309.T", "Sumitomo Mitsui Trust Group", "三井住友トラストグループ", "banks", "banks"],
       ["8331.T", "Chiba Bank", "千葉銀行", "banks", "banks"],
       ["8354.T", "Fukuoka Financial Group", "ふくおかFG", "banks", "banks"],
-      ["7186.T", "Concordia Financial Group", "コンコルディアFG", "banks", "banks"],
+      ["7186.T", "Yokohama Financial Group", "横浜フィナンシャルグループ (旧コンコルディアFG)", "banks", "banks"],
       ["6178.T", "Japan Post Holdings", "日本郵政", "financials", "insurance"],
       ["8795.T", "T&D Holdings", "T&D HD", "financials", "insurance"],
       ["8253.T", "Credit Saison", "クレディセゾン", "financials", "financial-services"],
@@ -444,12 +448,10 @@ export const EXTENDED_EQUITIES: ExtGroup[] = [
       ["RKT.L", "Reckitt Benckiser", "レキット", "staples", "household-products"],
       ["HLN.L", "Haleon", "ヘイリオン", "staples", "household-products"],
       ["ANTO.L", "Antofagasta", "アントファガスタ", "materials", "materials"],
-      ["AHT.L", "Ashtead Group", "アシュテッド", "industrials", "capital-goods"],
       ["NXT.L", "Next", "ネクスト", "discretionary", "discretionary-retail"],
       ["SGE.L", "Sage Group", "セージ", "software", "software-services"],
       ["SN.L", "Smith & Nephew", "スミス&ネフュー", "health", "health-equipment-services"],
       ["WPP.L", "WPP", "WPP", "communication", "media-entertainment"],
-      ["IHG.L", "InterContinental Hotels", "IHG", "discretionary", "consumer-services"],
       ["CRDA.L", "Croda International", "クローダ", "materials", "materials"],
       ["BNZL.L", "Bunzl", "バンズル", "industrials", "capital-goods"],
       ["RTO.L", "Rentokil Initial", "レントキル", "industrials", "commercial-services"],

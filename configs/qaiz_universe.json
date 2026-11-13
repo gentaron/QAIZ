@@ -2,7 +2,7 @@
   "_generated_by": "npm run export:shared (scripts/export-shared.ts)",
   "_note": "手で編集しない。src/config/universe.ts を編集して再生成する。",
   "version": "1.0.0",
-  "size": 1371,
+  "size": 1365,
   "regions": {
     "US": {
       "nameJa": "米国",
@@ -424,18 +424,6 @@
       "theme": null
     },
     {
-      "symbol": "^TOPX",
-      "name": "TOPIX",
-      "nameJa": "TOPIX",
-      "region": "JP",
-      "sector": "broad",
-      "role": "benchmark",
-      "assetClass": "index",
-      "currency": "JPY",
-      "industry": null,
-      "theme": null
-    },
-    {
       "symbol": "^STOXX50E",
       "name": "EURO STOXX 50",
       "nameJa": "ユーロ・ストックス50",
@@ -743,7 +731,7 @@
       "sector": "macro",
       "role": "macro",
       "assetClass": "commodity",
-      "currency": "USD",
+      "currency": "USX",
       "industry": null,
       "theme": null
     },
@@ -755,7 +743,7 @@
       "sector": "macro",
       "role": "macro",
       "assetClass": "commodity",
-      "currency": "USD",
+      "currency": "USX",
       "industry": null,
       "theme": null
     },
@@ -767,7 +755,7 @@
       "sector": "macro",
       "role": "macro",
       "assetClass": "commodity",
-      "currency": "USD",
+      "currency": "USX",
       "industry": null,
       "theme": null
     },
@@ -2608,18 +2596,6 @@
       "theme": null
     },
     {
-      "symbol": "EA",
-      "name": "Electronic Arts",
-      "nameJa": "エレクトロニック・アーツ",
-      "region": "US",
-      "sector": "communication",
-      "role": "constituent",
-      "assetClass": "equity",
-      "currency": "USD",
-      "industry": "media-entertainment",
-      "theme": null
-    },
-    {
       "symbol": "TTWO",
       "name": "Take-Two Interactive",
       "nameJa": "テイクツー",
@@ -3544,9 +3520,9 @@
       "theme": null
     },
     {
-      "symbol": "MMC",
-      "name": "Marsh & McLennan",
-      "nameJa": "マーシュ・マクレナン",
+      "symbol": "MRSH",
+      "name": "Marsh",
+      "nameJa": "マーシュ (旧 MMC)",
       "region": "US",
       "sector": "financials",
       "role": "constituent",
@@ -4987,30 +4963,6 @@
       "symbol": "VICI",
       "name": "VICI Properties",
       "nameJa": "VICI",
-      "region": "US",
-      "sector": "realestate",
-      "role": "constituent",
-      "assetClass": "equity",
-      "currency": "USD",
-      "industry": "equity-reits",
-      "theme": null
-    },
-    {
-      "symbol": "AVB",
-      "name": "AvalonBay Communities",
-      "nameJa": "アバロンベイ",
-      "region": "US",
-      "sector": "realestate",
-      "role": "constituent",
-      "assetClass": "equity",
-      "currency": "USD",
-      "industry": "equity-reits",
-      "theme": null
-    },
-    {
-      "symbol": "EQR",
-      "name": "Equity Residential",
-      "nameJa": "エクイティ・レジデンシャル",
       "region": "US",
       "sector": "realestate",
       "role": "constituent",
@@ -7492,8 +7444,8 @@
       "theme": null
     },
     {
-      "symbol": "ROG.SW",
-      "name": "Roche Holding",
+      "symbol": "RO.SW",
+      "name": "Roche Holding (bearer)",
       "nameJa": "ロシュ",
       "region": "EU",
       "sector": "health",
@@ -7996,18 +7948,6 @@
       "theme": null
     },
     {
-      "symbol": "CPG.L",
-      "name": "Compass Group",
-      "nameJa": "コンパス",
-      "region": "UK",
-      "sector": "discretionary",
-      "role": "constituent",
-      "assetClass": "equity",
-      "currency": "GBP",
-      "industry": "consumer-services",
-      "theme": null
-    },
-    {
       "symbol": "NG.L",
       "name": "National Grid",
       "nameJa": "ナショナル・グリッド",
@@ -8041,6 +7981,18 @@
       "assetClass": "equity",
       "currency": "GBP",
       "industry": "telecom",
+      "theme": null
+    },
+    {
+      "symbol": "CPG.L",
+      "name": "Compass Group",
+      "nameJa": "コンパス",
+      "region": "UK",
+      "sector": "discretionary",
+      "role": "constituent",
+      "assetClass": "equity",
+      "currency": "USD",
+      "industry": "consumer-services",
       "theme": null
     },
     {
@@ -9772,9 +9724,9 @@
       "theme": null
     },
     {
-      "symbol": "ELET3.SA",
-      "name": "Eletrobras",
-      "nameJa": "エレトロブラス",
+      "symbol": "AXIA3.SA",
+      "name": "Axia Energia",
+      "nameJa": "アクシア・エネルジア (旧エレトロブラス)",
       "region": "BR",
       "sector": "utilities",
       "role": "constituent",
@@ -11584,7 +11536,7 @@
       "theme": null
     },
     {
-      "symbol": "BK",
+      "symbol": "BNY",
       "name": "Bank of New York Mellon",
       "nameJa": "BNYメロン",
       "region": "US",
@@ -12292,6 +12244,30 @@
       "theme": null
     },
     {
+      "symbol": "AVB",
+      "name": "AvalonBay Communities",
+      "nameJa": "アバロンベイ",
+      "region": "US",
+      "sector": "realestate",
+      "role": "constituent",
+      "assetClass": "equity",
+      "currency": "USD",
+      "industry": "equity-reits",
+      "theme": null
+    },
+    {
+      "symbol": "EQR",
+      "name": "Equity Residential",
+      "nameJa": "エクイティ・レジデンシャル",
+      "region": "US",
+      "sector": "realestate",
+      "role": "constituent",
+      "assetClass": "equity",
+      "currency": "USD",
+      "industry": "equity-reits",
+      "theme": null
+    },
+    {
       "symbol": "EXR",
       "name": "Extra Space Storage",
       "nameJa": "エクストラ・スペース",
@@ -12403,18 +12379,6 @@
       "symbol": "7202.T",
       "name": "Isuzu Motors",
       "nameJa": "いすゞ自動車",
-      "region": "JP",
-      "sector": "discretionary",
-      "role": "constituent",
-      "assetClass": "equity",
-      "currency": "JPY",
-      "industry": "autos",
-      "theme": null
-    },
-    {
-      "symbol": "6201.T",
-      "name": "Toyota Industries",
-      "nameJa": "豊田自動織機",
       "region": "JP",
       "sector": "discretionary",
       "role": "constituent",
@@ -12820,18 +12784,6 @@
       "theme": null
     },
     {
-      "symbol": "9719.T",
-      "name": "SCSK",
-      "nameJa": "SCSK",
-      "region": "JP",
-      "sector": "tech",
-      "role": "constituent",
-      "assetClass": "equity",
-      "currency": "JPY",
-      "industry": "software-services",
-      "theme": null
-    },
-    {
       "symbol": "3626.T",
       "name": "TIS",
       "nameJa": "TIS",
@@ -13109,8 +13061,8 @@
     },
     {
       "symbol": "7186.T",
-      "name": "Concordia Financial Group",
-      "nameJa": "コンコルディアFG",
+      "name": "Yokohama Financial Group",
+      "nameJa": "横浜フィナンシャルグループ (旧コンコルディアFG)",
       "region": "JP",
       "sector": "banks",
       "role": "constituent",
@@ -14764,18 +14716,6 @@
       "theme": null
     },
     {
-      "symbol": "AHT.L",
-      "name": "Ashtead Group",
-      "nameJa": "アシュテッド",
-      "region": "UK",
-      "sector": "industrials",
-      "role": "constituent",
-      "assetClass": "equity",
-      "currency": "GBP",
-      "industry": "capital-goods",
-      "theme": null
-    },
-    {
       "symbol": "NXT.L",
       "name": "Next",
       "nameJa": "ネクスト",
@@ -14821,18 +14761,6 @@
       "assetClass": "equity",
       "currency": "GBP",
       "industry": "media-entertainment",
-      "theme": null
-    },
-    {
-      "symbol": "IHG.L",
-      "name": "InterContinental Hotels",
-      "nameJa": "IHG",
-      "region": "UK",
-      "sector": "discretionary",
-      "role": "constituent",
-      "assetClass": "equity",
-      "currency": "GBP",
-      "industry": "consumer-services",
       "theme": null
     },
     {

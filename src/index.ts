@@ -30,8 +30,17 @@ import { buildFeed, regimeItem } from "./feed.ts";
 import { buildAtlas } from "./atlas.ts";
 import { loadLedger, loadScorecardSummary } from "./forecast.ts";
 import { acquireRunSlot, authorizeRefresh } from "./guard.ts";
+import { PHYSICAL_GROUPS, loadBoard, runPhysical } from "./physical/pipeline.ts";
+import type { PhysicalGroup } from "./physical/pipeline.ts";
+import { PHYSICAL_SOURCES, sourcesSummary } from "./physical/registry.ts";
+import { SERIES_PREFIX, loadIndex } from "./physical/store.ts";
+import type { StoredSeries } from "./physical/store.ts";
+import { kvGet } from "./storage.ts";
 
 export { AnalyticsStore };
+
+/** 物理データ収集の cron 式。wrangler.toml の [triggers] と一字一句同じにすること */
+export const PHYSICAL_CRON = "23 */3 * * *";
 
 /**
  * QAIZ — Quantitative Analyst Intelligence Zone
@@ -64,6 +73,11 @@ export { AnalyticsStore };
  *   GET  /api/news                  収集済みニュース + AI 概況要約
  *   GET  /api/pit/status            Point-in-Time ジャーナルの蓄積状況
  *   GET  /api/pit/export?from=&to=&days=  PIT ジャーナルの NDJSON エクスポート (ページ送り。研究ラボ用)
+ *   GET  /api/physical              現実世界の観測ボード (海運・日射・災害。仮説・未検証)
+ *   GET  /api/physical/sources      データ源の台帳 (接続済み・未接続とその理由)
+ *   GET  /api/physical/status       収集の状況 (グループごとの直近の成否)
+ *   GET  /api/physical/series/{id}  1 系列の観測履歴 (初めて見た時刻・訂正つき)
+ *   POST /api/physical/refresh?group=  物理データの手動収集 (Bearer REFRESH_TOKEN 必須)
  *   POST /api/refresh?shard=n&full=1  パイプライン手動実行 (Bearer REFRESH_TOKEN 必須)
  *   GET  /*                         静的ダッシュボード
  */
@@ -220,6 +234,73 @@ async function handleApi(
     return json(ledger, 200, 300);
   }
 
+  /* ---- 現実世界の観測 (金融のスナップショットとは独立に積み上がる) ---- */
+  if (path === "/api/physical") {
+    const board = await loadBoard(env);
+    if (!board) {
+      return json({ error: "観測ボードはまだ無い (物理データの cron が 1 回も回っていない)" }, 404);
+    }
+    return json(board, 200, 600);
+  }
+  if (path === "/api/physical/sources") {
+    return json(
+      {
+        note:
+          "live は実物の応答で形を確かめて接続したもの。それ以外は未接続で、理由を terms に書いている。" +
+          "無料・キー不要・形を実測済み、の 3 つが揃うまで接続しない。",
+        summary: sourcesSummary(),
+        sources: PHYSICAL_SOURCES,
+      },
+      200,
+      3600
+    );
+  }
+  if (path === "/api/physical/status") {
+    const idx = await loadIndex(env);
+    const ids = Object.keys(idx.series);
+    return json(
+      {
+        runs: idx.runs,
+        lastRunAt: idx.lastRunAt,
+        nextGroup: PHYSICAL_GROUPS[idx.cursor % PHYSICAL_GROUPS.length],
+        groups: idx.groups,
+        series: ids.length,
+        points: ids.reduce((a, id) => a + idx.series[id].n, 0),
+        note: "各系列の at は、その値を初めて見た時刻。収集を始める前の履歴は「見えていた」ことにしていない。",
+        seriesIndex: idx.series,
+      },
+      200,
+      120
+    );
+  }
+  if (path.startsWith("/api/physical/series/")) {
+    const id = decodeURIComponent(path.slice("/api/physical/series/".length));
+    if (!/^[A-Za-z0-9._-]{3,80}$/.test(id)) return json({ error: "不正な系列 ID" }, 400);
+    const s = await kvGet<StoredSeries>(env, SERIES_PREFIX + id);
+    if (!s) return json({ error: `${id} の観測はまだ無い` }, 404);
+    return json(
+      {
+        id: s.id,
+        columns: ["date", "firstValue", "firstSeenAt", "revisedValue", "revisedSeenAt"],
+        note:
+          "firstSeenAt がその値の available_at。検証で使ってよいのは、その時点で見えていた firstValue。" +
+          "revisedValue は後から届いた訂正で、当時は見えていなかった。",
+        points: s.points,
+      },
+      200,
+      600
+    );
+  }
+  if (path === "/api/physical/refresh" && request.method === "POST") {
+    const auth = authorizeRefresh(request, env);
+    if (!auth.ok) return json({ ok: false, error: auth.error }, auth.status);
+    const g = url.searchParams.get("group");
+    if (g !== null && !(PHYSICAL_GROUPS as readonly string[]).includes(g)) {
+      return json({ ok: false, error: `group は ${PHYSICAL_GROUPS.join(" / ")} のいずれか` }, 400);
+    }
+    return json(await runPhysical(env, { group: (g ?? undefined) as PhysicalGroup | undefined }), 200, 0);
+  }
+
   if (path === "/api/refresh" && request.method === "POST") {
     // 認証 → 重複排除の順。未認証の連打で枠を消費させない。
     const auth = authorizeRefresh(request, env);
@@ -345,7 +426,8 @@ async function handleApi(
 
     case path === "/api/atlas": {
       const forecasts = await loadScorecardSummary(env).catch(() => null);
-      return json(buildAtlas(meta, records, outlook, forecasts), 200, 300);
+      const physical = await loadBoard(env).catch(() => null);
+      return json(buildAtlas(meta, records, outlook, forecasts, Date.now(), physical), 200, 300);
     }
 
     case path === "/api/sectors": {
@@ -574,7 +656,13 @@ export default {
     return env.ASSETS.fetch(request);
   },
 
-  async scheduled(_c: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+  async scheduled(c: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    // cron は 2 本ある (wrangler.toml)。発火ごとにサブリクエストの上限は別勘定なので、
+    // 物理データの収集を分けておけば、価格の収集の予算を 1 本も食わない。
+    if (c.cron === PHYSICAL_CRON) {
+      ctx.waitUntil(runPhysical(env).then(() => undefined));
+      return;
+    }
     ctx.waitUntil(runPipeline(env));
   },
 } satisfies ExportedHandler<Env>;

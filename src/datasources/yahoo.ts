@@ -35,6 +35,8 @@ interface ChartResponse {
         longName?: string;
         currency?: string;
         regularMarketPrice?: number;
+        /** 今日 (直近) の取引時間帯。start / end は unix 秒 */
+        currentTradingPeriod?: { regular?: { start?: number; end?: number } };
       };
       timestamp?: number[];
       indicators: {
@@ -50,6 +52,35 @@ interface ChartResponse {
     }[];
     error?: { code: string; description: string } | null;
   };
+}
+
+/**
+ * 場中の未確定バーを落とす。
+ *
+ * Yahoo の日次チャートは、取引時間中に取りに行くと **今日のぶんの途中経過** を最後の
+ * バーとして返す (2026-11-13 実測: 取引中の SAP.DE は当日のバーが付き、出来高は前日の
+ * 1/6 だった。引け後の 7203.T は確定値)。これを日次の終値として扱うと、
+ *   - 出来高比・ATR・RSI が途中の値で計算される
+ *   - 市場ごとに「引けた価格」と「場中の価格」が同じ順位表に混ざる
+ *   - 予測履歴の起点が、まだ決まっていない終値になる
+ *
+ * 判定は応答の中の情報だけで行う: 最後のバーの時刻が今日の取引開始以降で、
+ * かつ今がまだ引け前なら未確定。currentTradingPeriod が無い応答では判定できないので
+ * 何も落とさない (推測で落とすと、確定した最新のバーを捨ててしまう)。
+ */
+export function dropInProgressBar<T extends { t: number }>(
+  bars: T[],
+  regular: { start?: number; end?: number } | undefined,
+  nowSec: number
+): { bars: T[]; dropped: boolean } {
+  const start = regular?.start;
+  const end = regular?.end;
+  if (bars.length === 0 || typeof start !== "number" || typeof end !== "number") {
+    return { bars, dropped: false };
+  }
+  const last = bars[bars.length - 1];
+  if (last.t >= start && nowSec < end) return { bars: bars.slice(0, -1), dropped: true };
+  return { bars, dropped: false };
 }
 
 /**
@@ -98,13 +129,14 @@ export async function fetchYahooChart(
       v: v != null && Number.isFinite(v) ? v : null,
     });
   }
-  if (bars.length < 30) return null;
+  const settled = dropInProgressBar(bars, r.meta.currentTradingPeriod?.regular, Date.now() / 1000).bars;
+  if (settled.length < 30) return null;
 
   return {
     symbol,
     name: r.meta.shortName ?? r.meta.longName ?? symbol,
     currency: r.meta.currency ?? "",
-    bars,
+    bars: settled,
     source: "yahoo",
     fetchedAt: new Date().toISOString(),
   };
