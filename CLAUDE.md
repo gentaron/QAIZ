@@ -216,6 +216,7 @@ npm run typecheck              # tsc (src と test/scripts の両方)
 npm test                       # node --test
 npm run export:shared          # configs/ の生成物を更新
 npm run export:feed            # research/feed.json (ネットワーク向け、gentaron.feed/1) を更新
+node scripts/backtest-outlook.ts   # R002 用: 過去の各時点で見通しを再生 (data/raw/yahoo が要る)
 npm run dev                    # wrangler dev
 npm run deploy                 # wrangler deploy
 
@@ -229,6 +230,9 @@ python -m qaiz_lab.cli pit-sync --url <worker-url>    # PIT をローカルに�
 python -m qaiz_lab.cli dictionary                     # データ辞書を再生成
 python -m qaiz_lab.cli run --experiment R001 --quick  # 研究を実行
 python -m qaiz_lab.cli log                            # 実験ログ
+python -m qaiz_lab.cli run --experiment R002          # セクター見通しの検証 (先に backtest-outlook.ts の再生が要る)
+python -m qaiz_lab.cli physical-baseline              # configs/physical_baselines.json を再生成
+python -m qaiz_lab.cli correlation-report             # public/research/correlation.json を再生成
 ```
 
 ## Git
