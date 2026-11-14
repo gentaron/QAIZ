@@ -27,3 +27,8 @@ lab/build/
 # 研究結果は原則コミットする (再現性の記録なので)。
 # 動作確認で回した合成データの実行結果だけは除く。
 research/experiments/*_synthetic_*.json
+
+# secrets
+.env
+.env.*
+!.env.example
