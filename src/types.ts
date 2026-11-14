@@ -674,8 +674,17 @@ export interface InstrumentRecord {
     bars: number;
     priceSource: string;
     fundamentalsSource: string | null;
-    /** 価格データの最終営業日 */
+    /** 価格データの最終営業日 (この値が指す市場の時点) */
     lastBarDate: string;
+    /** 価格を実際にデータ源から取得した時刻。asOf と同じ値 */
+    fetchedAt?: string;
+    /** この分析結果を計算した時刻。**価格の新しさは表さない** (再計算しても価格は新しくならない) */
+    processedAt?: string;
+    /**
+     * 同じ地域・同じ種類の銘柄で確認できている最新の取引日より、この銘柄の価格が古いか。
+     * 市場は既に次の日を引けているのに、まだ取り直せていない状態。未判定は undefined
+     */
+    behindMarket?: boolean;
     /** 取得時に起きた問題 */
     warnings: string[];
   };
@@ -914,6 +923,10 @@ export interface Snapshot {
     dataSources: string[];
     /** 直近の更新にかかった時間 */
     elapsedMs: number;
+    /** このスナップショットでニュースと AI を回したか (4 回に 1 回。それ以外は前回の結果を引き継ぐ) */
+    newsRefreshed?: boolean;
+    /** 指数・マクロ・セクター代表のうち、今回追加で取り直した本数 */
+    hotRefreshed?: number;
     /** データ品質 (鮮度)。古い銘柄は順位から外している */
     quality?: {
       /** 価格が鮮度の基準内の銘柄数 */
@@ -925,6 +938,16 @@ export interface Snapshot {
       staleAfterDays: number;
       oldestBarDate: string | null;
       staleSample: string[];
+      /** 価格を取得してからの経過時間 (時間) の分布。更新周期の実測値 */
+      ageHours?: { p50: number; p90: number; max: number };
+      /** 指数・マクロ・セクター代表だけの経過時間の分布 */
+      hotAgeHours?: { p50: number; p90: number; max: number };
+      /** 地域ごとの「市場の最新取引日」と、そこに追いついている銘柄数 */
+      markets?: { region: string; latestBar: string; atLatest: number; behind: number }[];
+      /** 値として怪しいもの (推定で直さず、列挙するだけ) */
+      anomalies?: { symbol: string; kind: string; value: number | null }[];
+      /** ファンダメンタルズが取れている個別株の割合 */
+      fundamentalsCoverage?: number | null;
     };
     /** 予測履歴: 今回記録した件数と、満期が来て採点した件数 */
     forecasts?: { recorded: number; scored: number };

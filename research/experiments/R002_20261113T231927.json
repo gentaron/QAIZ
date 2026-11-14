@@ -1,0 +1,1214 @@
+{
+  "experiment_id": "R002",
+  "title": "セクター見通し (価格系 8 本) の実データ検証",
+  "status": "SUCCESS",
+  "hypothesis": "セクター見通しの合成スコア (価格系 8 本) が高いセクターほど、その後 5〜126 営業日の地域ベンチマーク対比の超過リターンが高い。",
+  "conclusion": "価格だけで決まる 8 本の柱の合成スコアは、その後の地域内の超過リターンを順位づけていない。h5 IC +0.015 (t 1.16) / h21 IC +0.017 (t 0.89) / h63 IC +0.026 (t 0.97) / h126 IC +0.046 (t 1.33)。21 営業日・上位 20% − 下位 20% のコスト控除後は年率 -1.26% (シャープ -0.19)。単純な 12-1 モメンタムとも差が無い。13 本のうち 5 本 (業績改定・バリュエーション・質/成長・ニュース・参加の幅) は過去時点のデータが無く、検証していない。",
+  "evidence_level": "no evidence",
+  "data_is_synthetic": false,
+  "dataset_version": "yahoo-chart:2016-01-27..2026-11-12",
+  "feature_version": "outlook-pillars@src/analytics/outlook.ts",
+  "model_version": "design-weights (最適化なし)",
+  "training_period": "なし (ウェイトは設計値で、過去データに当てはめていない)",
+  "validation_period": null,
+  "test_period": "2016-01-27 〜 2026-11-12",
+  "parameters": {
+    "horizons": [
+      5,
+      21,
+      63,
+      126
+    ],
+    "step_sessions": 5,
+    "verified_pillars": [
+      "trend",
+      "relative",
+      "accel",
+      "reversal",
+      "risk",
+      "regime",
+      "meanrev",
+      "market"
+    ]
+  },
+  "transaction_costs": {
+    "one_way_bps": 10.0,
+    "assumption": "仮定値。実測ではない"
+  },
+  "metrics": {
+    "experiment_id": "R002",
+    "title": "セクター見通し (価格系 8 本) の実データ検証",
+    "data": {
+      "source": "Yahoo Finance chart API (配当・分割調整後の終値)",
+      "first_decision": "2016-01-27",
+      "last_decision": "2026-11-12",
+      "decision_dates": 544,
+      "step_sessions": 5,
+      "cells_per_date_median": 36,
+      "regions": [
+        "EU",
+        "JP",
+        "US"
+      ],
+      "symbols": 36
+    },
+    "n_tests": 84,
+    "verified_pillars": [
+      "trend",
+      "relative",
+      "accel",
+      "reversal",
+      "risk",
+      "regime",
+      "meanrev",
+      "market"
+    ],
+    "unverified_pillars": {
+      "revision": "過去時点のアナリスト予想が無料では手に入らない (今の値を使うと先読み)",
+      "valuation": "過去時点の財務・予想が無い",
+      "quality": "過去時点の財務が無い",
+      "sentiment": "過去の見出しを持っていない",
+      "breadth": "構成銘柄を過去に当てはめると生存者バイアスになる"
+    },
+    "ic": {
+      "price8": {
+        "h5": {
+          "n_dates": 543,
+          "mean_ic": 0.0152,
+          "icir": 0.05,
+          "t_nw": 1.16,
+          "hit": 0.534,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.015 / t(NW) 1.16。ゼロと区別できない"
+        },
+        "h21": {
+          "n_dates": 539,
+          "mean_ic": 0.0169,
+          "icir": 0.058,
+          "t_nw": 0.89,
+          "hit": 0.547,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.017 / t(NW) 0.89。ゼロと区別できない"
+        },
+        "h63": {
+          "n_dates": 531,
+          "mean_ic": 0.0259,
+          "icir": 0.095,
+          "t_nw": 0.97,
+          "hit": 0.535,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.026 / t(NW) 0.97。ゼロと区別できない"
+        },
+        "h126": {
+          "n_dates": 519,
+          "mean_ic": 0.0459,
+          "icir": 0.166,
+          "t_nw": 1.33,
+          "hit": 0.572,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.046 / t(NW) 1.33。ゼロと区別できない"
+        }
+      },
+      "price8_equal": {
+        "h5": {
+          "n_dates": 543,
+          "mean_ic": 0.0166,
+          "icir": 0.055,
+          "t_nw": 1.28,
+          "hit": 0.525,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.017 / t(NW) 1.28。ゼロと区別できない"
+        },
+        "h21": {
+          "n_dates": 539,
+          "mean_ic": 0.0214,
+          "icir": 0.072,
+          "t_nw": 1.11,
+          "hit": 0.553,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.021 / t(NW) 1.11。ゼロと区別できない"
+        },
+        "h63": {
+          "n_dates": 531,
+          "mean_ic": 0.0249,
+          "icir": 0.09,
+          "t_nw": 0.91,
+          "hit": 0.531,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.025 / t(NW) 0.91。ゼロと区別できない"
+        },
+        "h126": {
+          "n_dates": 519,
+          "mean_ic": 0.0406,
+          "icir": 0.145,
+          "t_nw": 1.12,
+          "hit": 0.565,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.041 / t(NW) 1.12。ゼロと区別できない"
+        }
+      },
+      "only_trend": {
+        "h5": {
+          "n_dates": 543,
+          "mean_ic": 0.0256,
+          "icir": 0.082,
+          "t_nw": 1.91,
+          "hit": 0.551,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.026 / t(NW) 1.91。ゼロと区別できない"
+        },
+        "h21": {
+          "n_dates": 539,
+          "mean_ic": 0.0219,
+          "icir": 0.075,
+          "t_nw": 1.17,
+          "hit": 0.56,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.022 / t(NW) 1.17。ゼロと区別できない"
+        },
+        "h63": {
+          "n_dates": 531,
+          "mean_ic": 0.0366,
+          "icir": 0.134,
+          "t_nw": 1.25,
+          "hit": 0.552,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.037 / t(NW) 1.25。ゼロと区別できない"
+        },
+        "h126": {
+          "n_dates": 519,
+          "mean_ic": 0.0646,
+          "icir": 0.229,
+          "t_nw": 1.45,
+          "hit": 0.578,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.065 / t(NW) 1.45。ゼロと区別できない"
+        }
+      },
+      "drop_trend": {
+        "h5": {
+          "n_dates": 543,
+          "mean_ic": 0.0037,
+          "icir": 0.013,
+          "t_nw": 0.29,
+          "hit": 0.516,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.004 / t(NW) 0.29。ゼロと区別できない"
+        },
+        "h21": {
+          "n_dates": 539,
+          "mean_ic": 0.0051,
+          "icir": 0.017,
+          "t_nw": 0.27,
+          "hit": 0.531,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.005 / t(NW) 0.27。ゼロと区別できない"
+        },
+        "h63": {
+          "n_dates": 531,
+          "mean_ic": 0.0073,
+          "icir": 0.026,
+          "t_nw": 0.29,
+          "hit": 0.507,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.007 / t(NW) 0.29。ゼロと区別できない"
+        },
+        "h126": {
+          "n_dates": 519,
+          "mean_ic": 0.0205,
+          "icir": 0.072,
+          "t_nw": 0.75,
+          "hit": 0.538,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.021 / t(NW) 0.75。ゼロと区別できない"
+        }
+      },
+      "only_relative": {
+        "h5": {
+          "n_dates": 543,
+          "mean_ic": -0.0001,
+          "icir": -0.0,
+          "t_nw": -0.01,
+          "hit": 0.508,
+          "evidence_level": "no evidence",
+          "reason": "IC -0.000 / t(NW) -0.01。ゼロと区別できない"
+        },
+        "h21": {
+          "n_dates": 539,
+          "mean_ic": 0.0022,
+          "icir": 0.008,
+          "t_nw": 0.12,
+          "hit": 0.532,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.002 / t(NW) 0.12。ゼロと区別できない"
+        },
+        "h63": {
+          "n_dates": 531,
+          "mean_ic": 0.0141,
+          "icir": 0.05,
+          "t_nw": 0.51,
+          "hit": 0.512,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.014 / t(NW) 0.51。ゼロと区別できない"
+        },
+        "h126": {
+          "n_dates": 519,
+          "mean_ic": 0.0441,
+          "icir": 0.159,
+          "t_nw": 1.45,
+          "hit": 0.576,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.044 / t(NW) 1.45。ゼロと区別できない"
+        }
+      },
+      "drop_relative": {
+        "h5": {
+          "n_dates": 543,
+          "mean_ic": 0.0179,
+          "icir": 0.061,
+          "t_nw": 1.42,
+          "hit": 0.54,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.018 / t(NW) 1.42。ゼロと区別できない"
+        },
+        "h21": {
+          "n_dates": 539,
+          "mean_ic": 0.0172,
+          "icir": 0.06,
+          "t_nw": 0.95,
+          "hit": 0.57,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.017 / t(NW) 0.95。ゼロと区別できない"
+        },
+        "h63": {
+          "n_dates": 531,
+          "mean_ic": 0.0224,
+          "icir": 0.083,
+          "t_nw": 0.84,
+          "hit": 0.522,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.022 / t(NW) 0.84。ゼロと区別できない"
+        },
+        "h126": {
+          "n_dates": 519,
+          "mean_ic": 0.033,
+          "icir": 0.119,
+          "t_nw": 0.85,
+          "hit": 0.555,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.033 / t(NW) 0.85。ゼロと区別できない"
+        }
+      },
+      "only_accel": {
+        "h5": {
+          "n_dates": 543,
+          "mean_ic": -0.0216,
+          "icir": -0.079,
+          "t_nw": -1.84,
+          "hit": 0.484,
+          "evidence_level": "no evidence",
+          "reason": "IC -0.022 / t(NW) -1.84。ゼロと区別できない"
+        },
+        "h21": {
+          "n_dates": 539,
+          "mean_ic": -0.0281,
+          "icir": -0.102,
+          "t_nw": -1.68,
+          "hit": 0.464,
+          "evidence_level": "no evidence",
+          "reason": "IC -0.028 / t(NW) -1.68。ゼロと区別できない"
+        },
+        "h63": {
+          "n_dates": 531,
+          "mean_ic": -0.0207,
+          "icir": -0.073,
+          "t_nw": -1.2,
+          "hit": 0.478,
+          "evidence_level": "no evidence",
+          "reason": "IC -0.021 / t(NW) -1.20。ゼロと区別できない"
+        },
+        "h126": {
+          "n_dates": 519,
+          "mean_ic": -0.0342,
+          "icir": -0.124,
+          "t_nw": -2.16,
+          "hit": 0.457,
+          "evidence_level": "inconclusive",
+          "reason": "IC -0.034 / t(NW) -2.16。単独では 5% 水準だが、補正後の閾値 3.43 に届かない"
+        }
+      },
+      "drop_accel": {
+        "h5": {
+          "n_dates": 543,
+          "mean_ic": 0.0179,
+          "icir": 0.058,
+          "t_nw": 1.35,
+          "hit": 0.545,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.018 / t(NW) 1.35。ゼロと区別できない"
+        },
+        "h21": {
+          "n_dates": 539,
+          "mean_ic": 0.0214,
+          "icir": 0.072,
+          "t_nw": 1.09,
+          "hit": 0.56,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.021 / t(NW) 1.09。ゼロと区別できない"
+        },
+        "h63": {
+          "n_dates": 531,
+          "mean_ic": 0.0301,
+          "icir": 0.11,
+          "t_nw": 1.08,
+          "hit": 0.546,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.030 / t(NW) 1.08。ゼロと区別できない"
+        },
+        "h126": {
+          "n_dates": 519,
+          "mean_ic": 0.056,
+          "icir": 0.2,
+          "t_nw": 1.52,
+          "hit": 0.586,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.056 / t(NW) 1.52。ゼロと区別できない"
+        }
+      },
+      "only_reversal": {
+        "h5": {
+          "n_dates": 543,
+          "mean_ic": 0.0179,
+          "icir": 0.065,
+          "t_nw": 1.51,
+          "hit": 0.508,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.018 / t(NW) 1.51。ゼロと区別できない"
+        },
+        "h21": {
+          "n_dates": 539,
+          "mean_ic": 0.0242,
+          "icir": 0.089,
+          "t_nw": 1.71,
+          "hit": 0.505,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.024 / t(NW) 1.71。ゼロと区別できない"
+        },
+        "h63": {
+          "n_dates": 531,
+          "mean_ic": 0.0103,
+          "icir": 0.037,
+          "t_nw": 0.58,
+          "hit": 0.495,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.010 / t(NW) 0.58。ゼロと区別できない"
+        },
+        "h126": {
+          "n_dates": 519,
+          "mean_ic": -0.0031,
+          "icir": -0.012,
+          "t_nw": -0.17,
+          "hit": 0.472,
+          "evidence_level": "no evidence",
+          "reason": "IC -0.003 / t(NW) -0.17。ゼロと区別できない"
+        }
+      },
+      "drop_reversal": {
+        "h5": {
+          "n_dates": 543,
+          "mean_ic": 0.0104,
+          "icir": 0.035,
+          "t_nw": 0.82,
+          "hit": 0.538,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.010 / t(NW) 0.82。ゼロと区別できない"
+        },
+        "h21": {
+          "n_dates": 539,
+          "mean_ic": 0.0112,
+          "icir": 0.039,
+          "t_nw": 0.61,
+          "hit": 0.534,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.011 / t(NW) 0.61。ゼロと区別できない"
+        },
+        "h63": {
+          "n_dates": 531,
+          "mean_ic": 0.0224,
+          "icir": 0.082,
+          "t_nw": 0.86,
+          "hit": 0.544,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.022 / t(NW) 0.86。ゼロと区別できない"
+        },
+        "h126": {
+          "n_dates": 519,
+          "mean_ic": 0.0403,
+          "icir": 0.147,
+          "t_nw": 1.25,
+          "hit": 0.57,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.040 / t(NW) 1.25。ゼロと区別できない"
+        }
+      },
+      "only_risk": {
+        "h5": {
+          "n_dates": 543,
+          "mean_ic": 0.0026,
+          "icir": 0.01,
+          "t_nw": 0.23,
+          "hit": 0.49,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.003 / t(NW) 0.23。ゼロと区別できない"
+        },
+        "h21": {
+          "n_dates": 539,
+          "mean_ic": 0.0133,
+          "icir": 0.051,
+          "t_nw": 0.76,
+          "hit": 0.523,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.013 / t(NW) 0.76。ゼロと区別できない"
+        },
+        "h63": {
+          "n_dates": 531,
+          "mean_ic": -0.0124,
+          "icir": -0.05,
+          "t_nw": -0.48,
+          "hit": 0.486,
+          "evidence_level": "no evidence",
+          "reason": "IC -0.012 / t(NW) -0.48。ゼロと区別できない"
+        },
+        "h126": {
+          "n_dates": 519,
+          "mean_ic": -0.0124,
+          "icir": -0.048,
+          "t_nw": -0.34,
+          "hit": 0.491,
+          "evidence_level": "no evidence",
+          "reason": "IC -0.012 / t(NW) -0.34。ゼロと区別できない"
+        }
+      },
+      "drop_risk": {
+        "h5": {
+          "n_dates": 543,
+          "mean_ic": 0.0148,
+          "icir": 0.049,
+          "t_nw": 1.14,
+          "hit": 0.53,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.015 / t(NW) 1.14。ゼロと区別できない"
+        },
+        "h21": {
+          "n_dates": 539,
+          "mean_ic": 0.0158,
+          "icir": 0.054,
+          "t_nw": 0.84,
+          "hit": 0.555,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.016 / t(NW) 0.84。ゼロと区別できない"
+        },
+        "h63": {
+          "n_dates": 531,
+          "mean_ic": 0.0313,
+          "icir": 0.113,
+          "t_nw": 1.17,
+          "hit": 0.55,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.031 / t(NW) 1.17。ゼロと区別できない"
+        },
+        "h126": {
+          "n_dates": 519,
+          "mean_ic": 0.0512,
+          "icir": 0.186,
+          "t_nw": 1.56,
+          "hit": 0.57,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.051 / t(NW) 1.56。ゼロと区別できない"
+        }
+      },
+      "only_regime": {
+        "h5": {
+          "n_dates": 480,
+          "mean_ic": 0.0275,
+          "icir": 0.08,
+          "t_nw": 1.75,
+          "hit": 0.537,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.028 / t(NW) 1.75。ゼロと区別できない"
+        },
+        "h21": {
+          "n_dates": 478,
+          "mean_ic": 0.0213,
+          "icir": 0.057,
+          "t_nw": 0.85,
+          "hit": 0.55,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.021 / t(NW) 0.85。ゼロと区別できない"
+        },
+        "h63": {
+          "n_dates": 472,
+          "mean_ic": 0.0124,
+          "icir": 0.031,
+          "t_nw": 0.29,
+          "hit": 0.504,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.012 / t(NW) 0.29。ゼロと区別できない"
+        },
+        "h126": {
+          "n_dates": 460,
+          "mean_ic": 0.0097,
+          "icir": 0.024,
+          "t_nw": 0.19,
+          "hit": 0.48,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.010 / t(NW) 0.19。ゼロと区別できない"
+        }
+      },
+      "drop_regime": {
+        "h5": {
+          "n_dates": 543,
+          "mean_ic": 0.0146,
+          "icir": 0.048,
+          "t_nw": 1.13,
+          "hit": 0.532,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.015 / t(NW) 1.13。ゼロと区別できない"
+        },
+        "h21": {
+          "n_dates": 539,
+          "mean_ic": 0.0165,
+          "icir": 0.057,
+          "t_nw": 0.88,
+          "hit": 0.544,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.017 / t(NW) 0.88。ゼロと区別できない"
+        },
+        "h63": {
+          "n_dates": 531,
+          "mean_ic": 0.0291,
+          "icir": 0.11,
+          "t_nw": 1.11,
+          "hit": 0.55,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.029 / t(NW) 1.11。ゼロと区別できない"
+        },
+        "h126": {
+          "n_dates": 519,
+          "mean_ic": 0.0483,
+          "icir": 0.179,
+          "t_nw": 1.34,
+          "hit": 0.576,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.048 / t(NW) 1.34。ゼロと区別できない"
+        }
+      },
+      "only_meanrev": {
+        "h5": {
+          "n_dates": 537,
+          "mean_ic": 0.0172,
+          "icir": 0.062,
+          "t_nw": 1.44,
+          "hit": 0.501,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.017 / t(NW) 1.44。ゼロと区別できない"
+        },
+        "h21": {
+          "n_dates": 533,
+          "mean_ic": 0.0157,
+          "icir": 0.057,
+          "t_nw": 0.91,
+          "hit": 0.49,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.016 / t(NW) 0.91。ゼロと区別できない"
+        },
+        "h63": {
+          "n_dates": 525,
+          "mean_ic": 0.0143,
+          "icir": 0.053,
+          "t_nw": 0.58,
+          "hit": 0.531,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.014 / t(NW) 0.58。ゼロと区別できない"
+        },
+        "h126": {
+          "n_dates": 513,
+          "mean_ic": -0.018,
+          "icir": -0.07,
+          "t_nw": -0.66,
+          "hit": 0.466,
+          "evidence_level": "no evidence",
+          "reason": "IC -0.018 / t(NW) -0.66。ゼロと区別できない"
+        }
+      },
+      "drop_meanrev": {
+        "h5": {
+          "n_dates": 543,
+          "mean_ic": 0.014,
+          "icir": 0.046,
+          "t_nw": 1.07,
+          "hit": 0.53,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.014 / t(NW) 1.07。ゼロと区別できない"
+        },
+        "h21": {
+          "n_dates": 539,
+          "mean_ic": 0.0152,
+          "icir": 0.051,
+          "t_nw": 0.8,
+          "hit": 0.542,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.015 / t(NW) 0.80。ゼロと区別できない"
+        },
+        "h63": {
+          "n_dates": 531,
+          "mean_ic": 0.0238,
+          "icir": 0.086,
+          "t_nw": 0.88,
+          "hit": 0.537,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.024 / t(NW) 0.88。ゼロと区別できない"
+        },
+        "h126": {
+          "n_dates": 519,
+          "mean_ic": 0.0436,
+          "icir": 0.156,
+          "t_nw": 1.26,
+          "hit": 0.572,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.044 / t(NW) 1.26。ゼロと区別できない"
+        }
+      },
+      "only_market": {
+        "h5": {
+          "n_dates": 0,
+          "mean_ic": null,
+          "icir": null,
+          "t_nw": null,
+          "hit": null,
+          "evidence_level": "insufficient evidence",
+          "reason": "判断日 0 回。評価に足りない"
+        },
+        "h21": {
+          "n_dates": 0,
+          "mean_ic": null,
+          "icir": null,
+          "t_nw": null,
+          "hit": null,
+          "evidence_level": "insufficient evidence",
+          "reason": "判断日 0 回。評価に足りない"
+        },
+        "h63": {
+          "n_dates": 0,
+          "mean_ic": null,
+          "icir": null,
+          "t_nw": null,
+          "hit": null,
+          "evidence_level": "insufficient evidence",
+          "reason": "判断日 0 回。評価に足りない"
+        },
+        "h126": {
+          "n_dates": 0,
+          "mean_ic": null,
+          "icir": null,
+          "t_nw": null,
+          "hit": null,
+          "evidence_level": "insufficient evidence",
+          "reason": "判断日 0 回。評価に足りない"
+        }
+      },
+      "drop_market": {
+        "h5": {
+          "n_dates": 543,
+          "mean_ic": 0.0152,
+          "icir": 0.05,
+          "t_nw": 1.16,
+          "hit": 0.534,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.015 / t(NW) 1.16。ゼロと区別できない"
+        },
+        "h21": {
+          "n_dates": 539,
+          "mean_ic": 0.0169,
+          "icir": 0.058,
+          "t_nw": 0.89,
+          "hit": 0.547,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.017 / t(NW) 0.89。ゼロと区別できない"
+        },
+        "h63": {
+          "n_dates": 531,
+          "mean_ic": 0.0259,
+          "icir": 0.095,
+          "t_nw": 0.97,
+          "hit": 0.535,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.026 / t(NW) 0.97。ゼロと区別できない"
+        },
+        "h126": {
+          "n_dates": 519,
+          "mean_ic": 0.0459,
+          "icir": 0.166,
+          "t_nw": 1.33,
+          "hit": 0.572,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.046 / t(NW) 1.33。ゼロと区別できない"
+        }
+      },
+      "baseline_mom_12_1": {
+        "h5": {
+          "n_dates": 543,
+          "mean_ic": 0.0256,
+          "icir": 0.08,
+          "t_nw": 1.86,
+          "hit": 0.523,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.026 / t(NW) 1.86。ゼロと区別できない"
+        },
+        "h21": {
+          "n_dates": 539,
+          "mean_ic": 0.0229,
+          "icir": 0.074,
+          "t_nw": 1.1,
+          "hit": 0.545,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.023 / t(NW) 1.10。ゼロと区別できない"
+        },
+        "h63": {
+          "n_dates": 531,
+          "mean_ic": 0.034,
+          "icir": 0.113,
+          "t_nw": 0.99,
+          "hit": 0.557,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.034 / t(NW) 0.99。ゼロと区別できない"
+        },
+        "h126": {
+          "n_dates": 519,
+          "mean_ic": 0.0494,
+          "icir": 0.151,
+          "t_nw": 0.91,
+          "hit": 0.563,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.049 / t(NW) 0.91。ゼロと区別できない"
+        }
+      },
+      "baseline_mom_3m": {
+        "h5": {
+          "n_dates": 543,
+          "mean_ic": -0.0003,
+          "icir": -0.001,
+          "t_nw": -0.02,
+          "hit": 0.508,
+          "evidence_level": "no evidence",
+          "reason": "IC -0.000 / t(NW) -0.02。ゼロと区別できない"
+        },
+        "h21": {
+          "n_dates": 539,
+          "mean_ic": -0.0043,
+          "icir": -0.014,
+          "t_nw": -0.22,
+          "hit": 0.501,
+          "evidence_level": "no evidence",
+          "reason": "IC -0.004 / t(NW) -0.22。ゼロと区別できない"
+        },
+        "h63": {
+          "n_dates": 531,
+          "mean_ic": 0.0063,
+          "icir": 0.022,
+          "t_nw": 0.23,
+          "hit": 0.507,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.006 / t(NW) 0.23。ゼロと区別できない"
+        },
+        "h126": {
+          "n_dates": 519,
+          "mean_ic": 0.0373,
+          "icir": 0.131,
+          "t_nw": 1.26,
+          "hit": 0.565,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.037 / t(NW) 1.26。ゼロと区別できない"
+        }
+      },
+      "baseline_random": {
+        "h5": {
+          "n_dates": 543,
+          "mean_ic": 0.0048,
+          "icir": 0.027,
+          "t_nw": 0.64,
+          "hit": 0.53,
+          "evidence_level": "no evidence",
+          "reason": "IC +0.005 / t(NW) 0.64。ゼロと区別できない"
+        },
+        "h21": {
+          "n_dates": 539,
+          "mean_ic": -0.0085,
+          "icir": -0.047,
+          "t_nw": -1.08,
+          "hit": 0.481,
+          "evidence_level": "no evidence",
+          "reason": "IC -0.009 / t(NW) -1.08。ゼロと区別できない"
+        },
+        "h63": {
+          "n_dates": 531,
+          "mean_ic": -0.0069,
+          "icir": -0.038,
+          "t_nw": -0.81,
+          "hit": 0.486,
+          "evidence_level": "no evidence",
+          "reason": "IC -0.007 / t(NW) -0.81。ゼロと区別できない"
+        },
+        "h126": {
+          "n_dates": 519,
+          "mean_ic": -0.0106,
+          "icir": -0.057,
+          "t_nw": -1.32,
+          "hit": 0.484,
+          "evidence_level": "no evidence",
+          "reason": "IC -0.011 / t(NW) -1.32。ゼロと区別できない"
+        }
+      }
+    },
+    "quintile_price8": {
+      "h5": {
+        "n_periods": 543,
+        "first": "2016-01-27",
+        "last": "2026-11-05",
+        "top_quintile_excess": 4e-05,
+        "bottom_quintile_excess": 0.00019,
+        "long_short_gross_per_period": -7e-05,
+        "long_short_net_per_period": -0.00074,
+        "hit_rate": 0.536,
+        "turnover_one_way": 0.332,
+        "sharpe_net": -0.49,
+        "sortino_net": -0.47,
+        "max_drawdown_net": -0.3738,
+        "annual_return_net": -0.0371,
+        "cost_assumption_bps_one_way": 10.0
+      },
+      "h21": {
+        "n_periods": 135,
+        "first": "2016-01-27",
+        "last": "2026-09-24",
+        "top_quintile_excess": -0.00094,
+        "bottom_quintile_excess": -0.0009,
+        "long_short_gross_per_period": -2e-05,
+        "long_short_net_per_period": -0.00105,
+        "hit_rate": 0.526,
+        "turnover_one_way": 0.517,
+        "sharpe_net": -0.19,
+        "sortino_net": -0.17,
+        "max_drawdown_net": -0.2076,
+        "annual_return_net": -0.0126,
+        "cost_assumption_bps_one_way": 10.0
+      },
+      "h63": {
+        "n_periods": 41,
+        "first": "2016-01-27",
+        "last": "2026-06-01",
+        "top_quintile_excess": 0.00098,
+        "bottom_quintile_excess": 0.00388,
+        "long_short_gross_per_period": -0.00145,
+        "long_short_net_per_period": -0.0028,
+        "hit_rate": 0.488,
+        "turnover_one_way": 0.678,
+        "sharpe_net": -0.16,
+        "sortino_net": -0.14,
+        "max_drawdown_net": -0.1954,
+        "annual_return_net": -0.0112,
+        "cost_assumption_bps_one_way": 10.0
+      },
+      "h126": {
+        "n_periods": 21,
+        "first": "2016-01-27",
+        "last": "2026-01-06",
+        "top_quintile_excess": 0.00921,
+        "bottom_quintile_excess": 0.01254,
+        "long_short_gross_per_period": -0.00167,
+        "long_short_net_per_period": -0.00318,
+        "hit_rate": 0.524,
+        "turnover_one_way": 0.77,
+        "sharpe_net": -0.1,
+        "sortino_net": -0.09,
+        "max_drawdown_net": -0.1979,
+        "annual_return_net": -0.0064,
+        "cost_assumption_bps_one_way": 10.0
+      }
+    },
+    "quintile_baseline_mom_12_1": {
+      "h5": {
+        "n_periods": 543,
+        "first": "2016-01-27",
+        "last": "2026-11-05",
+        "top_quintile_excess": 0.00053,
+        "bottom_quintile_excess": 0.0008,
+        "long_short_gross_per_period": -0.00014,
+        "long_short_net_per_period": -0.00048,
+        "hit_rate": 0.499,
+        "turnover_one_way": 0.17,
+        "sharpe_net": -0.28,
+        "sortino_net": -0.26,
+        "max_drawdown_net": -0.2703,
+        "annual_return_net": -0.024,
+        "cost_assumption_bps_one_way": 10.0
+      },
+      "h21": {
+        "n_periods": 135,
+        "first": "2016-01-27",
+        "last": "2026-09-24",
+        "top_quintile_excess": 0.00217,
+        "bottom_quintile_excess": 0.00148,
+        "long_short_gross_per_period": 0.00035,
+        "long_short_net_per_period": -0.00022,
+        "hit_rate": 0.57,
+        "turnover_one_way": 0.284,
+        "sharpe_net": -0.04,
+        "sortino_net": -0.03,
+        "max_drawdown_net": -0.1879,
+        "annual_return_net": -0.0027,
+        "cost_assumption_bps_one_way": 10.0
+      },
+      "h63": {
+        "n_periods": 41,
+        "first": "2016-01-27",
+        "last": "2026-06-01",
+        "top_quintile_excess": 0.01116,
+        "bottom_quintile_excess": 0.01233,
+        "long_short_gross_per_period": -0.00059,
+        "long_short_net_per_period": -0.00148,
+        "hit_rate": 0.61,
+        "turnover_one_way": 0.445,
+        "sharpe_net": -0.08,
+        "sortino_net": -0.06,
+        "max_drawdown_net": -0.1982,
+        "annual_return_net": -0.0059,
+        "cost_assumption_bps_one_way": 10.0
+      },
+      "h126": {
+        "n_periods": 21,
+        "first": "2016-01-27",
+        "last": "2026-01-06",
+        "top_quintile_excess": 0.01685,
+        "bottom_quintile_excess": 0.01321,
+        "long_short_gross_per_period": 0.00182,
+        "long_short_net_per_period": 0.00053,
+        "hit_rate": 0.524,
+        "turnover_one_way": 0.653,
+        "sharpe_net": 0.01,
+        "sortino_net": 0.01,
+        "max_drawdown_net": -0.1871,
+        "annual_return_net": 0.0011,
+        "cost_assumption_bps_one_way": 10.0
+      }
+    },
+    "direction_hits": {
+      "h5": {
+        "up_n": 5825,
+        "up_hit": 0.512,
+        "up_mean_excess": 0.0,
+        "down_n": 5443,
+        "down_hit": 0.503,
+        "down_mean_excess": 0.00033,
+        "note": "判断日が重なるので、件数は独立な標本数ではない"
+      },
+      "h21": {
+        "up_n": 5786,
+        "up_hit": 0.494,
+        "up_mean_excess": -0.00085,
+        "down_n": 5407,
+        "down_hit": 0.517,
+        "down_mean_excess": 0.00011,
+        "note": "判断日が重なるので、件数は独立な標本数ではない"
+      },
+      "h63": {
+        "up_n": 5694,
+        "up_hit": 0.508,
+        "up_mean_excess": 0.00171,
+        "down_n": 5327,
+        "down_hit": 0.522,
+        "down_mean_excess": -0.00068,
+        "note": "判断日が重なるので、件数は独立な標本数ではない"
+      },
+      "h126": {
+        "up_n": 5563,
+        "up_hit": 0.519,
+        "up_mean_excess": 0.00463,
+        "down_n": 5219,
+        "down_hit": 0.533,
+        "down_mean_excess": 0.00084,
+        "note": "判断日が重なるので、件数は独立な標本数ではない"
+      }
+    },
+    "by_trend_regime_h21": {
+      "bear": {
+        "n_dates": 43,
+        "mean_ic": -0.1396,
+        "icir": -0.394,
+        "t_nw": -1.77,
+        "hit": 0.372
+      },
+      "bull": {
+        "n_dates": 227,
+        "mean_ic": 0.0596,
+        "icir": 0.218,
+        "t_nw": 2.26,
+        "hit": 0.634
+      },
+      "range": {
+        "n_dates": 269,
+        "mean_ic": 0.0059,
+        "icir": 0.02,
+        "t_nw": 0.24,
+        "hit": 0.502
+      }
+    },
+    "by_volatility_regime_h21": {
+      "elevated": {
+        "n_dates": 128,
+        "mean_ic": -0.0081,
+        "icir": -0.024,
+        "t_nw": -0.18,
+        "hit": 0.508
+      },
+      "low": {
+        "n_dates": 144,
+        "mean_ic": 0.0495,
+        "icir": 0.199,
+        "t_nw": 1.84,
+        "hit": 0.569
+      },
+      "normal": {
+        "n_dates": 236,
+        "mean_ic": 0.0091,
+        "icir": 0.032,
+        "t_nw": 0.37,
+        "hit": 0.551
+      },
+      "stress": {
+        "n_dates": 31,
+        "mean_ic": 0.0287,
+        "icir": 0.08,
+        "t_nw": 0.36,
+        "hit": 0.581
+      }
+    },
+    "by_region_h21": {
+      "EU": {
+        "n_dates": 525,
+        "mean_ic": 0.0415,
+        "icir": 0.086,
+        "t_nw": 1.32,
+        "hit": 0.543
+      },
+      "JP": {
+        "n_dates": 539,
+        "mean_ic": 0.0256,
+        "icir": 0.067,
+        "t_nw": 1.03,
+        "hit": 0.527
+      },
+      "US": {
+        "n_dates": 539,
+        "mean_ic": 0.0049,
+        "icir": 0.014,
+        "t_nw": 0.21,
+        "hit": 0.532
+      }
+    },
+    "by_year_h21": {
+      "2016": {
+        "n_dates": 48,
+        "mean_ic": -0.0431,
+        "icir": -0.123,
+        "t_nw": -0.63,
+        "hit": 0.521
+      },
+      "2017": {
+        "n_dates": 50,
+        "mean_ic": 0.0902,
+        "icir": 0.33,
+        "t_nw": 1.82,
+        "hit": 0.6
+      },
+      "2018": {
+        "n_dates": 50,
+        "mean_ic": -0.0325,
+        "icir": -0.112,
+        "t_nw": -0.55,
+        "hit": 0.46
+      },
+      "2019": {
+        "n_dates": 50,
+        "mean_ic": -0.0263,
+        "icir": -0.081,
+        "t_nw": -0.44,
+        "hit": 0.5
+      },
+      "2020": {
+        "n_dates": 51,
+        "mean_ic": 0.1923,
+        "icir": 0.583,
+        "t_nw": 3.26,
+        "hit": 0.804
+      },
+      "2021": {
+        "n_dates": 50,
+        "mean_ic": -0.0492,
+        "icir": -0.198,
+        "t_nw": -1.02,
+        "hit": 0.44
+      },
+      "2022": {
+        "n_dates": 51,
+        "mean_ic": -0.0088,
+        "icir": -0.028,
+        "t_nw": -0.12,
+        "hit": 0.529
+      },
+      "2023": {
+        "n_dates": 50,
+        "mean_ic": 0.0097,
+        "icir": 0.038,
+        "t_nw": 0.18,
+        "hit": 0.5
+      },
+      "2024": {
+        "n_dates": 50,
+        "mean_ic": 0.002,
+        "icir": 0.007,
+        "t_nw": 0.03,
+        "hit": 0.56
+      },
+      "2025": {
+        "n_dates": 50,
+        "mean_ic": 0.0584,
+        "icir": 0.262,
+        "t_nw": 1.3,
+        "hit": 0.58
+      },
+      "2026": {
+        "n_dates": 39,
+        "mean_ic": -0.0195,
+        "icir": -0.078,
+        "t_nw": -0.34,
+        "hit": 0.513
+      }
+    },
+    "limits": [
+      "検証したのは 13 本の柱のうち価格だけで決まる 8 本。画面の合成スコア全体は未検証のまま。",
+      "対象は今あるセクター代表 ETF・指数。途中で廃止された ETF は入っていない (生存者バイアス)。",
+      "ウェイトはこの検証より後 (2026 年) に人が決めた設計値。過去を知った上で決めた可能性を排除できない。",
+      "コストは片道 10bp の仮定。実測ではない。空売りの貸株料・執行の制約は引いていない。",
+      "順位は地域の中で標準化されているので、IC も地域の中で取った。地域をまたぐ順位の意味は検証していない。",
+      "判断日は 5 営業日ごとで、21 日以上の地平は区間が重なる。t 値は Newey-West で補正した。"
+    ]
+  },
+  "failure_reason": null,
+  "n_tests_run": 84,
+  "run_context": {
+    "git_revision": "8e8c217-dirty"
+  },
+  "created_at": "2026-11-13T23:19:27.352872+00:00",
+  "artifacts": []
+}

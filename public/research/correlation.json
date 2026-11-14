@@ -1,0 +1,1356 @@
+{
+ "schema": "qaiz.correlation-report/1",
+ "source": "Yahoo Finance chart API (配当・分割調整後の終値、日次の対数リターン)",
+ "pairs": [
+  {
+   "a": "SMH",
+   "b": "XLK",
+   "name": "半導体 と 情報技術 (米国)",
+   "same_trading_hours": true,
+   "same_day": {
+    "n": 3016,
+    "corr": 0.899,
+    "lo": 0.892,
+    "hi": 0.906,
+    "reliable": true
+   },
+   "a_leads_1d": {
+    "n": 3015,
+    "corr": -0.081,
+    "lo": -0.117,
+    "hi": -0.046,
+    "reliable": true
+   },
+   "b_leads_1d": {
+    "n": 3015,
+    "corr": -0.134,
+    "lo": -0.169,
+    "hi": -0.099,
+    "reliable": true
+   },
+   "two_day": {
+    "n": 1507,
+    "corr": 0.885,
+    "lo": 0.873,
+    "hi": 0.895,
+    "reliable": true
+   },
+   "weekly": {
+    "n": 603,
+    "corr": 0.888,
+    "lo": 0.87,
+    "hi": 0.904,
+    "reliable": true
+   },
+   "by_regime": {
+    "trend:上昇 (200日線の上)": {
+     "n": 2279,
+     "corr": 0.889,
+     "lo": 0.88,
+     "hi": 0.897,
+     "reliable": true
+    },
+    "trend:下降 (200日線の下)": {
+     "n": 538,
+     "corr": 0.932,
+     "lo": 0.919,
+     "hi": 0.942,
+     "reliable": true
+    },
+    "vol:ストレス (30+)": {
+     "n": 158,
+     "corr": 0.954,
+     "lo": 0.938,
+     "hi": 0.966,
+     "reliable": true
+    },
+    "vol:低 (VIX<15)": {
+     "n": 1073,
+     "corr": 0.839,
+     "lo": 0.82,
+     "hi": 0.855,
+     "reliable": true
+    },
+    "vol:平常 (15-20)": {
+     "n": 1073,
+     "corr": 0.9,
+     "lo": 0.888,
+     "hi": 0.911,
+     "reliable": true
+    },
+    "vol:警戒 (20-30)": {
+     "n": 712,
+     "corr": 0.903,
+     "lo": 0.889,
+     "hi": 0.916,
+     "reliable": true
+    },
+    "rates:金利上昇 (3ヶ月)": {
+     "n": 1654,
+     "corr": 0.899,
+     "lo": 0.889,
+     "hi": 0.907,
+     "reliable": true
+    },
+    "rates:金利低下 (3ヶ月)": {
+     "n": 1299,
+     "corr": 0.903,
+     "lo": 0.893,
+     "hi": 0.913,
+     "reliable": true
+    },
+    "crash:米国株が 2% 以上下げた日": {
+     "n": 99,
+     "corr": 0.859,
+     "lo": 0.797,
+     "hi": 0.903,
+     "reliable": true
+    }
+   },
+   "downside": {
+    "n": 302,
+    "corr": 0.823,
+    "lo": 0.783,
+    "hi": 0.856,
+    "reliable": true
+   },
+   "tail_dependence": {
+    "n": 302,
+    "p_b_down_given_a_down": 0.722,
+    "if_independent": 0.1
+   },
+   "rolling_126": {
+    "current": 0.953,
+    "median": 0.886,
+    "p10": 0.809,
+    "p90": 0.942,
+    "percentile_of_current": 0.955
+   },
+   "rolling_beta_252": {
+    "current": 1.403,
+    "min": 0.959,
+    "max": 1.477
+   },
+   "period": {
+    "first": "2014-11-17",
+    "last": "2026-11-13"
+   }
+  },
+  {
+   "a": "^GSPC",
+   "b": "EEM",
+   "name": "米国株 と 新興国株",
+   "same_trading_hours": true,
+   "same_day": {
+    "n": 3016,
+    "corr": 0.75,
+    "lo": 0.734,
+    "hi": 0.765,
+    "reliable": true
+   },
+   "a_leads_1d": {
+    "n": 3015,
+    "corr": -0.131,
+    "lo": -0.166,
+    "hi": -0.096,
+    "reliable": true
+   },
+   "b_leads_1d": {
+    "n": 3015,
+    "corr": -0.074,
+    "lo": -0.11,
+    "hi": -0.039,
+    "reliable": true
+   },
+   "two_day": {
+    "n": 1507,
+    "corr": 0.729,
+    "lo": 0.704,
+    "hi": 0.752,
+    "reliable": true
+   },
+   "weekly": {
+    "n": 603,
+    "corr": 0.708,
+    "lo": 0.665,
+    "hi": 0.745,
+    "reliable": true
+   },
+   "by_regime": {
+    "trend:上昇 (200日線の上)": {
+     "n": 2279,
+     "corr": 0.686,
+     "lo": 0.664,
+     "hi": 0.707,
+     "reliable": true
+    },
+    "trend:下降 (200日線の下)": {
+     "n": 538,
+     "corr": 0.835,
+     "lo": 0.807,
+     "hi": 0.858,
+     "reliable": true
+    },
+    "vol:ストレス (30+)": {
+     "n": 158,
+     "corr": 0.899,
+     "lo": 0.864,
+     "hi": 0.925,
+     "reliable": true
+    },
+    "vol:低 (VIX<15)": {
+     "n": 1073,
+     "corr": 0.678,
+     "lo": 0.644,
+     "hi": 0.709,
+     "reliable": true
+    },
+    "vol:平常 (15-20)": {
+     "n": 1073,
+     "corr": 0.711,
+     "lo": 0.68,
+     "hi": 0.739,
+     "reliable": true
+    },
+    "vol:警戒 (20-30)": {
+     "n": 712,
+     "corr": 0.723,
+     "lo": 0.686,
+     "hi": 0.756,
+     "reliable": true
+    },
+    "rates:金利上昇 (3ヶ月)": {
+     "n": 1654,
+     "corr": 0.7,
+     "lo": 0.674,
+     "hi": 0.724,
+     "reliable": true
+    },
+    "rates:金利低下 (3ヶ月)": {
+     "n": 1299,
+     "corr": 0.801,
+     "lo": 0.781,
+     "hi": 0.82,
+     "reliable": true
+    },
+    "crash:米国株が 2% 以上下げた日": {
+     "n": 99,
+     "corr": 0.777,
+     "lo": 0.684,
+     "hi": 0.845,
+     "reliable": true
+    }
+   },
+   "downside": {
+    "n": 302,
+    "corr": 0.722,
+    "lo": 0.663,
+    "hi": 0.772,
+    "reliable": true
+   },
+   "tail_dependence": {
+    "n": 302,
+    "p_b_down_given_a_down": 0.543,
+    "if_independent": 0.1
+   },
+   "rolling_126": {
+    "current": 0.786,
+    "median": 0.733,
+    "p10": 0.591,
+    "p90": 0.834,
+    "percentile_of_current": 0.729
+   },
+   "rolling_beta_252": {
+    "current": 0.405,
+    "min": 0.279,
+    "max": 0.909
+   },
+   "period": {
+    "first": "2014-11-17",
+    "last": "2026-11-13"
+   }
+  },
+  {
+   "a": "TLT",
+   "b": "^TNX",
+   "name": "米長期債 と 米10年金利",
+   "same_trading_hours": true,
+   "same_day": {
+    "n": 3015,
+    "corr": -0.809,
+    "lo": -0.821,
+    "hi": -0.796,
+    "reliable": true
+   },
+   "a_leads_1d": {
+    "n": 3014,
+    "corr": -0.042,
+    "lo": -0.078,
+    "hi": -0.006,
+    "reliable": true
+   },
+   "b_leads_1d": {
+    "n": 3014,
+    "corr": 0.013,
+    "lo": -0.023,
+    "hi": 0.049,
+    "reliable": true
+   },
+   "two_day": {
+    "n": 1507,
+    "corr": -0.852,
+    "lo": -0.865,
+    "hi": -0.838,
+    "reliable": true
+   },
+   "weekly": {
+    "n": 602,
+    "corr": -0.841,
+    "lo": -0.863,
+    "hi": -0.816,
+    "reliable": true
+   },
+   "by_regime": {
+    "trend:上昇 (200日線の上)": {
+     "n": 2278,
+     "corr": -0.821,
+     "lo": -0.834,
+     "hi": -0.807,
+     "reliable": true
+    },
+    "trend:下降 (200日線の下)": {
+     "n": 538,
+     "corr": -0.796,
+     "lo": -0.825,
+     "hi": -0.762,
+     "reliable": true
+    },
+    "vol:ストレス (30+)": {
+     "n": 158,
+     "corr": -0.839,
+     "lo": -0.88,
+     "hi": -0.786,
+     "reliable": true
+    },
+    "vol:低 (VIX<15)": {
+     "n": 1072,
+     "corr": -0.897,
+     "lo": -0.908,
+     "hi": -0.885,
+     "reliable": true
+    },
+    "vol:平常 (15-20)": {
+     "n": 1073,
+     "corr": -0.858,
+     "lo": -0.873,
+     "hi": -0.841,
+     "reliable": true
+    },
+    "vol:警戒 (20-30)": {
+     "n": 712,
+     "corr": -0.79,
+     "lo": -0.816,
+     "hi": -0.761,
+     "reliable": true
+    },
+    "rates:金利上昇 (3ヶ月)": {
+     "n": 1653,
+     "corr": -0.834,
+     "lo": -0.848,
+     "hi": -0.818,
+     "reliable": true
+    },
+    "rates:金利低下 (3ヶ月)": {
+     "n": 1299,
+     "corr": -0.82,
+     "lo": -0.837,
+     "hi": -0.801,
+     "reliable": true
+    },
+    "crash:米国株が 2% 以上下げた日": {
+     "n": 99,
+     "corr": -0.83,
+     "lo": -0.882,
+     "hi": -0.756,
+     "reliable": true
+    }
+   },
+   "downside": {
+    "n": 302,
+    "corr": -0.668,
+    "lo": -0.726,
+    "hi": -0.6,
+    "reliable": true
+   },
+   "tail_dependence": {
+    "n": 302,
+    "p_b_down_given_a_down": 0.0,
+    "if_independent": 0.1
+   },
+   "rolling_126": {
+    "current": -0.883,
+    "median": -0.895,
+    "p10": -0.933,
+    "p90": -0.862,
+    "percentile_of_current": 0.656
+   },
+   "rolling_beta_252": {
+    "current": -0.562,
+    "min": -0.639,
+    "max": -0.151
+   },
+   "period": {
+    "first": "2014-11-17",
+    "last": "2026-11-13"
+   }
+  },
+  {
+   "a": "XLE",
+   "b": "CL=F",
+   "name": "エネルギー株 と 原油",
+   "same_trading_hours": true,
+   "same_day": {
+    "n": 3012,
+    "corr": 0.57,
+    "lo": 0.545,
+    "hi": 0.594,
+    "reliable": true
+   },
+   "a_leads_1d": {
+    "n": 3011,
+    "corr": 0.042,
+    "lo": 0.006,
+    "hi": 0.078,
+    "reliable": true
+   },
+   "b_leads_1d": {
+    "n": 3011,
+    "corr": -0.011,
+    "lo": -0.047,
+    "hi": 0.025,
+    "reliable": true
+   },
+   "two_day": {
+    "n": 1505,
+    "corr": 0.604,
+    "lo": 0.571,
+    "hi": 0.635,
+    "reliable": true
+   },
+   "weekly": {
+    "n": 602,
+    "corr": 0.593,
+    "lo": 0.538,
+    "hi": 0.642,
+    "reliable": true
+   },
+   "by_regime": {
+    "trend:上昇 (200日線の上)": {
+     "n": 2277,
+     "corr": 0.596,
+     "lo": 0.568,
+     "hi": 0.621,
+     "reliable": true
+    },
+    "trend:下降 (200日線の下)": {
+     "n": 536,
+     "corr": 0.538,
+     "lo": 0.475,
+     "hi": 0.596,
+     "reliable": true
+    },
+    "vol:ストレス (30+)": {
+     "n": 156,
+     "corr": 0.499,
+     "lo": 0.371,
+     "hi": 0.608,
+     "reliable": true
+    },
+    "vol:低 (VIX<15)": {
+     "n": 1071,
+     "corr": 0.651,
+     "lo": 0.615,
+     "hi": 0.685,
+     "reliable": true
+    },
+    "vol:平常 (15-20)": {
+     "n": 1073,
+     "corr": 0.635,
+     "lo": 0.598,
+     "hi": 0.67,
+     "reliable": true
+    },
+    "vol:警戒 (20-30)": {
+     "n": 712,
+     "corr": 0.567,
+     "lo": 0.515,
+     "hi": 0.615,
+     "reliable": true
+    },
+    "rates:金利上昇 (3ヶ月)": {
+     "n": 1652,
+     "corr": 0.58,
+     "lo": 0.547,
+     "hi": 0.611,
+     "reliable": true
+    },
+    "rates:金利低下 (3ヶ月)": {
+     "n": 1297,
+     "corr": 0.557,
+     "lo": 0.519,
+     "hi": 0.594,
+     "reliable": true
+    },
+    "crash:米国株が 2% 以上下げた日": {
+     "n": 98,
+     "corr": 0.705,
+     "lo": 0.588,
+     "hi": 0.792,
+     "reliable": true
+    }
+   },
+   "downside": {
+    "n": 302,
+    "corr": 0.499,
+    "lo": 0.409,
+    "hi": 0.579,
+    "reliable": true
+   },
+   "tail_dependence": {
+    "n": 302,
+    "p_b_down_given_a_down": 0.44,
+    "if_independent": 0.1
+   },
+   "rolling_126": {
+    "current": 0.656,
+    "median": 0.648,
+    "p10": 0.517,
+    "p90": 0.721,
+    "percentile_of_current": 0.559
+   },
+   "rolling_beta_252": {
+    "current": 0.24,
+    "min": 0.171,
+    "max": 0.711
+   },
+   "period": {
+    "first": "2014-11-17",
+    "last": "2026-11-13"
+   }
+  },
+  {
+   "a": "BTC-USD",
+   "b": "^GSPC",
+   "name": "ビットコイン と 米国株",
+   "same_trading_hours": true,
+   "same_day": {
+    "n": 3016,
+    "corr": 0.245,
+    "lo": 0.211,
+    "hi": 0.278,
+    "reliable": true
+   },
+   "a_leads_1d": {
+    "n": 3015,
+    "corr": -0.026,
+    "lo": -0.062,
+    "hi": 0.009,
+    "reliable": true
+   },
+   "b_leads_1d": {
+    "n": 3015,
+    "corr": -0.026,
+    "lo": -0.062,
+    "hi": 0.009,
+    "reliable": true
+   },
+   "two_day": {
+    "n": 1507,
+    "corr": 0.187,
+    "lo": 0.138,
+    "hi": 0.236,
+    "reliable": true
+   },
+   "weekly": {
+    "n": 603,
+    "corr": 0.226,
+    "lo": 0.149,
+    "hi": 0.301,
+    "reliable": true
+   },
+   "by_regime": {
+    "trend:上昇 (200日線の上)": {
+     "n": 2279,
+     "corr": 0.173,
+     "lo": 0.133,
+     "hi": 0.213,
+     "reliable": true
+    },
+    "trend:下降 (200日線の下)": {
+     "n": 538,
+     "corr": 0.424,
+     "lo": 0.352,
+     "hi": 0.491,
+     "reliable": true
+    },
+    "vol:ストレス (30+)": {
+     "n": 158,
+     "corr": 0.508,
+     "lo": 0.382,
+     "hi": 0.615,
+     "reliable": true
+    },
+    "vol:低 (VIX<15)": {
+     "n": 1073,
+     "corr": 0.056,
+     "lo": -0.004,
+     "hi": 0.115,
+     "reliable": true
+    },
+    "vol:平常 (15-20)": {
+     "n": 1073,
+     "corr": 0.176,
+     "lo": 0.117,
+     "hi": 0.233,
+     "reliable": true
+    },
+    "vol:警戒 (20-30)": {
+     "n": 712,
+     "corr": 0.318,
+     "lo": 0.25,
+     "hi": 0.382,
+     "reliable": true
+    },
+    "rates:金利上昇 (3ヶ月)": {
+     "n": 1654,
+     "corr": 0.257,
+     "lo": 0.212,
+     "hi": 0.302,
+     "reliable": true
+    },
+    "rates:金利低下 (3ヶ月)": {
+     "n": 1299,
+     "corr": 0.243,
+     "lo": 0.191,
+     "hi": 0.293,
+     "reliable": true
+    },
+    "crash:米国株が 2% 以上下げた日": {
+     "n": 99,
+     "corr": 0.395,
+     "lo": 0.215,
+     "hi": 0.55,
+     "reliable": true
+    }
+   },
+   "downside": {
+    "n": 302,
+    "corr": 0.359,
+    "lo": 0.256,
+    "hi": 0.453,
+    "reliable": true
+   },
+   "tail_dependence": {
+    "n": 302,
+    "p_b_down_given_a_down": 0.202,
+    "if_independent": 0.1
+   },
+   "rolling_126": {
+    "current": 0.447,
+    "median": 0.187,
+    "p10": -0.07,
+    "p90": 0.538,
+    "percentile_of_current": 0.775
+   },
+   "rolling_beta_252": {
+    "current": 1.499,
+    "min": -0.888,
+    "max": 2.564
+   },
+   "period": {
+    "first": "2014-11-17",
+    "last": "2026-11-13"
+   }
+  },
+  {
+   "a": "^GSPC",
+   "b": "^N225",
+   "name": "米国株 と 日本株",
+   "same_trading_hours": false,
+   "same_day": {
+    "n": 2826,
+    "corr": 0.201,
+    "lo": 0.165,
+    "hi": 0.236,
+    "reliable": true
+   },
+   "a_leads_1d": {
+    "n": 2825,
+    "corr": 0.416,
+    "lo": 0.386,
+    "hi": 0.446,
+    "reliable": true
+   },
+   "b_leads_1d": {
+    "n": 2825,
+    "corr": 0.05,
+    "lo": 0.013,
+    "hi": 0.087,
+    "reliable": true
+   },
+   "two_day": {
+    "n": 1412,
+    "corr": 0.501,
+    "lo": 0.461,
+    "hi": 0.539,
+    "reliable": true
+   },
+   "weekly": {
+    "n": 565,
+    "corr": 0.62,
+    "lo": 0.566,
+    "hi": 0.668,
+    "reliable": true
+   },
+   "by_regime": {
+    "trend:上昇 (200日線の上)": {
+     "n": 2139,
+     "corr": 0.197,
+     "lo": 0.156,
+     "hi": 0.237,
+     "reliable": true
+    },
+    "trend:下降 (200日線の下)": {
+     "n": 499,
+     "corr": 0.19,
+     "lo": 0.104,
+     "hi": 0.273,
+     "reliable": true
+    },
+    "vol:ストレス (30+)": {
+     "n": 149,
+     "corr": 0.191,
+     "lo": 0.031,
+     "hi": 0.341,
+     "reliable": true
+    },
+    "vol:低 (VIX<15)": {
+     "n": 1008,
+     "corr": 0.168,
+     "lo": 0.107,
+     "hi": 0.227,
+     "reliable": true
+    },
+    "vol:平常 (15-20)": {
+     "n": 1006,
+     "corr": 0.242,
+     "lo": 0.183,
+     "hi": 0.299,
+     "reliable": true
+    },
+    "vol:警戒 (20-30)": {
+     "n": 663,
+     "corr": 0.214,
+     "lo": 0.141,
+     "hi": 0.286,
+     "reliable": true
+    },
+    "rates:金利上昇 (3ヶ月)": {
+     "n": 1555,
+     "corr": 0.197,
+     "lo": 0.149,
+     "hi": 0.244,
+     "reliable": true
+    },
+    "rates:金利低下 (3ヶ月)": {
+     "n": 1214,
+     "corr": 0.206,
+     "lo": 0.151,
+     "hi": 0.259,
+     "reliable": true
+    },
+    "crash:米国株が 2% 以上下げた日": {
+     "n": 93,
+     "corr": 0.239,
+     "lo": 0.037,
+     "hi": 0.422,
+     "reliable": true
+    }
+   },
+   "downside": {
+    "n": 283,
+    "corr": 0.248,
+    "lo": 0.136,
+    "hi": 0.355,
+    "reliable": true
+   },
+   "tail_dependence": {
+    "n": 283,
+    "p_b_down_given_a_down": 0.269,
+    "if_independent": 0.1
+   },
+   "rolling_126": {
+    "current": 0.287,
+    "median": 0.199,
+    "p10": 0.051,
+    "p90": 0.352,
+    "percentile_of_current": 0.761
+   },
+   "rolling_beta_252": {
+    "current": 0.095,
+    "min": -0.045,
+    "max": 0.598
+   },
+   "period": {
+    "first": "2014-11-17",
+    "last": "2026-11-12"
+   }
+  },
+  {
+   "a": "^GSPC",
+   "b": "^STOXX50E",
+   "name": "米国株 と 欧州株",
+   "same_trading_hours": false,
+   "same_day": {
+    "n": 2934,
+    "corr": 0.564,
+    "lo": 0.539,
+    "hi": 0.588,
+    "reliable": true
+   },
+   "a_leads_1d": {
+    "n": 2933,
+    "corr": 0.14,
+    "lo": 0.104,
+    "hi": 0.175,
+    "reliable": true
+   },
+   "b_leads_1d": {
+    "n": 2933,
+    "corr": -0.048,
+    "lo": -0.084,
+    "hi": -0.011,
+    "reliable": true
+   },
+   "two_day": {
+    "n": 1466,
+    "corr": 0.651,
+    "lo": 0.62,
+    "hi": 0.679,
+    "reliable": true
+   },
+   "weekly": {
+    "n": 586,
+    "corr": 0.716,
+    "lo": 0.674,
+    "hi": 0.753,
+    "reliable": true
+   },
+   "by_regime": {
+    "trend:上昇 (200日線の上)": {
+     "n": 2220,
+     "corr": 0.54,
+     "lo": 0.51,
+     "hi": 0.569,
+     "reliable": true
+    },
+    "trend:下降 (200日線の下)": {
+     "n": 524,
+     "corr": 0.6,
+     "lo": 0.542,
+     "hi": 0.652,
+     "reliable": true
+    },
+    "vol:ストレス (30+)": {
+     "n": 154,
+     "corr": 0.572,
+     "lo": 0.455,
+     "hi": 0.669,
+     "reliable": true
+    },
+    "vol:低 (VIX<15)": {
+     "n": 1039,
+     "corr": 0.509,
+     "lo": 0.463,
+     "hi": 0.553,
+     "reliable": true
+    },
+    "vol:平常 (15-20)": {
+     "n": 1044,
+     "corr": 0.596,
+     "lo": 0.555,
+     "hi": 0.633,
+     "reliable": true
+    },
+    "vol:警戒 (20-30)": {
+     "n": 697,
+     "corr": 0.575,
+     "lo": 0.523,
+     "hi": 0.623,
+     "reliable": true
+    },
+    "rates:金利上昇 (3ヶ月)": {
+     "n": 1614,
+     "corr": 0.521,
+     "lo": 0.484,
+     "hi": 0.556,
+     "reliable": true
+    },
+    "rates:金利低下 (3ヶ月)": {
+     "n": 1263,
+     "corr": 0.6,
+     "lo": 0.563,
+     "hi": 0.634,
+     "reliable": true
+    },
+    "crash:米国株が 2% 以上下げた日": {
+     "n": 95,
+     "corr": 0.55,
+     "lo": 0.392,
+     "hi": 0.677,
+     "reliable": true
+    }
+   },
+   "downside": {
+    "n": 294,
+    "corr": 0.506,
+    "lo": 0.416,
+    "hi": 0.587,
+    "reliable": true
+   },
+   "tail_dependence": {
+    "n": 294,
+    "p_b_down_given_a_down": 0.415,
+    "if_independent": 0.1
+   },
+   "rolling_126": {
+    "current": 0.547,
+    "median": 0.557,
+    "p10": 0.406,
+    "p90": 0.725,
+    "percentile_of_current": 0.451
+   },
+   "rolling_beta_252": {
+    "current": 0.48,
+    "min": 0.209,
+    "max": 0.884
+   },
+   "period": {
+    "first": "2014-11-17",
+    "last": "2026-11-12"
+   }
+  },
+  {
+   "a": "^N225",
+   "b": "^STOXX50E",
+   "name": "日本株 と 欧州株",
+   "same_trading_hours": false,
+   "same_day": {
+    "n": 2838,
+    "corr": 0.374,
+    "lo": 0.341,
+    "hi": 0.405,
+    "reliable": true
+   },
+   "a_leads_1d": {
+    "n": 2837,
+    "corr": 0.008,
+    "lo": -0.029,
+    "hi": 0.044,
+    "reliable": true
+   },
+   "b_leads_1d": {
+    "n": 2837,
+    "corr": 0.313,
+    "lo": 0.28,
+    "hi": 0.346,
+    "reliable": true
+   },
+   "two_day": {
+    "n": 1418,
+    "corr": 0.533,
+    "lo": 0.495,
+    "hi": 0.569,
+    "reliable": true
+   },
+   "weekly": {
+    "n": 567,
+    "corr": 0.67,
+    "lo": 0.623,
+    "hi": 0.713,
+    "reliable": true
+   },
+   "by_regime": {
+    "trend:上昇 (200日線の上)": {
+     "n": 2094,
+     "corr": 0.341,
+     "lo": 0.302,
+     "hi": 0.378,
+     "reliable": true
+    },
+    "trend:下降 (200日線の下)": {
+     "n": 488,
+     "corr": 0.451,
+     "lo": 0.377,
+     "hi": 0.519,
+     "reliable": true
+    },
+    "vol:ストレス (30+)": {
+     "n": 146,
+     "corr": 0.455,
+     "lo": 0.316,
+     "hi": 0.575,
+     "reliable": true
+    },
+    "vol:低 (VIX<15)": {
+     "n": 981,
+     "corr": 0.281,
+     "lo": 0.223,
+     "hi": 0.338,
+     "reliable": true
+    },
+    "vol:平常 (15-20)": {
+     "n": 985,
+     "corr": 0.361,
+     "lo": 0.306,
+     "hi": 0.414,
+     "reliable": true
+    },
+    "vol:警戒 (20-30)": {
+     "n": 651,
+     "corr": 0.379,
+     "lo": 0.312,
+     "hi": 0.443,
+     "reliable": true
+    },
+    "rates:金利上昇 (3ヶ月)": {
+     "n": 1524,
+     "corr": 0.3,
+     "lo": 0.254,
+     "hi": 0.345,
+     "reliable": true
+    },
+    "rates:金利低下 (3ヶ月)": {
+     "n": 1186,
+     "corr": 0.444,
+     "lo": 0.397,
+     "hi": 0.488,
+     "reliable": true
+    },
+    "crash:米国株が 2% 以上下げた日": {
+     "n": 90,
+     "corr": 0.527,
+     "lo": 0.359,
+     "hi": 0.662,
+     "reliable": true
+    }
+   },
+   "downside": {
+    "n": 284,
+    "corr": 0.286,
+    "lo": 0.175,
+    "hi": 0.389,
+    "reliable": true
+   },
+   "tail_dependence": {
+    "n": 284,
+    "p_b_down_given_a_down": 0.342,
+    "if_independent": 0.1
+   },
+   "rolling_126": {
+    "current": 0.286,
+    "median": 0.344,
+    "p10": 0.2,
+    "p90": 0.53,
+    "percentile_of_current": 0.299
+   },
+   "rolling_beta_252": {
+    "current": 0.725,
+    "min": 0.154,
+    "max": 0.874
+   },
+   "period": {
+    "first": "2014-11-14",
+    "last": "2026-11-12"
+   }
+  },
+  {
+   "a": "^GSPC",
+   "b": "TLT",
+   "name": "米国株 と 米長期債",
+   "same_trading_hours": true,
+   "same_day": {
+    "n": 3016,
+    "corr": -0.174,
+    "lo": -0.208,
+    "hi": -0.139,
+    "reliable": true
+   },
+   "a_leads_1d": {
+    "n": 3015,
+    "corr": 0.072,
+    "lo": 0.037,
+    "hi": 0.108,
+    "reliable": true
+   },
+   "b_leads_1d": {
+    "n": 3015,
+    "corr": 0.06,
+    "lo": 0.024,
+    "hi": 0.095,
+    "reliable": true
+   },
+   "two_day": {
+    "n": 1507,
+    "corr": -0.137,
+    "lo": -0.186,
+    "hi": -0.087,
+    "reliable": true
+   },
+   "weekly": {
+    "n": 603,
+    "corr": -0.07,
+    "lo": -0.149,
+    "hi": 0.01,
+    "reliable": true
+   },
+   "by_regime": {
+    "trend:上昇 (200日線の上)": {
+     "n": 2279,
+     "corr": -0.108,
+     "lo": -0.149,
+     "hi": -0.067,
+     "reliable": true
+    },
+    "trend:下降 (200日線の下)": {
+     "n": 538,
+     "corr": -0.228,
+     "lo": -0.307,
+     "hi": -0.147,
+     "reliable": true
+    },
+    "vol:ストレス (30+)": {
+     "n": 158,
+     "corr": -0.349,
+     "lo": -0.479,
+     "hi": -0.204,
+     "reliable": true
+    },
+    "vol:低 (VIX<15)": {
+     "n": 1073,
+     "corr": -0.055,
+     "lo": -0.114,
+     "hi": 0.005,
+     "reliable": true
+    },
+    "vol:平常 (15-20)": {
+     "n": 1073,
+     "corr": -0.128,
+     "lo": -0.186,
+     "hi": -0.069,
+     "reliable": true
+    },
+    "vol:警戒 (20-30)": {
+     "n": 712,
+     "corr": -0.134,
+     "lo": -0.206,
+     "hi": -0.061,
+     "reliable": true
+    },
+    "rates:金利上昇 (3ヶ月)": {
+     "n": 1654,
+     "corr": -0.0,
+     "lo": -0.048,
+     "hi": 0.048,
+     "reliable": true
+    },
+    "rates:金利低下 (3ヶ月)": {
+     "n": 1299,
+     "corr": -0.319,
+     "lo": -0.367,
+     "hi": -0.27,
+     "reliable": true
+    },
+    "crash:米国株が 2% 以上下げた日": {
+     "n": 99,
+     "corr": -0.247,
+     "lo": -0.424,
+     "hi": -0.052,
+     "reliable": true
+    }
+   },
+   "downside": {
+    "n": 302,
+    "corr": -0.193,
+    "lo": -0.3,
+    "hi": -0.082,
+    "reliable": true
+   },
+   "tail_dependence": {
+    "n": 302,
+    "p_b_down_given_a_down": 0.136,
+    "if_independent": 0.1
+   },
+   "rolling_126": {
+    "current": 0.225,
+    "median": -0.172,
+    "p10": -0.49,
+    "p90": 0.241,
+    "percentile_of_current": 0.881
+   },
+   "rolling_beta_252": {
+    "current": 0.392,
+    "min": -0.855,
+    "max": 0.442
+   },
+   "period": {
+    "first": "2014-11-17",
+    "last": "2026-11-13"
+   }
+  },
+  {
+   "a": "^GSPC",
+   "b": "GLD",
+   "name": "米国株 と 金",
+   "same_trading_hours": true,
+   "same_day": {
+    "n": 3016,
+    "corr": 0.078,
+    "lo": 0.042,
+    "hi": 0.113,
+    "reliable": true
+   },
+   "a_leads_1d": {
+    "n": 3015,
+    "corr": 0.018,
+    "lo": -0.018,
+    "hi": 0.054,
+    "reliable": true
+   },
+   "b_leads_1d": {
+    "n": 3015,
+    "corr": 0.017,
+    "lo": -0.019,
+    "hi": 0.052,
+    "reliable": true
+   },
+   "two_day": {
+    "n": 1507,
+    "corr": 0.075,
+    "lo": 0.025,
+    "hi": 0.125,
+    "reliable": true
+   },
+   "weekly": {
+    "n": 603,
+    "corr": 0.111,
+    "lo": 0.031,
+    "hi": 0.189,
+    "reliable": true
+   },
+   "by_regime": {
+    "trend:上昇 (200日線の上)": {
+     "n": 2279,
+     "corr": 0.079,
+     "lo": 0.038,
+     "hi": 0.119,
+     "reliable": true
+    },
+    "trend:下降 (200日線の下)": {
+     "n": 538,
+     "corr": 0.112,
+     "lo": 0.028,
+     "hi": 0.195,
+     "reliable": true
+    },
+    "vol:ストレス (30+)": {
+     "n": 158,
+     "corr": 0.176,
+     "lo": 0.02,
+     "hi": 0.323,
+     "reliable": true
+    },
+    "vol:低 (VIX<15)": {
+     "n": 1073,
+     "corr": 0.114,
+     "lo": 0.054,
+     "hi": 0.173,
+     "reliable": true
+    },
+    "vol:平常 (15-20)": {
+     "n": 1073,
+     "corr": 0.025,
+     "lo": -0.035,
+     "hi": 0.085,
+     "reliable": true
+    },
+    "vol:警戒 (20-30)": {
+     "n": 712,
+     "corr": 0.069,
+     "lo": -0.005,
+     "hi": 0.142,
+     "reliable": true
+    },
+    "rates:金利上昇 (3ヶ月)": {
+     "n": 1654,
+     "corr": 0.138,
+     "lo": 0.09,
+     "hi": 0.185,
+     "reliable": true
+    },
+    "rates:金利低下 (3ヶ月)": {
+     "n": 1299,
+     "corr": 0.031,
+     "lo": -0.024,
+     "hi": 0.085,
+     "reliable": true
+    },
+    "crash:米国株が 2% 以上下げた日": {
+     "n": 99,
+     "corr": 0.263,
+     "lo": 0.069,
+     "hi": 0.437,
+     "reliable": true
+    }
+   },
+   "downside": {
+    "n": 302,
+    "corr": 0.083,
+    "lo": -0.03,
+    "hi": 0.194,
+    "reliable": true
+   },
+   "tail_dependence": {
+    "n": 302,
+    "p_b_down_given_a_down": 0.179,
+    "if_independent": 0.1
+   },
+   "rolling_126": {
+    "current": 0.471,
+    "median": 0.029,
+    "p10": -0.281,
+    "p90": 0.33,
+    "percentile_of_current": 0.953
+   },
+   "rolling_beta_252": {
+    "current": 0.177,
+    "min": -0.357,
+    "max": 0.486
+   },
+   "period": {
+    "first": "2014-11-17",
+    "last": "2026-11-13"
+   }
+  }
+ ],
+ "min_reliable_n": 60,
+ "notes": [
+  "記述であって予測ではない。過去の相関が将来も続く保証は無い。",
+  "局面 (トレンド・ボラ・金利) は前日までの値で決めている。急落日だけは当日の値動きで区切った。",
+  "n < 60 の値は信頼区間が広く、結論に使わない (reliable=false)。",
+  "取引時間帯が違う市場どうしは、同じ暦日の相関が構造的に低く出る。「前日の米国 → 当日」と 2 日・週次の相関を併せて見ること。",
+  "下落時の相関は、片方が下位 10% の日だけで取るので標本が少ない。"
+ ],
+ "generated_at": "2026-11-14T04:25:05.527015+00:00",
+ "git_revision": "01162c3-dirty"
+}

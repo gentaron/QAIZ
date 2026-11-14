@@ -219,6 +219,47 @@ def cmd_pit_verify(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_physical_baseline(args: argparse.Namespace) -> int:
+    """現実世界の観測の「歴史的な正常水準」を、公開元の全履歴から作り直す。"""
+    from . import physical_baseline
+
+    raw = Path(args.raw or (DATA_DIR / "raw" / "physical"))
+    try:
+        res = physical_baseline.build(raw, first_year=args.first_year, last_year=args.last_year)
+    except FileNotFoundError as e:
+        print(f"履歴ファイルが無い: {e}", file=sys.stderr)
+        return 3
+    out = Path(args.out or (CONFIG_DIR / "physical_baselines.json"))
+    out.write_text(json.dumps(res, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+    n = len(res["series"])
+    full = sum(1 for v in res["series"].values() if sum(w is not None for w in v["weeks"]) >= 50)
+    print(f"{out}: {n} 系列 (うち年間を通して基準があるのは {full}) / 基準期間 {args.first_year}〜{args.last_year}")
+    return 0
+
+
+def cmd_correlation_report(args: argparse.Namespace) -> int:
+    """市場間の相関を、時差・局面・下落時に分けて記述する (画面のリスクタブが読む)。"""
+    from . import correlation_report
+
+    raw = Path(args.raw or (DATA_DIR / "raw" / "yahoo"))
+    try:
+        res = correlation_report.run(raw)
+    except FileNotFoundError as e:
+        print(f"価格ファイルが無い: {e}", file=sys.stderr)
+        return 3
+    res["generated_at"] = __import__("datetime").datetime.now(__import__("datetime").UTC).isoformat()
+    res["git_revision"] = git_revision()
+    out = Path(args.out or (REPO_ROOT / "public" / "research" / "correlation.json"))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(res, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    for p_ in res["pairs"]:
+        sd, lead = p_["same_day"], p_["a_leads_1d"]
+        print(f"  {p_['name']:28s} 同日 {sd['corr']} / A の前日→B {lead['corr']} / 下落時 {p_['downside']['corr']} "
+              f"/ 同時に急落 {p_['tail_dependence']['p_b_down_given_a_down']}")
+    print(f"→ {out}")
+    return 0
+
+
 def cmd_dictionary(args: argparse.Namespace) -> int:
     """DATA_DICTIONARY.md の特徴量セクションを再生成する。"""
     from .features import REGISTRY
@@ -254,10 +295,94 @@ def cmd_dictionary(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_r002(args: argparse.Namespace) -> int:
+    """R002: セクター見通し (価格系 8 本) を実データで検証する。
+
+    入力は `node scripts/backtest-outlook.ts` の出力 (data/raw/)。本番と同じ TypeScript の
+    計算を過去の各時点で回したものなので、ここでは採点だけを行う。
+    """
+    from .experiments import log as experiment_log
+    from .experiments import r002_outlook
+
+    raw = DATA_DIR / "raw"
+    try:
+        res = r002_outlook.run(raw)
+    except FileNotFoundError as e:
+        print(str(e), file=sys.stderr)
+        return 3
+
+    main = res["ic"]["price8"]
+    levels = {h: main[h]["evidence_level"] for h in main}
+    # 主シグナルの判定のうち、最も強いもの 1 つではなく、全地平が揃って初めて上げる
+    order = list(experiment_log.EVIDENCE_LEVELS)
+    overall = max(levels.values(), key=order.index)
+    ics = " / ".join(f"{h} IC {main[h]['mean_ic']:+.3f} (t {main[h]['t_nw']})" for h in main)
+    q21 = res["quintile_price8"]["h21"]
+    conclusion = (
+        f"価格だけで決まる 8 本の柱の合成スコアは、その後の地域内の超過リターンを順位づけていない。{ics}。"
+        f"21 営業日・上位 20% − 下位 20% のコスト控除後は年率 {q21['annual_return_net']:+.2%} "
+        f"(シャープ {q21['sharpe_net']})。単純な 12-1 モメンタムとも差が無い。"
+        "13 本のうち 5 本 (業績改定・バリュエーション・質/成長・ニュース・参加の幅) は過去時点の"
+        "データが無く、検証していない。"
+    )
+    result = experiment_log.ExperimentResult(
+        experiment_id="R002",
+        title=res["title"],
+        status="SUCCESS",
+        hypothesis="セクター見通しの合成スコア (価格系 8 本) が高いセクターほど、その後 5〜126 営業日の"
+                   "地域ベンチマーク対比の超過リターンが高い。",
+        conclusion=conclusion,
+        evidence_level=overall,
+        data_is_synthetic=False,
+        dataset_version=f"yahoo-chart:{res['data']['first_decision']}..{res['data']['last_decision']}",
+        feature_version="outlook-pillars@src/analytics/outlook.ts",
+        model_version="design-weights (最適化なし)",
+        training_period="なし (ウェイトは設計値で、過去データに当てはめていない)",
+        test_period=f"{res['data']['first_decision']} 〜 {res['data']['last_decision']}",
+        parameters={"horizons": list(r002_outlook.HORIZONS), "step_sessions": res["data"]["step_sessions"],
+                    "verified_pillars": res["verified_pillars"]},
+        transaction_costs={"one_way_bps": r002_outlook.COST_BPS_ONE_WAY, "assumption": "仮定値。実測ではない"},
+        metrics=res,
+        failure_reason=None,
+        n_tests_run=res["n_tests"],
+        run_context={"git_revision": git_revision()},
+    )
+    path = experiment_log.save(result)
+
+    # 画面 (予測検証ページ) が読む要約。Worker は計算せず、この静的ファイルを配るだけ
+    public = REPO_ROOT / "public" / "research"
+    public.mkdir(parents=True, exist_ok=True)
+    summary = {
+        "schema": "qaiz.validation/1",
+        "experiment_id": "R002",
+        "title": res["title"],
+        "generated_at": result.created_at,
+        "git_revision": git_revision(),
+        "evidence_level": overall,
+        "conclusion": conclusion,
+        "hypothesis": result.hypothesis,
+        **{k: res[k] for k in (
+            "data", "n_tests", "verified_pillars", "unverified_pillars", "ic", "quintile_price8",
+            "quintile_baseline_mom_12_1", "direction_hits", "by_trend_regime_h21",
+            "by_volatility_regime_h21", "by_region_h21", "by_year_h21", "limits")},
+    }
+    (public / "r002.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+
+    print(f"\n== R002: {res['title']} ==")
+    print(f"  判断日      : {res['data']['decision_dates']} 回 ({res['data']['first_decision']} 〜 {res['data']['last_decision']})")
+    print(f"  証拠の強さ  : {overall}")
+    print(f"  試行回数    : {res['n_tests']}")
+    print(f"  結論        : {conclusion}")
+    print(f"  結果        : {path}")
+    return 0
+
+
 def cmd_run(args: argparse.Namespace) -> int:
     """研究を実行する。"""
+    if args.experiment.upper() == "R002":
+        return _run_r002(args)
     if args.experiment.upper() != "R001":
-        print(f"未実装の実験: {args.experiment} (現在は R001 のみ)", file=sys.stderr)
+        print(f"未実装の実験: {args.experiment} (R001 / R002)", file=sys.stderr)
         return 2
 
     from .experiments import r001_margin
@@ -344,6 +469,18 @@ def main(argv: list[str] | None = None) -> int:
     pv.add_argument("--path", default=None)
     pv.add_argument("--manifest", default=None, help="要約 (件数・sha256) の書き出し先")
     pv.set_defaults(fn=cmd_pit_verify)
+
+    pb = sub.add_parser("physical-baseline", help="現実世界の観測の歴史的な正常水準を作り直す")
+    pb.add_argument("--raw", default=None, help="履歴の置き場 (既定: data/raw/physical)")
+    pb.add_argument("--out", default=None, help="出力 (既定: configs/physical_baselines.json)")
+    pb.add_argument("--first-year", type=int, default=2019)
+    pb.add_argument("--last-year", type=int, default=2025)
+    pb.set_defaults(fn=cmd_physical_baseline)
+
+    cr = sub.add_parser("correlation-report", help="市場間の相関を時差・局面・下落時に分けて記述する")
+    cr.add_argument("--raw", default=None, help="Yahoo の保存済み応答の置き場 (既定: data/raw/yahoo)")
+    cr.add_argument("--out", default=None)
+    cr.set_defaults(fn=cmd_correlation_report)
 
     pd_ = sub.add_parser("dictionary", help="DATA_DICTIONARY.md を再生成")
     pd_.add_argument("--check", action="store_true", help="更新せず差分の有無だけ検査 (CI用)")

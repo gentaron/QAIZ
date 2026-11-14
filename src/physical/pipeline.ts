@@ -1,6 +1,6 @@
 import { kvGetLarge, kvPut, kvPutLarge, loadMeta, loadOutlook } from "../storage.ts";
 import type { Env } from "../types.ts";
-import { buildBoard } from "./board.ts";
+import { buildBoard, compareItems } from "./board.ts";
 import type { PhysicalBoard } from "./board.ts";
 import { CHOKEPOINTS, PORTS, SOLAR_SITES } from "./catalog.ts";
 import {
@@ -215,12 +215,7 @@ export async function rebuildBoard(env: Env, group: PhysicalGroup, nowMs: number
           : null,
       },
     }));
-  const items = [...fresh.items.filter((i) => g.sources.includes(i.source)), ...kept].sort(
-    (a, b) =>
-      Number(b.notable) - Number(a.notable) ||
-      Math.abs(b.feature.zTrail ?? 0) - Math.abs(a.feature.zTrail ?? 0) ||
-      a.id.localeCompare(b.id)
-  );
+  const items = [...fresh.items.filter((i) => g.sources.includes(i.source)), ...kept].sort(compareItems);
   const lasts = items.map((i) => i.feature.lastDate).filter((d): d is string => !!d).sort();
   const board: PhysicalBoard = {
     ...fresh,
@@ -228,6 +223,7 @@ export async function rebuildBoard(env: Env, group: PhysicalGroup, nowMs: number
     coverage: {
       series: items.length,
       withYoy: items.filter((i) => i.feature.yoy !== null).length,
+      withBaseline: items.filter((i) => i.historical != null).length,
       oldest: lasts[0] ?? null,
       newest: lasts[lasts.length - 1] ?? null,
     },

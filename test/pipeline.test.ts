@@ -179,3 +179,102 @@ test("未確定バー: 取引時間中の当日バーだけを落とす (2026-11
   assert.equal(dropInProgressBar(sap, { start: 1794556800 }, 1794571108).dropped, false);
   assert.equal(dropInProgressBar([], sapRegular, 1794571108).dropped, false);
 });
+
+/* ---------------- 指数・マクロの高頻度更新とニュースの間引き ---------------- */
+
+test("更新周期: ニュースを回さない回は、余った予算で指数・マクロ・セクター代表を取り直す", async (t) => {
+  installFetch();
+  t.after(() => { globalThis.fetch = realFetch; });
+  const { env } = makeEnv();
+  const { NEWS_EVERY, hotList } = await import("../src/pipeline.ts");
+
+  // 1 回目 (前回の結果が無いのでニュースを回す)
+  const first = await runPipeline(env, { shard: 0 });
+  assert.equal(first.meta.newsRefreshed, true);
+
+  // 2 回目: ニュースを回さない回。前回の要約を引き継ぎ、その分の予算が指数側に回る
+  externalFetches = 0;
+  const shard = NEWS_EVERY + 1;
+  const second = await runPipeline(env, { shard });
+  assert.equal(second.meta.newsRefreshed, false);
+  assert.equal(second.newsBrief!.asOf, first.newsBrief!.asOf, "回していないのに要約の時刻が新しくなっている");
+  assert.ok((second.meta.hotRefreshed ?? 0) >= 8, `指数側の取り直しが ${second.meta.hotRefreshed} 本しか無い`);
+  assert.ok(externalFetches <= DEFAULT_FETCH_BUDGET, `外部フェッチ ${externalFetches} 本が予算を超えた`);
+
+  // 取り直した銘柄はシャードの外の「指数・マクロ・セクター代表」
+  const inShard = new Set(shardUniverse(shard, DEFAULT_SHARDS).map((i) => i.symbol));
+  const hot = new Set(hotList().map((i) => i.symbol));
+  const extra = Object.values(second.records).filter(
+    (r) => !inShard.has(r.instrument.symbol) && r.asOf === second.records[[...inShard][0]]?.asOf
+  );
+  assert.ok(extra.every((r) => hot.has(r.instrument.symbol)), "個別株を余分に取っている");
+});
+
+test("更新周期: カーソルは一巡し、今回のシャードにある銘柄は重ねて取らない", async () => {
+  const { hotList, pickHot } = await import("../src/pipeline.ts");
+  const hot = hotList();
+  assert.ok(hot.length >= 80 && hot.length <= 130, `高頻度の対象が ${hot.length} 本`);
+  assert.ok(hot.every((i) => ["benchmark", "macro", "sector-proxy"].includes(i.role)));
+  assert.equal(hot[0].priority ?? 5, Math.min(...hot.map((i) => i.priority ?? 5)), "重要な指数から回していない");
+
+  const seen = new Set<string>();
+  let cursor = 0;
+  for (let k = 0; k < 20; k++) {
+    const r = pickHot(hot, cursor, 13, new Set());
+    r.picked.forEach((i) => seen.add(i.symbol));
+    cursor = r.next;
+  }
+  assert.equal(seen.size, hot.length, "一巡しても取られない銘柄がある");
+  const skip = new Set([hot[0].symbol, hot[1].symbol]);
+  assert.ok(!pickHot(hot, 0, 5, skip).picked.some((i) => skip.has(i.symbol)));
+  assert.deepEqual(pickHot(hot, 0, 0, new Set()).picked, []);
+});
+
+test("時刻: asOf は価格を取得した時刻。再計算しても新しくならない", async () => {
+  const { analyzeInstrument } = await import("../src/pipeline.ts");
+  const inst = getInstrument("^GSPC")!;
+  const bars = walk(300, 1).map((c, i) => ({ t: 1_700_000_000 + i * 86400, o: c, h: c, l: c, c, v: 1 }));
+  const fetchedAt = "2026-11-12T21:30:00.000Z";
+  const rec = analyzeInstrument(inst, { symbol: "^GSPC", name: "x", currency: "USD", bars, source: "yahoo", fetchedAt }, null);
+  assert.equal(rec.asOf, fetchedAt, "分析した時刻が「データの時刻」として出ている");
+  assert.equal(rec.dataQuality.fetchedAt, fetchedAt);
+  assert.ok(Date.parse(rec.dataQuality.processedAt!) > Date.parse(fetchedAt));
+});
+
+test("品質: 市場に追いついていない銘柄と、怪しい値を見つける", async () => {
+  const { analyzeInstrument, isStale, STALE_AFTER_DAYS } = await import("../src/pipeline.ts");
+  const { computeQuality, findAnomalies } = await import("../src/quality.ts");
+  const now = Date.parse("2026-11-14T06:46:00Z");
+  const mk = (symbol: string, lastDay: string, fetchedAt: string, over: Record<string, unknown> = {}) => {
+    const end = Date.parse(`${lastDay}T14:30:00Z`) / 1000;
+    const bars = walk(300, 3).map((c, i) => ({ t: end - (299 - i) * 86400, o: c, h: c, l: c, c, v: 1 }));
+    const inst = { symbol, name: symbol, nameJa: symbol, region: "US", sector: "broad", role: "benchmark", assetClass: "index", currency: "USD", ...over } as never;
+    return analyzeInstrument(inst, { symbol, name: symbol, currency: "USD", bars, source: "yahoo", fetchedAt }, null);
+  };
+  // 2026-11-14 に実際に起きた形: 米国は 11-13 を引けているのに、S&P 500 は 11-12 の終値のまま
+  const records = {
+    "^GSPC": mk("^GSPC", "2026-11-12", "2026-11-13T05:00:00Z"),
+    "^DJI": mk("^DJI", "2026-11-13", "2026-11-13T22:00:00Z"),
+    OLD: mk("OLD", "2026-10-01", "2026-10-02T00:00:00Z"),
+    BTC: mk("BTC-USD", "2026-11-14", "2026-11-14T06:00:00Z", { assetClass: "crypto", role: "macro" }),
+  };
+  const q = computeQuality(records, [] as never, now, isStale, STALE_AFTER_DAYS);
+  const us = q.markets!.find((m) => m.region === "US")!;
+  assert.equal(us.latestBar, "2026-11-13");
+  assert.equal(us.behind, 2, "古い S&P 500 を「追いついていない」と数えていない");
+  assert.equal(records["^GSPC"].dataQuality.behindMarket, true);
+  assert.equal(records["^DJI"].dataQuality.behindMarket, false);
+  // 暗号資産は週末も動くので、株式市場の取引日とは比べない
+  assert.equal(records.BTC.dataQuality.behindMarket, undefined);
+  assert.equal(q.stale, 1);
+  // 止まった銘柄の日付は「市場の最新」の根拠にならない (全部古ければ判定しない)
+  assert.ok(q.ageHours!.max > q.ageHours!.p50);
+
+  const odd = mk("ODD", "2026-11-13", "2026-11-13T22:00:00Z");
+  odd.price.r1d = -0.62;
+  odd.fundamentals = { forwardPE: -3, dividendYield: 5.2 } as never;
+  const kinds = findAnomalies([odd])!.map((a) => a.kind).join(" / ");
+  assert.ok(kinds.includes("±40%") && kinds.includes("予想 PER") && kinds.includes("配当利回り"), kinds);
+  // 見つけるだけで、値は直さない
+  assert.equal(odd.price.r1d, -0.62);
+});

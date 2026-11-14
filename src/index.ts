@@ -73,6 +73,7 @@ export const PHYSICAL_CRON = "23 */3 * * *";
  *   GET  /api/news                  収集済みニュース + AI 概況要約
  *   GET  /api/pit/status            Point-in-Time ジャーナルの蓄積状況
  *   GET  /api/pit/export?from=&to=&days=  PIT ジャーナルの NDJSON エクスポート (ページ送り。研究ラボ用)
+ *   GET  /api/quality               データ品質 (鮮度の実測・市場への追随・怪しい値・AI の成否)
  *   GET  /api/physical              現実世界の観測ボード (海運・日射・災害。仮説・未検証)
  *   GET  /api/physical/sources      データ源の台帳 (接続済み・未接続とその理由)
  *   GET  /api/physical/status       収集の状況 (グループごとの直近の成否)
@@ -494,6 +495,46 @@ async function handleApi(
           bearish: outlook.bearish.filter((r) => r.region === region),
           all: all.map((r, i) => ({ ...r, rank: i + 1 })),
         },
+      });
+    }
+
+    case path === "/api/quality": {
+      const shards = meta.meta.shards;
+      return json({
+        generatedAt: meta.generatedAt,
+        note:
+          "更新時刻が新しいことと、価格が新しいことは別。ageHours は価格を取得してからの経過時間、" +
+          "markets は各市場の最新取引日に追いついている銘柄数、stale は順位から外した古い銘柄。",
+        schedule: {
+          shards,
+          intervalMinutes: 15,
+          configuredCycleHours: Math.round(((shards * 15) / 60) * 100) / 100,
+          hotSet: "指数・マクロ・セクター代表は、余った予算で別に取り直す (hotAgeHours が実測値)",
+        },
+        universeSize: meta.meta.universeSize,
+        covered: meta.meta.covered,
+        quality: meta.meta.quality ?? null,
+        lastRun: {
+          shard: meta.meta.shard,
+          fetches: meta.meta.fetches,
+          elapsedMs: meta.meta.elapsedMs,
+          newsRefreshed: meta.meta.newsRefreshed ?? null,
+          hotRefreshed: meta.meta.hotRefreshed ?? null,
+          errors: meta.meta.errors,
+        },
+        ai: meta.newsBrief
+          ? {
+              briefMethod: meta.newsBrief.method,
+              briefAsOf: meta.newsBrief.asOf,
+              degradedReason: meta.newsBrief.degradedReason,
+              sentimentMethods: meta.sectors.reduce<Record<string, number>>((a, x) => {
+                if (x.sentiment) a[x.sentiment.method] = (a[x.sentiment.method] ?? 0) + 1;
+                return a;
+              }, {}),
+            }
+          : null,
+        pit: meta.meta.pit ?? null,
+        forecasts: meta.meta.forecasts ?? null,
       });
     }
 
