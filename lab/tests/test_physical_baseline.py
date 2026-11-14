@@ -42,7 +42,10 @@ def test_week_index_matches_the_worker_side() -> None:
         + json.dumps(dates)
         + ".map(m.weekIndex))))"
     )
-    out = subprocess.run(["node", "-e", script], cwd=REPO, capture_output=True, text=True, timeout=60)
+    try:
+        out = subprocess.run(["node", "-e", script], cwd=REPO, capture_output=True, text=True, timeout=60)
+    except FileNotFoundError:
+        pytest.skip("node が無い環境 (TypeScript 側の式は test/physical.test.ts が固定値で縛っている)")
     if out.returncode != 0:
         pytest.skip(f"node で TypeScript 側を実行できない: {out.stderr[:120]}")
     ts = json.loads(out.stdout.strip().splitlines()[-1])

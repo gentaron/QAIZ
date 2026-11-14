@@ -1099,6 +1099,45 @@ function rrgSvg(pts) {
 /* ================================================================== *
  * タブ: リスク・相関
  * ================================================================== */
+function loadCorrReport() {
+  if (S.corrReportLoading || S.corrReport !== undefined) return;
+  S.corrReportLoading = true;
+  fetch("/research/correlation.json").then((r) => (r.ok ? r.json() : null)).catch(() => null)
+    .then((j) => { S.corrReport = j; S.corrReportLoading = false; if (S.tab === "risk") render(); });
+}
+
+/* 研究ラボが長い履歴で計算した相関 (時差・局面・下落時)。ここでは読むだけ */
+function panelCorrReport() {
+  const r = S.corrReport;
+  if (r === undefined) { loadCorrReport(); return ""; }
+  if (!r) return "";
+  const c = (x) => !x || !isN(x.corr) ? `<td class="muted">${DASH}</td>` :
+    `<td title="n=${x.n} / 95%区間 ${x.lo}〜${x.hi}" style="${x.reliable ? "" : "opacity:.5"}">${x.corr >= 0 ? "+" : ""}${x.corr.toFixed(2)}${x.reliable ? "" : "*"}</td>`;
+  const rows = r.pairs.map((p) => `<tr>
+    <td class="l" style="font-family:var(--sans)">${esc(p.name)}${p.same_trading_hours ? "" : ' <span class="tag" title="取引時間帯が違う市場どうし。同じ暦日の相関は低く出る">時差あり</span>'}</td>
+    ${c(p.same_day)}${c(p.a_leads_1d)}${c(p.b_leads_1d)}${c(p.weekly)}${c(p.downside)}
+    <td title="片方が下位10%の日に、もう片方も下位10%だった割合。無関係なら 10%">${isN(p.tail_dependence.p_b_down_given_a_down) ? (p.tail_dependence.p_b_down_given_a_down * 100).toFixed(0) + "%" : DASH}</td>
+    <td>${p.rolling_126 ? `${p.rolling_126.current >= 0 ? "+" : ""}${p.rolling_126.current.toFixed(2)} <span class="muted small">(過去の ${(p.rolling_126.percentile_of_current * 100).toFixed(0)}% 点)</span>` : DASH}</td></tr>`).join("");
+  const regimeKeys = [...new Set(r.pairs.flatMap((p) => Object.keys(p.by_regime)))];
+  const reg = r.pairs.map((p) => `<tr><td class="l" style="font-family:var(--sans)">${esc(p.name)}</td>${regimeKeys.map((k) => c(p.by_regime[k])).join("")}</tr>`).join("");
+  return `<div style="height:12px"></div>
+  <div class="panel">
+    <h3>相関の中身 — 時差・下落時・移り変わり <span class="hint">約 ${r.pairs[0].same_day.n.toLocaleString("ja-JP")} 営業日の実データ / 記述であって予測ではない</span></h3>
+    <div class="scroll-x"><table style="font-size:11.5px">
+      <thead><tr><th class="l">組み合わせ</th><th title="同じ暦日どうし">同日</th><th title="左の資産の前日 → 右の資産の当日">左が1日先行</th><th title="右の資産の前日 → 左の資産の当日">右が1日先行</th><th title="5営業日ごとにまとめたリターンどうし">週次</th><th title="左の資産が下位10%だった日だけ">左の下落時</th><th>同時に急落</th><th title="直近126営業日の相関と、過去の126日窓の分布の中での位置">直近126日</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>
+    <div class="note">上の相関行列は「同じ暦日」で取っている。日本は米国より先に引けるので、米国株と日本株は同日では弱く、米国の前日と比べるか週次で見ると強い。時差のある市場どうしの分散効果を、同日の相関だけで判断しないこと。* は標本が ${r.min_reliable_n} 未満で参考値。</div>
+  </div>
+  <div style="height:12px"></div>
+  <div class="panel">
+    <h3>局面ごとの相関 <span class="hint">局面は前日までの値で区切っている</span></h3>
+    <div class="scroll-x"><table style="font-size:11px">
+      <thead><tr><th class="l">組み合わせ</th>${regimeKeys.map((k) => `<th style="white-space:normal;min-width:64px">${esc(k.split(":")[1])}</th>`).join("")}</tr></thead>
+      <tbody>${reg}</tbody></table></div>
+    <div class="note">${r.notes.map(esc).join(" ")} 生成 ${when(r.generated_at)}。</div>
+  </div>`;
+}
+
 function viewRisk() {
   const c = S.overview.correlation;
   if (!c) return `<div class="panel"><h3>相関</h3><div class="pad muted">相関行列を計算できる銘柄がまだ揃っていません。</div></div>`;
@@ -1149,8 +1188,9 @@ function viewRisk() {
       </div>
       <div style="height:12px"></div>
       <div class="panel">
-        <h3>相関クラスタ <span class="hint">実質いくつの塊か</span></h3>
-        <div class="pad">${div}</div>
+        <h3>相関クラスタ <span class="hint">似た動きをする塊</span></h3>
+        <div class="pad">${div}
+          <div class="muted small" style="margin-top:6px">クラスタの数は「独立なリスクの数」ではない。塊どうしもまだ相関しているし、どこで切るか (しきい値) で数が変わる。</div></div>
       </div>
       <div style="height:12px"></div>
       <div class="panel">
@@ -1164,7 +1204,8 @@ function viewRisk() {
         </div>
       </div>
     </div>
-  </div>`;
+  </div>
+  ${panelCorrReport()}`;
 }
 function labelOf(c, sym) {
   const i = c.symbols.indexOf(sym);

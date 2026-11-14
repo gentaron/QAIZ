@@ -237,6 +237,29 @@ def cmd_physical_baseline(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_correlation_report(args: argparse.Namespace) -> int:
+    """市場間の相関を、時差・局面・下落時に分けて記述する (画面のリスクタブが読む)。"""
+    from . import correlation_report
+
+    raw = Path(args.raw or (DATA_DIR / "raw" / "yahoo"))
+    try:
+        res = correlation_report.run(raw)
+    except FileNotFoundError as e:
+        print(f"価格ファイルが無い: {e}", file=sys.stderr)
+        return 3
+    res["generated_at"] = __import__("datetime").datetime.now(__import__("datetime").UTC).isoformat()
+    res["git_revision"] = git_revision()
+    out = Path(args.out or (REPO_ROOT / "public" / "research" / "correlation.json"))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(res, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    for p_ in res["pairs"]:
+        sd, lead = p_["same_day"], p_["a_leads_1d"]
+        print(f"  {p_['name']:28s} 同日 {sd['corr']} / A の前日→B {lead['corr']} / 下落時 {p_['downside']['corr']} "
+              f"/ 同時に急落 {p_['tail_dependence']['p_b_down_given_a_down']}")
+    print(f"→ {out}")
+    return 0
+
+
 def cmd_dictionary(args: argparse.Namespace) -> int:
     """DATA_DICTIONARY.md の特徴量セクションを再生成する。"""
     from .features import REGISTRY
@@ -453,6 +476,11 @@ def main(argv: list[str] | None = None) -> int:
     pb.add_argument("--first-year", type=int, default=2019)
     pb.add_argument("--last-year", type=int, default=2025)
     pb.set_defaults(fn=cmd_physical_baseline)
+
+    cr = sub.add_parser("correlation-report", help="市場間の相関を時差・局面・下落時に分けて記述する")
+    cr.add_argument("--raw", default=None, help="Yahoo の保存済み応答の置き場 (既定: data/raw/yahoo)")
+    cr.add_argument("--out", default=None)
+    cr.set_defaults(fn=cmd_correlation_report)
 
     pd_ = sub.add_parser("dictionary", help="DATA_DICTIONARY.md を再生成")
     pd_.add_argument("--check", action="store_true", help="更新せず差分の有無だけ検査 (CI用)")
