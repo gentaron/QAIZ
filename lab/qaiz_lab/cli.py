@@ -219,6 +219,24 @@ def cmd_pit_verify(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_physical_baseline(args: argparse.Namespace) -> int:
+    """現実世界の観測の「歴史的な正常水準」を、公開元の全履歴から作り直す。"""
+    from . import physical_baseline
+
+    raw = Path(args.raw or (DATA_DIR / "raw" / "physical"))
+    try:
+        res = physical_baseline.build(raw, first_year=args.first_year, last_year=args.last_year)
+    except FileNotFoundError as e:
+        print(f"履歴ファイルが無い: {e}", file=sys.stderr)
+        return 3
+    out = Path(args.out or (CONFIG_DIR / "physical_baselines.json"))
+    out.write_text(json.dumps(res, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+    n = len(res["series"])
+    full = sum(1 for v in res["series"].values() if sum(w is not None for w in v["weeks"]) >= 50)
+    print(f"{out}: {n} 系列 (うち年間を通して基準があるのは {full}) / 基準期間 {args.first_year}〜{args.last_year}")
+    return 0
+
+
 def cmd_dictionary(args: argparse.Namespace) -> int:
     """DATA_DICTIONARY.md の特徴量セクションを再生成する。"""
     from .features import REGISTRY
@@ -428,6 +446,13 @@ def main(argv: list[str] | None = None) -> int:
     pv.add_argument("--path", default=None)
     pv.add_argument("--manifest", default=None, help="要約 (件数・sha256) の書き出し先")
     pv.set_defaults(fn=cmd_pit_verify)
+
+    pb = sub.add_parser("physical-baseline", help="現実世界の観測の歴史的な正常水準を作り直す")
+    pb.add_argument("--raw", default=None, help="履歴の置き場 (既定: data/raw/physical)")
+    pb.add_argument("--out", default=None, help="出力 (既定: configs/physical_baselines.json)")
+    pb.add_argument("--first-year", type=int, default=2019)
+    pb.add_argument("--last-year", type=int, default=2025)
+    pb.set_defaults(fn=cmd_physical_baseline)
 
     pd_ = sub.add_parser("dictionary", help="DATA_DICTIONARY.md を再生成")
     pd_.add_argument("--check", action="store_true", help="更新せず差分の有無だけ検査 (CI用)")

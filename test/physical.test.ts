@@ -279,3 +279,79 @@ test("配線: 物理データの cron 式が wrangler.toml と一致し、1 グ�
   // PortWatch は 1 回 1,000 行まで。直近ぶんの問い合わせが上限に当たらない
   assert.ok(CHOKEPOINTS.length * 30 <= 1000 && PORTS.length * 30 <= 1000);
 });
+
+/* ---------------- 歴史的な正常水準 ---------------- */
+
+test("基準: 週の数え方が lab 側の式 (通日 − 1) // 7 と一致する", async () => {
+  const { weekIndex } = await import("../src/physical/baseline.ts");
+  assert.equal(weekIndex("2026-01-01"), 0);
+  assert.equal(weekIndex("2026-01-07"), 0);
+  assert.equal(weekIndex("2026-01-08"), 1);
+  assert.equal(weekIndex("2026-12-31"), 52);
+  assert.equal(weekIndex("2024-12-31"), 52, "うるう年の最終日が 53 週目に出ている");
+});
+
+test("基準: 以前から続く異常を、直近の変化が小さいからといって正常としない", async () => {
+  const { compareToBaseline } = await import("../src/physical/baseline.ts");
+  // 2026-11 に実際に観測した形: ホルムズ海峡のタンカー通航は 1 日 1 隻前後で横ばい。
+  // 直前 28 日比は +17% (回復に見える) が、2019 年以降の正常水準は 1 日 40 隻超
+  const h = compareToBaseline("pw.chk.chokepoint6.n_tanker", 1.0, "2026-11-08")!;
+  assert.ok(h.median > 35, `正常水準 ${h.median}`);
+  assert.ok(h.ratio < -0.9, `乖離率 ${h.ratio}`);
+  assert.ok(h.z! < -5);
+  assert.equal(h.years, 7);
+});
+
+test("基準: 基準が無い系列・基準期間内の日付は「基準不足」(null)。正常とは言わない", async () => {
+  const { BASELINE_USE_AFTER, compareToBaseline } = await import("../src/physical/baseline.ts");
+  assert.equal(compareToBaseline("no.such.series", 10, "2026-11-08"), null);
+  assert.equal(compareToBaseline("pw.chk.chokepoint6.n_tanker", null, "2026-11-08"), null);
+  // 基準を作った期間の中の日を、その基準で判定しない (自分を含む分布との比較になる)
+  assert.ok(BASELINE_USE_AFTER > "2025-06-01");
+  assert.equal(compareToBaseline("pw.chk.chokepoint6.n_tanker", 1.0, "2025-06-01"), null);
+});
+
+test("構造変化: 途中で水準が落ちてそのままの系列から、段差の時期を見つける", async () => {
+  const { detectLevelShift } = await import("../src/physical/baseline.ts");
+  const file = {
+    period: { first_year: 2019, last_year: 2025 },
+    use_after: "2026-01-01",
+    throughput_share: {},
+    series: { x: { years: [2019, 2025] as [number, number], weeks: Array.from({ length: 53 }, () => [100, 5, 7] as [number, number, number]) } },
+  };
+  const stepDay = 140;
+  const pts = flat(300, (i) => (i < stepDay ? 100 : 40) + (i % 5), "2026-01-01");
+  const s = detectLevelShift("x", pts, file)!;
+  assert.ok(Math.abs(Date.parse(s.since) - Date.parse(day(stepDay, "2026-01-01"))) <= 10 * DAY, `段差の時期 ${s.since}`);
+  assert.ok(s.before > -0.05 && s.after < -0.5, JSON.stringify(s));
+
+  // 段差の無い系列・季節性だけの系列からは何も返さない
+  assert.equal(detectLevelShift("x", flat(300, (i) => 100 + (i % 5), "2026-01-01"), file), null);
+  // 履歴が短ければ判定しない
+  assert.equal(detectLevelShift("x", flat(60, (i) => (i < 30 ? 100 : 40), "2026-01-01"), file), null);
+});
+
+test("ボード: 異常は 4 つの軸で別々に持ち、市場との関係は未検証と明示する", () => {
+  const now = Date.parse("2026-11-14T00:00:00Z");
+  const series: Record<string, DailyPoint[]> = {
+    // ホルムズ: ずっと 1 隻前後 (前年同期比も直前比も 0 に近い)
+    "pw.chk.chokepoint6.n_tanker": flat(420, (i) => 1 + (i % 3 === 0 ? 1 : 0), "2025-09-20"),
+    // 基準の無い系列
+    "swpc.kp.daily_max": flat(420, (i) => 2 + (i % 4), "2025-09-20"),
+  };
+  const board = buildBoard(series, [], { sectors: [], outlook: null }, now);
+  const hormuz = board.items.find((i) => i.id === "pw.chk.chokepoint6.n_tanker")!;
+  assert.ok(Math.abs(hormuz.feature.vsPrev28 ?? 0) < 0.2, "前提: 直近の変化は小さい");
+  assert.equal(hormuz.notable, true, "以前から続く異常を、直近の変化が小さいので見逃している");
+  assert.equal(hormuz.anomaly.statistical.baseline, "ok");
+  assert.ok(hormuz.anomaly.statistical.histRatio! < -0.9);
+  assert.ok(hormuz.anomaly.throughputShare! > 0.01 && hormuz.anomaly.throughputShare! < 0.5);
+  assert.equal(hormuz.anomaly.marketRelevance, "unverified");
+
+  const kp = board.items.find((i) => i.id === "swpc.kp.daily_max")!;
+  assert.equal(kp.anomaly.statistical.baseline, "insufficient");
+  assert.equal(kp.anomaly.statistical.histRatio, null, "基準が無いのに乖離率が入っている");
+  assert.equal(kp.historical, null);
+  assert.equal(kp.anomaly.throughputShare, null);
+  assert.equal(board.coverage.withBaseline, 1);
+});

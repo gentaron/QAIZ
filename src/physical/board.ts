@@ -5,6 +5,8 @@ import {
   distanceKm, portLinks, solarLinks,
 } from "./catalog.ts";
 import type { Exposure, ExposureLink } from "./catalog.ts";
+import { BASELINE_PERIOD, compareToBaseline, detectLevelShift, throughputShare } from "./baseline.ts";
+import type { HistoricalComparison, LevelShift } from "./baseline.ts";
 import { describeSeries, ratioSeries, sumSeries } from "./features.ts";
 import type { SeriesFeature } from "./features.ts";
 import type { DailyPoint } from "./sources.ts";
@@ -24,9 +26,43 @@ import type { StoredEvent } from "./store.ts";
 
 export const BOARD_SCHEMA = "qaiz.physical/1";
 
-/** 「目立つ」とみなす水準。画面で上に出すためだけの目印で、売買の合図ではない */
-export const NOTABLE_Z = 2;
+/**
+ * 「いつもと違う」とみなす水準。画面で上に出すためだけの目印で、売買の合図ではない。
+ *
+ * 歴史的な正常水準 (2019 年〜の季節ごとの基準) があれば、それに対する乖離で決める。
+ * 基準が無い系列は前年同期比で代用するが、その場合は必ず「基準不足」と表示する
+ * (前年も異常だった場合、前年比では異常が見えないため)。
+ */
+export const NOTABLE_HIST_Z = 3;
+export const NOTABLE_HIST_RATIO = 0.25;
 export const NOTABLE_YOY = 0.15;
+
+/**
+ * 異常を 4 つの別々の軸で持つ。1 つの点数にまとめない。
+ * 「ホルムズ海峡の通航が半減」と「砂漠の日射が 1 週間低い」は、統計的な珍しさが同じでも
+ * 意味がまったく違う。まとめた瞬間に、その違いが見えなくなる。
+ */
+export interface AnomalyProfile {
+  /** 統計的な珍しさ: 歴史的な正常水準からの乖離 */
+  statistical: {
+    histRatio: number | null;
+    histZ: number | null;
+    baselineYears: number | null;
+    /** 基準不足なら "insufficient"。そのとき histRatio / histZ は null で、「正常」という意味ではない */
+    baseline: "ok" | "insufficient";
+    /** 水準そのものが移った形跡 (直近の変化では見えない、過去に起きた段差) */
+    levelShift: LevelShift | null;
+  };
+  /**
+   * 物流上の大きさ: この海峡が、28 か所の積載能力の合計に占める割合 (基準期間の平均)。
+   * 観測そのものの規模であって、市場への影響の大きさではない。該当しない系列は null
+   */
+  throughputShare: number | null;
+  /** データの確からしさ */
+  reliability: { validDays7: number; lagDays: number | null; historyDays: number };
+  /** 市場との関係。このリポジトリではまだ 1 本も検証していない */
+  marketRelevance: "unverified";
+}
 
 export interface MarketSide {
   region: RegionId;
@@ -48,6 +84,9 @@ export interface BoardItem {
   /** 何を足し合わせた・割った値か (単独の系列なら空) */
   basis: string;
   feature: SeriesFeature;
+  /** 歴史的な正常水準との比較。基準が無ければ null (= 基準不足) */
+  historical: HistoricalComparison | null;
+  anomaly: AnomalyProfile;
   notable: boolean;
   /** 関係しうる産業との対応 (仮説。符号は持たない) */
   exposure: { mechanism: string; ambiguity: string; market: MarketSide[] } | null;
@@ -77,7 +116,16 @@ export interface PhysicalBoard {
   items: BoardItem[];
   events: BoardEvent[];
   eventsNote: string;
-  coverage: { series: number; withYoy: number; oldest: string | null; newest: string | null };
+  coverage: {
+    series: number;
+    withYoy: number;
+    /** 歴史的な正常水準と比べられた系列の数。残りは基準不足 */
+    withBaseline: number;
+    oldest: string | null;
+    newest: string | null;
+  };
+  /** 歴史的な正常水準を作った期間 */
+  baselinePeriod: { first_year: number; last_year: number };
 }
 
 export interface MarketContext {
@@ -106,12 +154,19 @@ function marketSide(links: ExposureLink[], ctx: MarketContext): MarketSide[] {
   return out;
 }
 
-function isNotable(f: SeriesFeature): boolean {
-  return (f.zTrail !== null && Math.abs(f.zTrail) >= NOTABLE_Z) || (f.yoy !== null && Math.abs(f.yoy) >= NOTABLE_YOY);
+function isNotable(f: SeriesFeature, h: HistoricalComparison | null, shift: LevelShift | null): boolean {
+  if (h) {
+    // 乖離が大きいだけでなく、その系列の例年のばらつきから見ても珍しいこと
+    const big = Math.abs(h.ratio) >= NOTABLE_HIST_RATIO;
+    const rare = h.z !== null && Math.abs(h.z) >= NOTABLE_HIST_Z && Math.abs(h.ratio) >= 0.1;
+    return big || rare || shift !== null;
+  }
+  // 基準不足: 前年同期比で代用する (画面では基準不足と明示する)
+  return f.yoy !== null && Math.abs(f.yoy) >= NOTABLE_YOY;
 }
 
 function item(
-  base: Omit<BoardItem, "feature" | "notable" | "exposure">,
+  base: Omit<BoardItem, "feature" | "notable" | "exposure" | "historical" | "anomaly">,
   points: DailyPoint[],
   nowMs: number,
   exposure: Exposure | null,
@@ -120,10 +175,26 @@ function item(
 ): BoardItem | null {
   const feature = describeSeries(points, nowMs);
   if (feature.lastDate === null) return null; // まだ 1 点も無い系列は出さない
+  const historical = compareToBaseline(base.id, feature.level7, feature.lastDate);
+  const levelShift = detectLevelShift(base.id, points);
+  const chk = /^(pw\.chk\.chokepoint\d+)\./.exec(base.id);
   return {
     ...base,
     feature,
-    notable: isNotable(feature),
+    historical,
+    anomaly: {
+      statistical: {
+        histRatio: historical ? Math.round(historical.ratio * 1e4) / 1e4 : null,
+        histZ: historical && historical.z !== null ? Math.round(historical.z * 100) / 100 : null,
+        baselineYears: historical?.years ?? null,
+        baseline: historical ? "ok" : "insufficient",
+        levelShift,
+      },
+      throughputShare: chk ? throughputShare(chk[1]) : null,
+      reliability: { validDays7: feature.days7, lagDays: feature.lagDays, historyDays: feature.history },
+      marketRelevance: "unverified",
+    },
+    notable: isNotable(feature, historical, levelShift),
     exposure: exposure
       ? { mechanism: exposure.mechanism, ambiguity: exposure.ambiguity, market: marketSide(links, ctx) }
       : null,
@@ -141,6 +212,18 @@ const PRIMARY_METRIC: Record<string, string[]> = {
   chokepoint5: ["n_total", "n_tanker"],
   chokepoint11: ["n_container"],
 };
+
+/**
+ * 並べ方: いつもと違うものを上に。その中では、歴史的な乖離率の大きい順。
+ * 分野をまたいだ「重要度の順位」ではない — 画面は分野ごとに分けて出す。
+ */
+export function compareItems(a: BoardItem, b: BoardItem): number {
+  return (
+    Number(b.notable) - Number(a.notable) ||
+    Math.abs(b.historical?.ratio ?? b.feature.yoy ?? 0) - Math.abs(a.historical?.ratio ?? a.feature.yoy ?? 0) ||
+    a.id.localeCompare(b.id)
+  );
+}
 
 export function buildBoard(
   series: Record<string, DailyPoint[]>,
@@ -254,13 +337,7 @@ export function buildBoard(
     ctx
   ));
 
-  // 目立つものを上に、その中では遅れの小さい順
-  items.sort(
-    (a, b) =>
-      Number(b.notable) - Number(a.notable) ||
-      Math.abs(b.feature.zTrail ?? 0) - Math.abs(a.feature.zTrail ?? 0) ||
-      a.id.localeCompare(b.id)
-  );
+  items.sort(compareItems);
 
   /* ---- イベント (直近 21 日) ---- */
   const since = nowMs - 21 * 86_400_000;
@@ -287,15 +364,18 @@ export function buildBoard(
     note:
       "現実世界の観測と、関係しうる産業の値動きを並べたもの。両者の関係は仮説で、このリポジトリでは" +
       "まだ検証していない。予測でも売買の合図でもなく、セクター見通しの計算にも入れていない。" +
-      "null は欠測 (0 ではない)。観測は公開元の都合で数日遅れる (lagDays)。",
+      "null は欠測 (0 ではない)。観測は公開元の都合で数日遅れる (lagDays)。" +
+      "「いつもと違う」は 2019 年以降の同じ季節の正常水準との比較。基準が無い系列は「基準不足」で、正常という意味ではない。",
     items,
     events: boardEvents,
     eventsNote: EVENT_EXPOSURE.ambiguity,
     coverage: {
       series: items.length,
       withYoy: items.filter((i) => i.feature.yoy !== null).length,
+      withBaseline: items.filter((i) => i.historical !== null).length,
       oldest: lasts[0] ?? null,
       newest: lasts[lasts.length - 1] ?? null,
     },
+    baselinePeriod: BASELINE_PERIOD,
   };
 }

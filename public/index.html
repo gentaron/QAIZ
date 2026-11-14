@@ -1616,26 +1616,34 @@ function physMarket(ms) {
 
 function physItem(i) {
   const f = i.feature;
+  const st = (i.anomaly && i.anomaly.statistical) || {};
   const lvl = isN(f.level7) ? (Math.abs(f.level7) >= 1000 ? Math.round(f.level7).toLocaleString("ja-JP") : f.level7.toFixed(2)) : DASH;
+  const sh = st.levelShift;
+  const share = i.anomaly ? i.anomaly.throughputShare : null;
   return `<details class="ocard ${i.notable ? "flat" : ""}" style="margin-bottom:8px">
     <summary style="cursor:pointer;list-style:none">
       <div class="ocard-h">
-        ${i.notable ? '<span class="tag" title="前年同期比 ±15% 以上、または過去 1 年の分布で ±2σ 以上。目印であって売買の合図ではない">目立つ</span>' : ""}
+        ${i.notable ? '<span class="tag" title="2019年以降の同じ季節の正常水準から 25% 以上、または例年のばらつきの 3 倍以上離れている。目印であって売買の合図ではない">いつもと違う</span>' : ""}
+        ${st.baseline === "insufficient" ? '<span class="tag" title="比べる基準 (過去の同じ季節の水準) がまだ無い。正常という意味ではない">基準不足</span>' : ""}
         <span class="nm">${esc(i.title)}</span>
         <span class="muted small">${lvl} ${esc(i.unit)}</span>
       </div>
       <div class="ometa">
+        <span title="2019年以降の同じ季節の正常水準 (各年の週平均の中央値) に対する乖離">正常水準比 ${physChange(st.histRatio)}${isN(st.histZ) ? ` <span class="muted">(${st.histZ >= 0 ? "+" : ""}${st.histZ.toFixed(1)}σ / ${st.baselineYears}年)</span>` : ""}</span>
         <span>前年同期比 ${physChange(f.yoy)}</span>
         <span>直前28日比 ${physChange(f.vsPrev28)}</span>
-        <span title="過去1年の7日平均の分布の中での位置。季節性は除いていない">分布内 ${isN(f.zTrail) ? (f.zTrail >= 0 ? "+" : "") + f.zTrail.toFixed(1) + "σ" : DASH}</span>
-        <span class="muted">${esc(f.lastDate || DASH)} まで (${isN(f.lagDays) ? f.lagDays + "日前" : DASH}) / 有効 ${f.days7}/7日 / 履歴 ${f.history}日</span>
+        ${isN(share) ? `<span title="この海峡が、28 か所の積載能力の合計に占める割合 (2019年以降の平均)。観測の規模であって、市場への影響の大きさではない">物流上の規模 ${(share * 100).toFixed(1)}%</span>` : ""}
+        <span class="muted">${esc(f.lastDate || DASH)} まで (${isN(f.lagDays) ? f.lagDays + "日前" : DASH}) / 有効 ${f.days7}/7日</span>
       </div>
+      ${sh ? `<div class="ometa"><span style="color:var(--warn)">水準の段差: ${esc(sh.since)} ごろ、正常水準比 ${(sh.before * 100).toFixed(0)}% → ${(sh.after * 100).toFixed(0)}% に移ったまま</span></div>` : ""}
     </summary>
     ${i.basis ? `<div class="ohint"><b>作り方</b>: ${esc(i.basis)}</div>` : ""}
+    ${i.historical ? `<div class="ohint"><b>正常水準</b>: この週は ${i.historical.median >= 1000 ? Math.round(i.historical.median).toLocaleString("ja-JP") : i.historical.median.toFixed(2)} ${esc(i.unit)} (${i.historical.years} 年ぶんの中央値)。例年のばらつきは ±${i.historical.mad >= 1000 ? Math.round(i.historical.mad).toLocaleString("ja-JP") : i.historical.mad.toFixed(2)}。</div>` : `<div class="ohint"><b>正常水準</b>: 比べる基準がありません。前年同期比と直前 28 日比だけでは、以前から続く異常は見えません。</div>`}
     ${i.exposure ? `
       <div class="ohint"><b>関係しうる経路 (仮説)</b>: ${esc(i.exposure.mechanism)}</div>
       <div class="ohint"><b>逆の意味になる場合</b>: ${esc(i.exposure.ambiguity)}</div>
-      ${i.exposure.market.length ? `<div class="ohint"><b>並べて見る市場側</b><br>${physMarket(i.exposure.market)}</div>` : ""}` : `<div class="ohint muted">産業との対応は主張していない (観測のみ)。</div>`}
+      ${i.exposure.market.length ? `<div class="ohint"><b>並べて見る市場側</b><br>${physMarket(i.exposure.market)}</div>` : ""}
+      <div class="ohint muted">市場との関係: 未検証 (観測が大きく動いていても、市場に影響があるとは限らない)。</div>` : `<div class="ohint muted">産業との対応は主張していない (観測のみ)。</div>`}
   </details>`;
 }
 
@@ -1658,14 +1666,16 @@ function viewPhysical() {
     <h3>現実世界の観測 <span class="hint">金融市場の外で起きていること / 仮説・未検証</span></h3>
     <div class="pad small" style="line-height:1.7">
       ${esc(b.note)}
-      <div class="muted" style="margin-top:6px">観測 ${b.coverage.series} 系列 (うち前年同期と比べられるのは ${b.coverage.withYoy}) / 最新の観測日 ${esc(b.coverage.newest || DASH)}。色は増減を表すだけで、良し悪しではありません。</div>
+      <div class="muted" style="margin-top:6px">観測 ${b.coverage.series} 系列 (うち ${isN(b.coverage.withBaseline) ? b.coverage.withBaseline : 0} 系列は ${b.baselinePeriod ? b.baselinePeriod.first_year + "〜" + b.baselinePeriod.last_year + " 年" : "過去"}の正常水準と比較。残りは基準不足) / 最新の観測日 ${esc(b.coverage.newest || DASH)}。色は増減を表すだけで、良し悪しではありません。</div>
     </div>
   </div>
   <div style="height:12px"></div>
-  <div class="panel">
-    <h3>いつもと違うもの <span class="hint">${notable.length} 件 / 前年同期比 ±15% 以上 または 分布内 ±2σ 以上</span></h3>
-    <div class="pad">${notable.length ? notable.map(physItem).join("") : '<div class="muted">いまは目立つ変化はありません。</div>'}</div>
-  </div>
+  ${notable.length === 0 ? `<div class="panel"><h3>いつもと違うもの</h3><div class="pad muted">いまは、過去の同じ季節の正常水準から大きく離れた観測はありません。</div></div>` :
+    domains.filter((d) => notable.some((i) => i.domain === d)).map((d) => `<div class="panel" style="margin-bottom:12px">
+    <h3>いつもと違うもの — ${esc(d)} <span class="hint">${notable.filter((i) => i.domain === d).length} 件 / 正常水準からの乖離が大きい順</span></h3>
+    <div class="pad">${notable.filter((i) => i.domain === d).map(physItem).join("")}</div>
+  </div>`).join("")}
+  <div class="note" style="margin-bottom:12px">分野ごとに分けて並べている。統計的に珍しいことと、経済的に重要なことは別なので、分野をまたいだ順位は付けていない。海峡には「物流上の規模」を添えたが、これも観測の大きさであって、市場への影響の大きさは検証していない。</div>
   ${domains.map((d) => `<div style="height:12px"></div>
   <div class="panel">
     <h3>${esc(d)} <span class="hint">${b.items.filter((i) => i.domain === d).length} 系列</span></h3>
