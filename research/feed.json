@@ -1,6 +1,22 @@
 {
   "schema": "gentaron.feed/1",
   "repo": "QAIZ",
-  "generatedAt": "1970-01-01T00:00:00Z",
-  "items": []
+  "generatedAt": "2026-11-13T00:00:00Z",
+  "items": [
+    {
+      "id": "experiment-R002-2026-11-13",
+      "title": "R002 セクター見通し (価格系 8 本) の実データ検証: no evidence",
+      "url": "https://github.com/gentaron/QAIZ/blob/HEAD/EXPERIMENT_LOG.md",
+      "date": "2026-11-13",
+      "kind": "research",
+      "summary": "SUCCESS。価格だけで決まる 8 本の柱の合成スコアは、その後の地域内の超過リターンを順位づけていない。h5 IC +0.015 (t 1.16) / h21 IC +0.017 (t 0.89) / h63 IC +0.026 (t 0.97) / h126 IC +0.046 (t 1.33)。21 営業日・上位 20% − 下位 20% のコスト控除後は年率 -1.26% (シャープ -0.19)。単純な 12-1 モメンタムとも差が無い。13 本のうち 5 本 (業績改定・バリュエーション・質/成長・ニュース・参加の幅) は過去時点のデータが無く、検証していない。（試行 84 回）",
+      "tags": [
+        "quant",
+        "experiment",
+        "no evidence",
+        "real-data"
+      ],
+      "evidence": "observed"
+    }
+  ]
 }

@@ -91,21 +91,13 @@ export function dropInProgressBar<T extends { t: number }>(
  * 配当落ちがそのまま「下落」として入り、高配当セクターのモメンタムが
  * 構造的に過小評価される。
  */
-export async function fetchYahooChart(
-  symbol: string,
-  range = "2y"
-): Promise<Series | null> {
-  const url = `${CHART}/${encodeURIComponent(symbol)}?range=${range}&interval=1d&events=div%2Csplit`;
-  const res = await httpGet(url, { cacheTtl: 900 });
-  if (!res || !res.ok) return null;
-
-  let json: ChartResponse;
-  try {
-    json = (await res.json()) as ChartResponse;
-  } catch {
-    return null;
-  }
-  const r = json.chart?.result?.[0];
+/**
+ * chart API の応答 → 系列。取得と切り離してあるのは、研究用に保存した応答
+ * (scripts/backtest-outlook.ts) を、本番とまったく同じ手順で読むため。
+ * @param nowSec 場中の未確定バーを判定する時刻。過去の応答を読むときは null (落とさない)
+ */
+export function parseYahooChart(body: unknown, symbol: string, nowSec: number | null): Series | null {
+  const r = (body as ChartResponse | null)?.chart?.result?.[0];
   if (!r || !r.timestamp) return null;
 
   const q = r.indicators?.quote?.[0] ?? {};
@@ -129,7 +121,8 @@ export async function fetchYahooChart(
       v: v != null && Number.isFinite(v) ? v : null,
     });
   }
-  const settled = dropInProgressBar(bars, r.meta.currentTradingPeriod?.regular, Date.now() / 1000).bars;
+  const settled =
+    nowSec === null ? bars : dropInProgressBar(bars, r.meta.currentTradingPeriod?.regular, nowSec).bars;
   if (settled.length < 30) return null;
 
   return {
@@ -140,6 +133,22 @@ export async function fetchYahooChart(
     source: "yahoo",
     fetchedAt: new Date().toISOString(),
   };
+}
+
+export async function fetchYahooChart(
+  symbol: string,
+  range = "2y"
+): Promise<Series | null> {
+  const url = `${CHART}/${encodeURIComponent(symbol)}?range=${range}&interval=1d&events=div%2Csplit`;
+  const res = await httpGet(url, { cacheTtl: 900 });
+  if (!res || !res.ok) return null;
+  let json: unknown;
+  try {
+    json = await res.json();
+  } catch {
+    return null;
+  }
+  return parseYahooChart(json, symbol, Date.now() / 1000);
 }
 
 /* ------------------------------------------------------------------ */

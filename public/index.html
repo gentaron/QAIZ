@@ -472,7 +472,7 @@ function viewOverview() {
 }
 
 /* ================================================================== *
- * セクター見通し (これから上がりそう / 下がりそう)
+ * セクター見通し (地域内の相対優位 / 相対劣位)
  * ================================================================== */
 
 /* 寄与を発散バーに。±0.30 で飽和させる (それ以上は柱1本で全部決まっており、
@@ -551,9 +551,10 @@ function panelOutlook(o) {
      <td class="l" style="font-family:var(--sans);white-space:normal;color:var(--muted)">${esc(w.rationale)}</td></tr>`).join("");
 
   return `<div class="grid cols-main-side-narrow">
-    ${side(o.bullish || [], "up", "これから上がりそう TOP5", `${esc(o.horizon)} / 相対順位`)}
-    ${side(o.bearish || [], "down", "これから下がりそう TOP5", `${esc(o.horizon)} / 相対順位`)}
+    ${side(o.bullish || [], "up", "相対優位ランキング TOP5", `地域内で強い材料が多い順 / 上昇の予測ではない`)}
+    ${side(o.bearish || [], "down", "相対劣位ランキング TOP5", `地域内で弱い材料が多い順 / 下落の予測ではない`)}
   </div>
+  <div class="note" style="margin-top:8px"><b>この順位の予測力は確認できていない。</b>価格だけで決まる 8 本の柱を 2016〜2026 年の実データで検証した結果、順位とその後の超過リターンの間に、偶然と区別できる関係は見つからなかった (残り 5 本は過去のデータが無く未検証)。詳しくは「予測検証」タブ。いまの材料の向きを整理した表として読むこと。</div>
   <div style="height:12px"></div>
   <div class="panel">
     <h3>見通しスコアの作り方 <span class="hint">何を根拠にこの順位になったのか</span></h3>
@@ -567,7 +568,7 @@ function panelOutlook(o) {
     <div class="note">${esc(o.method)}<br>
       <b>score は上昇確率ではない。</b>同じ土俵に並べたときの相対的な有利さを 0-100 に写した順位指標であり、50 が「中立」にあたる。
       材料一致度は「柱がどれだけ同じ向きを向いているか × 材料がどれだけ揃っているか × シグナルの強さ」で、低いものは材料が割れている。当たる確率ではない (的中実績での較正は未実施)。
-      1ヶ月想定変動は ATR から出した値幅であって、方向の予測ではない。各カードには<b>否定条件</b>を必ず併記している — 外れたことを後から誤魔化さないため。</div>
+      参考レンジは ATR から出した値幅であって、方向の予測でも確率の付いた区間でもない。各カードには<b>否定条件</b>を必ず併記している — 外れたことを後から誤魔化さないため。</div>
   </div>`;
 }
 
@@ -836,7 +837,7 @@ function panelOutlookTable(o, regionSel) {
   return `<div class="panel">
     <h3>セクター見通しランキング <span class="hint">${esc(o.horizon)} / 全${o.all.length}セクター</span></h3>
     ${table(rows, cols, { sortKey: "score", sortDir: "desc" })}
-    <div class="note">概況タブの TOP5 は、この順位表から<b>材料充足 45% 以上</b>のセルだけを抜き出したもの。材料が 2〜3 本しか揃っていないセルが偶然 1 位に来るのを防ぐため。柱ごとの内訳は概況タブのカードで開ける。</div>
+    <div class="note">概況タブの相対優位・相対劣位 TOP5 は、この順位表から<b>材料充足 45% 以上</b>のセルだけを抜き出したもの。材料が 2〜3 本しか揃っていないセルが偶然 1 位に来るのを防ぐため。柱ごとの内訳は概況タブのカードで開ける。</div>
   </div>`;
 }
 
@@ -1693,6 +1694,201 @@ function viewPhysical() {
 }
 
 /* ================================================================== *
+ * タブ: 予測検証 (ローカルの研究ラボで採点した結果を読むだけ。ここでは計算しない)
+ * ================================================================== */
+function loadValidation() {
+  if (S.validationLoading) return;
+  S.validationLoading = true;
+  Promise.all([
+    fetch("/research/r002.json").then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    api("/api/forecasts").catch(() => null),
+  ]).then(([r002, fc]) => {
+    S.validation = { r002, fc }; S.validationLoading = false;
+    if (S.tab === "validation") render();
+  });
+}
+
+const EVIDENCE_JA = {
+  "robust evidence": ["頑健な証拠", "pos"], "predictive evidence": ["予測力の証拠", "pos"], "weak evidence": ["弱い証拠", "warn"],
+  inconclusive: ["結論が出ない", "warn"], "insufficient evidence": ["標本不足", ""], "likely overfit": ["過学習の疑い", "neg"], "no evidence": ["証拠なし", "neg"],
+};
+const PILLAR_JA = { trend: "トレンド", relative: "相対力", accel: "加速", reversal: "短期リバーサル", breadth: "参加の幅", revision: "業績改定", valuation: "バリュエーション", quality: "質・成長", risk: "リスク", sentiment: "ニュース", regime: "レジーム整合", meanrev: "平均回帰", market: "市場の地合い" };
+function evTag(level) { const e = EVIDENCE_JA[level] || [level, ""]; return `<b class="${e[1]}">${esc(e[0])}</b>`; }
+function sigName(k) {
+  if (k === "price8") return "価格系 8 本の合成 (画面のウェイト)";
+  if (k === "price8_equal") return "価格系 8 本を等ウェイト";
+  if (k === "baseline_mom_12_1") return "基準: 12-1 モメンタム";
+  if (k === "baseline_mom_3m") return "基準: 3ヶ月リターン";
+  if (k === "baseline_random") return "基準: 乱数";
+  if (k.startsWith("only_")) return `${PILLAR_JA[k.slice(5)] || k.slice(5)} だけ`;
+  if (k.startsWith("drop_")) return `${PILLAR_JA[k.slice(5)] || k.slice(5)} を外す`;
+  return k;
+}
+
+function viewValidation() {
+  if (!S.validation) { loadValidation(); return `<div class="panel"><div class="pad muted">検証結果を読み込み中…</div></div>`; }
+  const { r002: v, fc } = S.validation;
+  const hs = ["h5", "h21", "h63", "h126"];
+  const icRow = (k) => { const r = v.ic[k]; return `<tr>
+    <td class="l" style="font-family:var(--sans)">${esc(sigName(k))}</td>
+    ${hs.map((h) => { const c = r[h]; return `<td title="${esc(c.reason || "")}">${isN(c.mean_ic) ? (c.mean_ic >= 0 ? "+" : "") + c.mean_ic.toFixed(3) : DASH}<div class="muted small">t ${isN(c.t_nw) ? c.t_nw.toFixed(1) : DASH}</div></td>`; }).join("")}
+    <td class="l">${evTag(r.h21.evidence_level)}</td></tr>`; };
+  const qRow = (label, q) => `<tr><td class="l" style="font-family:var(--sans)">${esc(label)}</td>
+    ${hs.map((h) => { const c = q[h]; return isN(c.annual_return_net) ? `<td>${pct(c.annual_return_net, 1)}<div class="muted small">シャープ ${isN(c.sharpe_net) ? c.sharpe_net.toFixed(2) : DASH} / 最大DD ${pct(c.max_drawdown_net, 0)} / ${c.n_periods}期間</div></td>` : `<td class="muted">${DASH}</td>`; }).join("")}</tr>`;
+  const grp = (title, obj, order) => `<div style="flex:1;min-width:230px"><div class="muted small" style="margin-bottom:4px">${title}</div>
+    <table style="font-size:11.5px">${(order || Object.keys(obj)).filter((k) => obj[k]).map((k) => `<tr><td class="l">${esc(k)}</td><td>${isN(obj[k].mean_ic) ? (obj[k].mean_ic >= 0 ? "+" : "") + obj[k].mean_ic.toFixed(3) : DASH}</td><td class="muted">t ${isN(obj[k].t_nw) ? obj[k].t_nw.toFixed(1) : DASH}</td><td class="muted">${obj[k].n_dates}回</td></tr>`).join("")}</table></div>`;
+
+  const r002 = !v ? `<div class="panel"><h3>過去データでの検証</h3><div class="pad muted">検証結果のファイル (/research/r002.json) がありません。研究ラボで <span class="mono">python -m qaiz_lab.cli run --experiment R002</span> を実行すると生成されます。</div></div>` : `
+  <div class="panel">
+    <h3>過去データでの検証 — ${esc(v.title)} <span class="hint">${esc(v.experiment_id)} / 判定: ${evTag(v.evidence_level)}</span></h3>
+    <div class="pad small" style="line-height:1.75">
+      <div><b>仮説</b>: ${esc(v.hypothesis)}</div>
+      <div style="margin-top:6px"><b>結論</b>: ${esc(v.conclusion)}</div>
+      <div class="muted" style="margin-top:6px">対象 ${esc(v.data.first_decision)} 〜 ${esc(v.data.last_decision)} / 判断日 ${v.data.decision_dates} 回 (${v.data.step_sessions} 営業日ごと) / ${v.data.symbols} セクター (${esc(v.data.regions.join("・"))}) / 試した組み合わせ ${v.n_tests} 通り / 価格: ${esc(v.data.source)}</div>
+    </div>
+  </div>
+  <div style="height:12px"></div>
+  <div class="panel">
+    <h3>順位はその後の超過リターンを当てていたか <span class="hint">地域内の順位相関 (IC) の平均。0 なら無関係</span></h3>
+    <div class="scroll-x"><table style="font-size:11.5px">
+      <thead><tr><th class="l">順位の作り方</th><th>5日後</th><th>21日後</th><th>63日後</th><th>126日後</th><th class="l">判定 (21日)</th></tr></thead>
+      <tbody>
+        ${["price8", "price8_equal", "baseline_mom_12_1", "baseline_mom_3m", "baseline_random"].map(icRow).join("")}
+        <tr><td class="l muted" colspan="6" style="font-family:var(--sans)">柱を 1 本だけ使った場合</td></tr>
+        ${v.verified_pillars.map((k) => icRow("only_" + k)).join("")}
+        <tr><td class="l muted" colspan="6" style="font-family:var(--sans)">柱を 1 本外した場合 (外して悪くなる柱ほど効いている)</td></tr>
+        ${v.verified_pillars.map((k) => icRow("drop_" + k)).join("")}
+      </tbody></table></div>
+    <div class="note">t は重なりを補正した t 値 (Newey-West)。${v.n_tests} 通り試しているので、単独で 2 を超えても偶然と区別できない (補正後の閾値は約 3.4)。「市場の地合い」は地域の中で全セクター同じ値なので、地域内の順位には効かない (設計どおり)。</div>
+  </div>
+  <div style="height:12px"></div>
+  <div class="panel">
+    <h3>上位 20% を買い、下位 20% を売った場合 <span class="hint">地域ベンチマーク対比・コスト控除後・年率</span></h3>
+    <div class="scroll-x"><table style="font-size:11.5px">
+      <thead><tr><th class="l">順位の作り方</th><th>5日ごと</th><th>21日ごと</th><th>63日ごと</th><th>126日ごと</th></tr></thead>
+      <tbody>${qRow("価格系 8 本の合成", v.quintile_price8)}${qRow("基準: 12-1 モメンタム", v.quintile_baseline_mom_12_1)}</tbody></table></div>
+    <div class="note">区間が重ならない判断日だけを使用。コストは片道 ${v.quintile_price8.h21.cost_assumption_bps_one_way}bp の仮定 (実測ではない)。空売りの貸株料は引いていない。</div>
+  </div>
+  <div style="height:12px"></div>
+  <div class="panel">
+    <h3>いつ・どこで違ったか <span class="hint">価格系 8 本の合成 / 21日後の IC</span></h3>
+    <div class="pad" style="display:flex;gap:18px;flex-wrap:wrap">
+      ${grp("相場のトレンド別", v.by_trend_regime_h21, ["bull", "range", "bear"])}
+      ${grp("ボラティリティ別", v.by_volatility_regime_h21, ["low", "normal", "elevated", "stress"])}
+      ${grp("地域別", v.by_region_h21)}
+      ${grp("年別", v.by_year_h21)}
+    </div>
+    <div class="note">区切るほど標本が減る。ここで 1 つだけ良く見える区切りを取り出しても、それは探した結果であって発見ではない。</div>
+  </div>
+  <div style="height:12px"></div>
+  <div class="panel">
+    <h3>検証していないもの・検証の限界</h3>
+    <div class="pad small" style="line-height:1.8">
+      <div><b>未検証の柱 (13 本中 5 本)</b></div>
+      ${Object.entries(v.unverified_pillars).map(([k, why]) => `<div>・${esc(PILLAR_JA[k] || k)} — ${esc(why)}</div>`).join("")}
+      <div style="margin-top:8px"><b>限界</b></div>
+      ${v.limits.map((x) => `<div>・${esc(x)}</div>`).join("")}
+      <div class="muted" style="margin-top:8px">生成 ${when(v.generated_at)} / コード ${esc(String(v.git_revision).slice(0, 10))}</div>
+    </div>
+  </div>`;
+
+  const live = !fc ? "" : `<div style="height:12px"></div>
+  <div class="panel">
+    <h3>公開してからの成績 <span class="hint">書き換えない予測履歴からの集計 / ${fc.since ? esc(fc.since) + " から記録" : "記録はこれから"}</span></h3>
+    <div class="scroll-x"><table style="font-size:11.5px">
+      <thead><tr><th class="l">地平</th><th>採点済み</th><th>「強い」が指数を上回った割合</th><th>「弱い」が指数を下回った割合</th><th>合成Zと超過リターンの相関</th></tr></thead>
+      <tbody>${fc.horizons.map((h) => `<tr><td class="l">${h.horizonDays} 営業日</td><td>${h.scoredWithBenchmark}</td>
+        <td>${isN(h.up.hitRate) ? (h.up.hitRate * 100).toFixed(0) + "% (" + h.up.n + "件)" : DASH}</td>
+        <td>${isN(h.down.hitRate) ? (h.down.hitRate * 100).toFixed(0) + "% (" + h.down.n + "件)" : DASH}</td>
+        <td>${isN(h.zExcessCorrelation) ? h.zExcessCorrelation.toFixed(3) : DASH}</td></tr>`).join("")}</tbody></table></div>
+    <div class="note">これまでに記録した予測 ${fc.recorded} 件。${(fc.caveats || []).map(esc).join(" ")}<br>
+      上の「過去データでの検証」は作り直した順位の採点で、こちらは実際に公開した順位の採点。13 本すべてを含むのはこちらだけだが、貯まるまで時間がかかる。</div>
+  </div>`;
+  return r002 + live;
+}
+
+/* ================================================================== *
+ * タブ: データ品質
+ * ================================================================== */
+function loadQuality() {
+  if (S.qualityLoading) return;
+  S.qualityLoading = true;
+  Promise.all([api("/api/quality").catch((e) => ({ __error: e.message })), api("/api/physical/status").catch(() => null)])
+    .then(([q, ph]) => { S.quality = q; S.physStatus = ph; S.qualityLoading = false; if (S.tab === "quality") render(); });
+}
+
+function viewQuality() {
+  if (!S.quality) { loadQuality(); return `<div class="panel"><div class="pad muted">データ品質を読み込み中…</div></div>`; }
+  const d = S.quality;
+  if (d.__error) return `<div class="panel"><h3>データ品質</h3><div class="pad muted">${esc(d.__error)}</div></div>`;
+  const q = d.quality || {};
+  const age = (a) => a ? `中央値 ${a.p50} 時間 / 90% が ${a.p90} 時間以内 / 最大 ${a.max} 時間` : DASH;
+  const markets = (q.markets || []).map((m) => { const tot = m.atLatest + m.behind; return `<tr>
+    <td class="l">${esc(m.region)}</td><td class="l">${esc(m.latestBar)}</td><td>${m.atLatest}</td>
+    <td class="${m.behind / tot > 0.5 ? "warn" : ""}">${m.behind}</td><td>${(m.atLatest / tot * 100).toFixed(0)}%</td></tr>`; }).join("");
+  const ph = S.physStatus;
+  return `
+  <div class="panel">
+    <h3>データ品質 <span class="hint">この画面の数字をどこまで信じてよいか</span></h3>
+    <div class="pad small" style="line-height:1.7">${esc(d.note)}</div>
+  </div>
+  <div style="height:12px"></div>
+  <div class="grid cols-main-fixed">
+    <div class="panel">
+      <h3>市場に追いついているか <span class="hint">各市場で確認できている最新の取引日に対して</span></h3>
+      <div class="scroll-x"><table style="font-size:11.5px">
+        <thead><tr><th class="l">地域</th><th class="l">市場の最新取引日</th><th>追いついている</th><th>まだ前の日のまま</th><th>割合</th></tr></thead>
+        <tbody>${markets || `<tr><td class="l muted" colspan="5">まだ集計がありません</td></tr>`}</tbody></table></div>
+      <div class="note">「まだ前の日のまま」は、市場は次の日を引けているのに取り直しが済んでいない銘柄。全銘柄の一巡に約 ${d.schedule.configuredCycleHours} 時間かかるので、引けた直後は多くなる。祝日表は持たず、実際に届いたバーの日付を基準にしている。</div>
+    </div>
+    <div>
+      <div class="panel">
+        <h3>更新周期</h3>
+        <div class="pad"><dl class="kv">
+          <dt>設定</dt><dd>${d.schedule.shards} シャード × ${d.schedule.intervalMinutes} 分 = ${d.schedule.configuredCycleHours} 時間</dd>
+          <dt>実測 (全銘柄)</dt><dd class="small">${age(q.ageHours)}</dd>
+          <dt>実測 (指数・マクロ・セクター代表)</dt><dd class="small">${age(q.hotAgeHours)}</dd>
+          <dt>収集済み</dt><dd>${d.covered} / ${d.universeSize}</dd>
+          <dt>古すぎて順位から除外</dt><dd class="${q.stale ? "warn" : ""}">${isN(q.stale) ? q.stale : DASH} 銘柄 (${q.staleAfterDays} 日超)</dd>
+          <dt>ファンダの被覆 (個別株)</dt><dd>${isN(q.fundamentalsCoverage) ? (q.fundamentalsCoverage * 100).toFixed(0) + "%" : DASH}</dd>
+        </dl>
+        ${q.staleSample && q.staleSample.length ? `<div class="muted small" style="margin-top:6px">古い銘柄の例: ${q.staleSample.map(esc).join(", ")}</div>` : ""}</div>
+      </div>
+      <div style="height:12px"></div>
+      <div class="panel">
+        <h3>AI とニュース</h3>
+        <div class="pad"><dl class="kv">
+          <dt>概況の要約</dt><dd>${d.ai ? (d.ai.briefMethod === "workers-ai" ? "AI が生成" : '<span class="warn">機械集計 (AI は使えなかった)</span>') : DASH}</dd>
+          <dt>要約の時刻</dt><dd class="small">${d.ai ? when(d.ai.briefAsOf) : DASH}</dd>
+          <dt>AI が使えなかった理由</dt><dd class="small">${d.ai && d.ai.degradedReason ? esc(d.ai.degradedReason) : "なし"}</dd>
+          <dt>セクター別の判定</dt><dd class="small">${d.ai ? Object.entries(d.ai.sentimentMethods).map(([k, n]) => `${k === "workers-ai" ? "AI" : "語彙の機械判定"} ${n} 件`).join(" / ") || DASH : DASH}</dd>
+        </dl><div class="muted small" style="margin-top:6px">ニュースと AI は 1 時間に 1 回。AI の文章は、計算済みの数値を書き換えない。</div></div>
+      </div>
+    </div>
+  </div>
+  <div style="height:12px"></div>
+  <div class="panel">
+    <h3>値として怪しいもの <span class="hint">${(q.anomalies || []).length} 件 / 見つけるだけで、直していない</span></h3>
+    <div class="scroll-x"><table style="font-size:11.5px"><thead><tr><th class="l">銘柄</th><th class="l">種類</th><th>値</th></tr></thead>
+      <tbody>${(q.anomalies || []).map((a) => `<tr><td class="l mono click" data-sym="${esc(a.symbol)}" style="cursor:pointer">${esc(a.symbol)}</td><td class="l" style="font-family:var(--sans)">${esc(a.kind)}</td><td>${isN(a.value) ? a.value.toFixed(4) : DASH}</td></tr>`).join("") || `<tr><td class="l muted" colspan="3">該当なし</td></tr>`}</tbody></table></div>
+  </div>
+  <div style="height:12px"></div>
+  <div class="panel">
+    <h3>直近の収集 <span class="hint">シャード ${d.lastRun.shard} / 外部フェッチ ${d.lastRun.fetches} 本 / ${d.lastRun.elapsedMs} ms</span></h3>
+    <div class="pad small"><div class="muted">ニュースを回したか: ${d.lastRun.newsRefreshed === null ? DASH : d.lastRun.newsRefreshed ? "はい" : "いいえ (前回の結果を引き継ぎ)"} / 指数側の追加取得: ${isN(d.lastRun.hotRefreshed) ? d.lastRun.hotRefreshed + " 本" : DASH}
+      ${d.pit ? ` / PIT 記録 ${d.pit.written} 件` : ""}${d.forecasts ? ` / 予測の記録 ${d.forecasts.recorded} 件・採点 ${d.forecasts.scored} 件` : ""}</div>
+      <div class="mono" style="color:var(--muted);max-height:160px;overflow:auto;margin-top:6px">${d.lastRun.errors.length ? d.lastRun.errors.map((e) => `<div>${esc(e)}</div>`).join("") : "<div>警告なし</div>"}</div></div>
+  </div>
+  ${ph ? `<div style="height:12px"></div>
+  <div class="panel">
+    <h3>現実世界の観測の収集 <span class="hint">${ph.series} 系列 / ${ph.points.toLocaleString("ja-JP")} 点 / 実行 ${ph.runs} 回</span></h3>
+    <div class="scroll-x"><table style="font-size:11.5px"><thead><tr><th class="l">グループ</th><th class="l">直近の実行</th><th class="l">結果</th><th class="l">内容</th></tr></thead>
+      <tbody>${Object.entries(ph.groups).map(([g, x]) => `<tr><td class="l">${esc(g)}</td><td class="l">${when(x.at)}</td><td class="l">${x.ok ? "成功" : '<span class="neg">失敗</span>'}</td><td class="l" style="white-space:normal;font-family:var(--sans)">${esc(x.note)}</td></tr>`).join("") || `<tr><td class="l muted" colspan="4">まだ実行されていません</td></tr>`}</tbody></table></div>
+    <div class="note">${esc(ph.note)}</div>
+  </div>` : ""}`;
+}
+
+/* ================================================================== *
  * ルーティングとイベント
  * ================================================================== */
 const TABS = [
@@ -1702,6 +1898,8 @@ const TABS = [
   ["rotation", "ローテーション", viewRotation],
   ["risk", "リスク・相関", viewRisk],
   ["physical", "現実世界", viewPhysical],
+  ["validation", "予測検証", viewValidation],
+  ["quality", "データ品質", viewQuality],
 ];
 
 function renderNav() {
