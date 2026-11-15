@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#0d1626">
 <title>QAIZ — 地域×セクター株式分析ターミナル</title>
 <link rel="icon" type="image/png" sizes="64x64" href="/qaiz-favicon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/qaiz-icon-192.png">
 <script>
 /* 配色の初期値。描画前に決めないと一瞬だけ別の配色が見える */
 try { const t = localStorage.getItem("qaiz-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
@@ -75,10 +77,14 @@ header{position:sticky;top:0;z-index:50;background:var(--glass);-webkit-backdrop
 #regimechips{display:flex;gap:6px;flex-wrap:wrap}
 button.act{background:var(--panel);border:1px solid var(--line);color:var(--text);padding:6px 14px;border-radius:999px;cursor:pointer;transition:border-color .15s,color .15s,background .15s}
 button.act:hover{border-color:var(--accent);color:var(--accent)}
-button.act.primary{background:var(--accent);border-color:var(--accent);color:var(--accentInk);font-weight:600}
-button.act.primary:hover{filter:brightness(1.08);color:var(--accentInk)}
 button.act:disabled{opacity:.5;cursor:default}
-#refresh.busy .ico{display:inline-block;animation:spin .8s linear infinite}
+#refresh{display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:none;min-height:36px;padding:0 12px;
+  border:1px solid var(--line2);border-radius:var(--r-sm);background:var(--panel2);color:var(--text);font-weight:600;
+  cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,color .15s}
+#refresh .ico{width:16px;height:16px;flex:none;color:var(--accent)}
+#refresh:hover:not(:disabled){background:var(--hover);border-color:var(--accent);color:var(--accent)}
+#refresh:disabled{cursor:wait;color:var(--muted)}
+#refresh.busy .ico{animation:spin .8s linear infinite}
 button.icon{width:34px;height:34px;padding:0;display:inline-grid;place-items:center;border-radius:50%}
 
 /* ---------- タブ ---------- */
@@ -289,6 +295,7 @@ tbody tr.click{cursor:pointer}
   #regimechips{flex-wrap:nowrap;overflow-x:auto;min-width:0;flex:1;scrollbar-width:none}
   #regimechips::-webkit-scrollbar{display:none}
   header .spacer{display:none}
+  #refresh{width:44px;height:44px;padding:0}
   #refresh .lbl{display:none}
 
   /* タブは親指の届く画面下に固定する */
@@ -402,7 +409,12 @@ tbody tr.click{cursor:pointer}
     <div class="spacer"></div>
     <div id="stamp" class="small muted"></div>
     <button class="act icon" id="theme" title="明るい配色 / 暗い配色を切り替える" aria-label="配色を切り替える"></button>
-    <button class="act primary" id="refresh" title="最新の集計を読み直す"><span class="ico">↻</span><span class="lbl"> 更新</span></button>
+    <button type="button" id="refresh" title="最新の集計を読み直す" aria-label="最新データを更新">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M20 7v5h-5M4 17v-5h5M5.7 8a7 7 0 0 1 11.6-2L20 9M4 15l2.7 3A7 7 0 0 0 18.3 16"/>
+      </svg>
+      <span class="lbl">更新</span>
+    </button>
   </div>
   <nav id="nav" aria-label="タブ"></nav>
 </header>
@@ -2274,13 +2286,20 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal
 
 document.getElementById("refresh").onclick = async () => {
   const b = document.getElementById("refresh");
-  b.disabled = true; b.classList.add("busy");
+  b.disabled = true;
+  b.classList.add("busy");
+  b.setAttribute("aria-busy", "true");
+  b.querySelector(".lbl").textContent = "更新中…";
   // 収集の実行 (POST /api/refresh) は Bearer トークンが要る。画面からは
   // 最新の集計を読み直すだけにする (収集そのものは cron が 15 分ごとに回す)。
   try {
     await boot();
-  } catch (e) { /* 表示は boot 側で扱う */ }
-  b.disabled = false; b.classList.remove("busy");
+  } finally {
+    b.disabled = false;
+    b.classList.remove("busy");
+    b.removeAttribute("aria-busy");
+    b.querySelector(".lbl").textContent = "更新";
+  }
 };
 
 async function boot() {

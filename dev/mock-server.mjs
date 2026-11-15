@@ -18,7 +18,15 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const HTML = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "public", "index.html");
+const PUBLIC = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "public");
+const staticAssets = new Map([
+  ["/", ["index.html", "text/html; charset=utf-8"]],
+  ["/index.html", ["index.html", "text/html; charset=utf-8"]],
+  ["/manifest.webmanifest", ["manifest.webmanifest", "application/manifest+json"]],
+  ["/qaiz-favicon.png", ["qaiz-favicon.png", "image/png"]],
+  ["/qaiz-icon-192.png", ["qaiz-icon-192.png", "image/png"]],
+  ["/qaiz-icon-512.png", ["qaiz-icon-512.png", "image/png"]],
+]);
 
 const REGIONS = [
   { id: "US", nameJa: "米国", nameEn: "United States", benchmark: "^GSPC", count: 62 },
@@ -364,9 +372,10 @@ http.createServer((req, res) => {
     res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
     res.end(JSON.stringify(o));
   };
-  if (p === "/" || p === "/index.html") {
-    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-    return res.end(fs.readFileSync(HTML));
+  if (staticAssets.has(p)) {
+    const [filename, contentType] = staticAssets.get(p);
+    res.writeHead(200, { "Content-Type": contentType });
+    return res.end(fs.readFileSync(path.join(PUBLIC, filename)));
   }
   if (routes[p]) return json(routes[p]);
   if (p === "/api/screener") return json({ generatedAt: overview.generatedAt, total: 6, returned: 6, fields: [], rows: leaders.rows, query: {} });
