@@ -230,3 +230,36 @@ schema_version  スキーマ版
 ```
 
 これらが無いデータは、後から検証できない = 研究に使えない。
+
+---
+
+## 9. 予定・SNS・暦 (2026-11-15 追加)
+
+どれも **見通しにもファクターにも入れない**。画面に並べるだけ。
+
+| データ | 出所 | effective_date | published_at | available_at | 状態 |
+|---|---|---|---|---|---|
+| 経済の予定 | `configs/event_calendar.json` (nikkei225jp.com をユーザーが転記) | 予定日 | 転記日 2026-11-15 | 転記日 | 手動。`coverageUntil` (11/20) より先は未登録 |
+| SNS 投稿 | Mastodon タグ RSS / Reddit RSS (`src/datasources/social.ts`) | 投稿の pubDate | 投稿の pubDate | **取得時刻 (fetchedAt)** | **未検証** — 実物の応答を未取得。`scripts/probe-social.ts` で取得してから verified にする |
+| 天文量 (月相・節気・惑星) | 計算 (`src/almanac/astro.ts`) | 時刻そのもの | — | 常に (過去も未来も計算できる) | 既知の天文現象でテスト済み |
+| 暦 (旧暦・六曜・干支・マヤ暦・数秘) | 計算 (`src/almanac/calendars.ts`) | 日付 | — | 常に | 旧正月・既知の閏月でテスト済み |
+| タロット・易 | 日付のハッシュ (`src/almanac/oracle.ts`) | 日付 | — | 常に | 象徴。市場データを参照しない |
+
+天文量は未来の日付についても計算できるので、**バックテストで使ってもリーケージにはならない**
+(その時点で誰でも計算できた値)。ただし相場との関係は未検証 (`research/hypotheses/H003_lunar.md`)。
+
+SNS は投稿時刻ではなく取得時刻で扱う。過去の投稿を後から集めても、その時点で我々が
+見られたことにはならない (削除された投稿・アルゴリズムの表示順が再現できない)。
+
+## 10. 期待の検証 (`src/analytics/expectations.ts`)
+
+| 項目 | 定義 | 注意 |
+|---|---|---|
+| `fcf` | Yahoo `financialData.freeCashflow` (直近 12 ヶ月) | Yahoo は Levered FCF と表示しているが算出式の一次資料は未確認 |
+| `implied[].growth` | 割引率 8/10/12%、10 年、永久成長 2.5% の DCF で時価総額と釣り合う FCF 年成長率 | 仮定の産物。予測ではない |
+| `expectationGap` | 割引率 10% の要求成長 − max(直近売上成長, 3 年 CAGR) | 売上と FCF は同じ速さで伸びるとは限らない |
+| 決算通貨 ≠ 取引通貨 | 計算しない | ADR などで単位がずれるため |
+| `priceCurrency` | Yahoo `price.currency` (取引通貨) | `currency` は決算通貨。違えば fcfYield / evToFcf / evToSales / ROIC を計算しない (2026-11-15 から) |
+
+保存しない (fundamentals から毎回再計算できる)。過去時点のファンダメンタルズを持っていないので、
+**この指標はバックテストできない**。いまの値を過去に当てはめるとリーケージになる。

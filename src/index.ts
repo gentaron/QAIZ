@@ -24,6 +24,11 @@ import {
   toNdjson,
 } from "./pit.ts";
 import { PRESETS, SUMMARY_FIELDS, runScreener } from "./analytics/screener.ts";
+import { DCF_ASSUMPTIONS, analyzeExpectations } from "./analytics/expectations.ts";
+import { currencyMismatch } from "./analytics/fundamentals.ts";
+import { buildAlmanac } from "./almanac/index.ts";
+import { buildCalendar } from "./calendar.ts";
+import { fetchSocial } from "./datasources/social.ts";
 import type { Filter, Operator, ScreenerQuery } from "./analytics/screener.ts";
 import type { Env, InstrumentRecord, RegionId, SectorId } from "./types.ts";
 import { buildFeed, regimeItem } from "./feed.ts";
@@ -82,6 +87,47 @@ export const PHYSICAL_CRON = "23 */3 * * *";
  *   POST /api/refresh?shard=n&full=1  パイプライン手動実行 (Bearer REFRESH_TOKEN 必須)
  *   GET  /*                         静的ダッシュボード
  */
+
+/**
+ * 決算通貨と取引通貨が違う銘柄の一覧。該当銘柄の FCF 利回り・EV/FCF・EV/売上・ROIC は計算しない。
+ * 修正前に保存されたレコード (priceCurrency が無い) は instrument.currency で判定し、
+ * まだ旧計算の値を持っているもの (stale) を別に数える。全シャードが一巡すれば 0 になる。
+ */
+function currencyReport(list: InstrumentRecord[]) {
+  const rows = list
+    .filter((r) => r.fundamentals && currencyMismatch(r.fundamentals, r.instrument.currency))
+    .map((r) => ({
+      symbol: r.instrument.symbol,
+      nameJa: r.instrument.nameJa,
+      region: r.instrument.region,
+      reporting: r.fundamentals!.currency,
+      trading: r.fundamentals!.priceCurrency ?? r.instrument.currency,
+      staleDerived: isFinite(r.fundamentals!.fcfYield as number) && r.fundamentals!.fcfYield !== null,
+    }));
+  return {
+    note: "決算通貨と取引通貨が違う銘柄。FCF 利回り・EV/FCF・EV/売上・ROIC は単位がずれるので計算しない。staleDerived は修正前の計算値がまだ残っているレコード (次のシャード更新で消える)",
+    withFundamentals: list.filter((r) => r.fundamentals).length,
+    mismatched: rows.length,
+    staleDerived: rows.filter((r) => r.staleDerived).length,
+    rows,
+  };
+}
+
+/** Cache API で応答をエッジに置く。同じ URL への 2 回目以降は計算も外部取得もしない */
+async function cached(request: Request, ctx: ExecutionContext, ttl: number, make: () => Response | Promise<Response>): Promise<Response> {
+  if (request.method !== "GET" || typeof caches === "undefined") return make();
+  const cache = (caches as unknown as { default: Cache }).default;
+  const key = new Request(request.url, { method: "GET" });
+  const hit = await cache.match(key);
+  if (hit) return hit;
+  const res = await make();
+  if (res.status === 200) {
+    const copy = new Response(res.clone().body, res);
+    copy.headers.set("Cache-Control", `public, max-age=${ttl}`);
+    ctx.waitUntil(cache.put(key, copy));
+  }
+  return res;
+}
 
 function json(data: unknown, status = 200, maxAge = 120): Response {
   return new Response(JSON.stringify(data), {
@@ -189,6 +235,25 @@ async function handleApi(
   }
   if (path === "/api/presets") {
     return json({ presets: PRESETS, fields: SUMMARY_FIELDS }, 200, 3600);
+  }
+
+  /* ---- 市場のスナップショットに依存しないもの ----
+   * 暦・予定・SNS は価格の収集が終わっていなくても出せる。見通しにもファクターにも入れない。 */
+  if (path === "/api/almanac") {
+    // 計算は数 ms だが Workers 無料枠の CPU は 10ms。1 時間単位で丸めてエッジにキャッシュする
+    return cached(request, ctx, 3600, () => {
+      const at = url.searchParams.get("at");
+      const t = at && isFinite(Date.parse(at)) ? Date.parse(at) : Date.now();
+      return json(buildAlmanac(Math.floor(t / 3600000) * 3600000), 200, 3600);
+    });
+  }
+  if (path === "/api/calendar") {
+    const days = Math.min(30, Math.max(1, Number(url.searchParams.get("days")) || 10));
+    return cached(request, ctx, 900, () => json(buildCalendar(Date.now(), days), 200, 900));
+  }
+  if (path === "/api/social") {
+    // 外部フェッチはリクエスト時に行い、cron の予算 (FETCH_BUDGET) を使わない
+    return cached(request, ctx, 900, async () => json(await fetchSocial(), 200, 900));
   }
 
   /* ---- Point-in-Time ジャーナル (研究ラボとの接続点) ----
@@ -363,6 +428,8 @@ async function handleApi(
     path === "/api/screener" ||
     path === "/api/factors" ||
     path === "/api/compare" ||
+    path === "/api/expectations" ||
+    path === "/api/quality" ||
     path.startsWith("/api/symbol/");
 
   const records = needsRecords ? await loadRecords(env) : {};
@@ -535,6 +602,7 @@ async function handleApi(
           : null,
         pit: meta.meta.pit ?? null,
         forecasts: meta.meta.forecasts ?? null,
+        currency: currencyReport(list),
       });
     }
 
@@ -608,6 +676,49 @@ async function handleApi(
       return json({ generatedAt: meta.generatedAt, records: found, missing });
     }
 
+    case path === "/api/expectations": {
+      // 「株価が前提にしている成長」と「実績の成長」の差で並べる。
+      // 上位は期待が実績より高い銘柄であって、割高の証明でも売り候補でもない。
+      const rows = list
+        .filter((r) => r.instrument.role === "constituent")
+        .map((r) => ({ r, e: analyzeExpectations(r.fundamentals, r.consensus, r.instrument.currency) }));
+      const reasons: Record<string, number> = {};
+      for (const { e } of rows) {
+        if (e.available) continue;
+        const key = (e.reason ?? "不明").replace(/決算通貨 \S+ と取引通貨 \S+ が異なる/, "決算通貨と取引通貨が異なる").split("ため")[0].split(" (")[0];
+        reasons[key] = (reasons[key] ?? 0) + 1;
+      }
+      const brief = ({ r, e }: (typeof rows)[number]) => ({
+        symbol: r.instrument.symbol,
+        nameJa: r.instrument.nameJa,
+        region: r.instrument.region,
+        sector: r.instrument.sector,
+        marketCap: e.marketCap,
+        fcfYield: e.fcfYield,
+        implied: e.implied.map((x) => ({ r: x.discountRate, g: x.growth, beyond: x.beyond })),
+        revenueGrowth: e.observedGrowth.revenueGrowth,
+        revenue3yCagr: e.observedGrowth.revenue3yCagr,
+        expectationGap: e.expectationGap,
+        flagCount: e.flagCount,
+        knownCount: e.knownCount,
+        flags: e.checks.filter((c) => c.status === "flag").map((c) => c.label),
+        reason: e.reason,
+      });
+      const ranked = rows.filter(({ e }) => e.expectationGap !== null)
+        .sort((a, b) => (b.e.expectationGap as number) - (a.e.expectationGap as number));
+      const unprofitable = rows
+        .filter(({ e }) => e.fcf !== null && e.fcf <= 0 && e.marketCap !== null)
+        .sort((a, b) => (b.e.marketCap as number) - (a.e.marketCap as number));
+      return json({
+        generatedAt: meta.generatedAt,
+        assumptions: DCF_ASSUMPTIONS,
+        counts: { stocks: rows.length, ranked: ranked.length, excluded: reasons },
+        highest: ranked.slice(0, 30).map(brief),
+        lowest: ranked.slice(-30).reverse().map(brief),
+        unprofitable: unprofitable.slice(0, 20).map(brief),
+      });
+    }
+
     case path.startsWith("/api/symbol/"): {
       const symbol = decodeURIComponent(path.slice("/api/symbol/".length));
       const rec = records[symbol];
@@ -643,7 +754,9 @@ async function handleApi(
           r3m: r.price.r3m,
           composite: r.factors?.composite ?? null,
         }));
-      return json({ generatedAt: meta.generatedAt, record: rec, peers });
+      // 期待の検証は保存しない (fundamentals から毎回再計算できる値は PIT に記録しない方針と同じ)
+      const expectations = analyzeExpectations(rec.fundamentals, rec.consensus, rec.instrument.currency);
+      return json({ generatedAt: meta.generatedAt, record: rec, peers, expectations });
     }
 
     case path.startsWith("/api/history/"): {

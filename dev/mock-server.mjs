@@ -16,6 +16,11 @@ import fs from "node:fs";
  * モックができてしまう)。
  */
 import path from "node:path";
+/* 暦・予定・期待の検証は市場データに依存しない純関数で、単体テストで別途検証している。
+   レイアウト確認のためにここだけ本体を読み込む (価格や指標の合成データとは事情が違う) */
+import { buildAlmanac } from "../src/almanac/index.ts";
+import { buildCalendar } from "../src/calendar.ts";
+import { analyzeExpectations } from "../src/analytics/expectations.ts";
 import { fileURLToPath } from "node:url";
 
 const PUBLIC = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "public");
@@ -304,7 +309,7 @@ const record = {
   risk: { vol20: 0.221, vol60: 0.238, vol252: 0.264, volRatio: 0.837, downsideDeviation: 0.181, beta: 1.14, alphaAnnual: 0.062, rSquared: 0.61, correlationToBenchmark: 0.781, trackingError: 0.164, informationRatio: 0.38, upCapture: 1.12, downCapture: 0.94, maxDrawdown: -0.184, maxDrawdownDays: 47, currentDrawdown: -0.041, sharpe: 0.92, sortino: 1.34, calmar: 1.32, var95: 0.0241, var99: 0.0412, cvar95: 0.0338, cvar99: 0.0521, skewness: -0.21, kurtosis: 1.84, tailDays: 11, benchmark: "^GSPC", riskFreeAssumption: "無リスク金利 0% (通貨横断での相対比較を優先)" },
   fundamentals: {
     symbol: "AAPL", asOf: new Date().toISOString(), source: "yahoo:quoteSummary", currency: "USD",
-    marketCap: 3.51e12, enterpriseValue: 3.56e12, trailingPE: 34.2, forwardPE: 29.8, pegRatio: 2.6,
+    marketCap: 3.51e12, enterpriseValue: 3.56e12, freeCashflowValue: 1.08e11, operatingCashflowValue: 1.18e11, revenueValue: 3.91e11, trailingPE: 34.2, forwardPE: 29.8, pegRatio: 2.6,
     priceToBook: 51.2, priceToSales: 8.9, evToEbitda: 25.4, dividendYield: 0.0044, payoutRatio: 0.15,
     returnOnEquity: 1.47, returnOnAssets: 0.22, operatingMargin: 0.315, grossMargin: 0.462,
     profitMargin: 0.247, debtToEquity: 145, currentRatio: 0.87, revenueGrowth: 0.061,
@@ -365,6 +370,28 @@ const routes = {
   },
 };
 
+/* SNS は合成データ。1 本は「取得失敗」にして、失敗表示も確認できるようにする */
+const MOCK_SOCIAL = {
+  fetchedAt: new Date().toISOString(),
+  feeds: [
+    { id: "mastodon-stocks", label: "Mastodon #stocks", platform: "mastodon", verified: false, ok: true, httpStatus: 200, count: 2, note: null },
+    { id: "reddit-investing", label: "Reddit r/investing", platform: "reddit", verified: false, ok: false, httpStatus: 403, count: 0, note: "HTTP 403" },
+  ],
+  posts: [
+    { feed: "mastodon-stocks", platform: "mastodon", text: "(合成) 半導体の決算シーズン、期待が先行しすぎていないか気になる", link: "https://example.invalid/1", author: null, publishedAt: new Date(Date.now() - 3600e3).toISOString() },
+    { feed: "mastodon-stocks", platform: "mastodon", text: "(合成) 来週は小売売上高と FOMC 議事要旨", link: "https://example.invalid/2", author: null, publishedAt: new Date(Date.now() - 7200e3).toISOString() },
+  ],
+};
+const mkExp = (symbol, nameJa, region, g, rev, gap, flags) => ({ symbol, nameJa, region, sector: "tech", marketCap: 5e11, fcfYield: 0.02, implied: [{ r: 0.08, g: g - 0.03, beyond: null }, { r: 0.1, g, beyond: null }, { r: 0.12, g: g + 0.03, beyond: null }], revenueGrowth: rev, revenue3yCagr: rev - 0.02, expectationGap: gap, flagCount: flags.length, knownCount: 6, flags, reason: null });
+const MOCK_EXPECT = {
+  generatedAt: new Date().toISOString(),
+  assumptions: { years: 10, terminalGrowth: 0.025, discountRates: [0.08, 0.1, 0.12], growthBounds: [-0.5, 1] },
+  counts: { stocks: 6, ranked: 4, excluded: { "決算通貨と取引通貨が異なる": 1, "直近 12 ヶ月の FCF が 0 以下なので成長率を逆算できない": 1 } },
+  highest: [mkExp("AAPL", "アップル", "US", 0.14, 0.06, 0.08, ["前提の成長が実績を上回る"]), mkExp("MSFT", "マイクロソフト", "US", 0.12, 0.15, -0.03, [])],
+  lowest: [mkExp("7203.T", "トヨタ自動車", "JP", -0.02, 0.08, -0.1, []), mkExp("8306.T", "三菱UFJ", "JP", 0.0, 0.05, -0.05, [])],
+  unprofitable: [{ ...mkExp("9984.T", "ソフトバンクG", "JP", null, 0.03, null, ["FCF がマイナス", "借入が重い"]), implied: [], marketCap: 1.4e13 }],
+};
+
 http.createServer((req, res) => {
   const url = new URL(req.url, "http://x");
   const p = url.pathname;
@@ -379,7 +406,11 @@ http.createServer((req, res) => {
   }
   if (routes[p]) return json(routes[p]);
   if (p === "/api/screener") return json({ generatedAt: overview.generatedAt, total: 6, returned: 6, fields: [], rows: leaders.rows, query: {} });
-  if (p.startsWith("/api/symbol/")) return json({ generatedAt: overview.generatedAt, record, peers });
+  if (p.startsWith("/api/symbol/")) return json({ generatedAt: overview.generatedAt, record, peers, expectations: analyzeExpectations(record.fundamentals, record.consensus, "USD") });
+  if (p === "/api/almanac") return json(buildAlmanac(Date.now()));
+  if (p === "/api/calendar") return json(buildCalendar(Date.now(), 10));
+  if (p === "/api/social") return json(MOCK_SOCIAL);
+  if (p === "/api/expectations") return json(MOCK_EXPECT);
   if (p.startsWith("/api/history/")) return json({ symbol: "AAPL", name: "Apple", currency: "USD", source: "yahoo", fetchedAt: overview.generatedAt, bars });
   res.writeHead(404, { "Content-Type": "application/json" });
   res.end('{"error":"not found"}');

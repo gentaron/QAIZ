@@ -5,6 +5,7 @@ import {
   QUALITY_METRICS,
   VALUATION_METRICS,
   buildScorecards,
+  currencyMismatch,
   deriveFundamentals,
 } from "../src/analytics/fundamentals.ts";
 import {
@@ -161,6 +162,40 @@ test("派生指標: 益利回り・FCF利回り・ネット負債倍率を導出
   assert.ok(Math.abs(f.returnOnInvestedCapital! - (150 * 0.75) / 1000) < 1e-12);
   // 仮定を置いた指標は必ず出所に残す
   assert.match(f.fieldSources.returnOnInvestedCapital, /実効税率25%/);
+});
+
+const MIXED_INPUT = {
+  trailingPE: 20, marketCap: 1000, enterpriseValue: 1200, freeCashflowValue: 50, ebitdaValue: 200,
+  revenueValue: 800, totalDebt: 300, totalCash: 100, ebitValue: 150, totalEquityValue: 700, interestExpenseValue: 30,
+};
+
+test("派生指標: 決算通貨と取引通貨が違えば、時価総額と決算額を割る指標を計算しない", () => {
+  // 台湾ドル建て決算・米ドル取引の ADR。そのまま割ると FCF 利回りが約 30 倍に化ける
+  const f = deriveFundamentals(fundamentals({ ...MIXED_INPUT, currency: "TWD", priceCurrency: "USD" }));
+  for (const k of ["fcfYield", "evToFcf", "evToSales", "returnOnInvestedCapital"] as const) {
+    assert.equal(f[k], null, k);
+    assert.match(f.fieldSources[k], /通貨不一致.*TWD.*USD/, k);
+  }
+  // 同じ通貨どうしの指標は計算する (決算額 ÷ 決算額、価格 ÷ 価格)
+  assert.ok(Math.abs(f.earningsYield! - 0.05) < 1e-12);
+  assert.ok(Math.abs(f.netDebtToEbitda! - 1) < 1e-12);
+  assert.ok(Math.abs(f.ebitdaMargin! - 0.25) < 1e-12);
+  assert.ok(Math.abs(f.interestCoverage! - 5) < 1e-12);
+});
+
+test("派生指標: ペンス建て (GBp) とポンド建て (GBP) は別の通貨として扱う", () => {
+  assert.equal(currencyMismatch({ currency: "GBP", priceCurrency: "GBp" }), true);
+  const f = deriveFundamentals(fundamentals({ ...MIXED_INPUT, currency: "GBP", priceCurrency: "GBp" }));
+  assert.equal(f.fcfYield, null);
+});
+
+test("派生指標: 通貨が揃っていれば従来どおり計算する (修正で正常な銘柄を壊していない)", () => {
+  const f = deriveFundamentals(fundamentals({ ...MIXED_INPUT, currency: "JPY", priceCurrency: "JPY" }));
+  assert.ok(Math.abs(f.fcfYield! - 0.05) < 1e-12);
+  assert.ok(Math.abs(f.returnOnInvestedCapital! - (150 * 0.75) / 1000) < 1e-12);
+  // 取引通貨が不明 (古いレコード) は判定できないので止めない。代用の通貨を渡せば判定する
+  assert.equal(currencyMismatch({ currency: "TWD", priceCurrency: undefined }), false);
+  assert.equal(currencyMismatch({ currency: "TWD", priceCurrency: undefined }, "USD"), true);
 });
 
 test("派生指標: 実測値があれば上書きしない", () => {

@@ -359,7 +359,12 @@ export interface Fundamentals {
   symbol: string;
   asOf: string;
   source: string;
+  /** 決算通貨 (FCF・売上・EBIT・負債の単位) */
   currency: string | null;
+  /** 取引通貨 (時価総額・企業価値の単位)。決算通貨と違う銘柄 (外国企業の ADR、
+   *  ペンス建ての英国株など) では、両者を割り算した指標の単位がずれる。
+   *  この項目が無い古いレコードは instrument.currency で代用する */
+  priceCurrency?: string | null;
 
   marketCap: number | null;
   enterpriseValue: number | null;
