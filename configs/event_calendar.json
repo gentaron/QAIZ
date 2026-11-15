@@ -1,0 +1,72 @@
+{
+  "_note": "経済指標・決算・会合の予定。手で管理する (自動取得はまだ無い)。時刻は日本時間。time が null の行は時刻を確認できていない",
+  "_why": "公式の予定表 (BLS の iCal、内閣府・総務省の公表予定など) は無料だが、取得経路と形式をこの環境から実測できていない。推測でパーサを書くと黙って空になるので、確認できるまでは転記した表を正とする",
+  "_rules": [
+    "結果 (実績値・予想比) は書かない。ここは予定だけ。結果は発表後に一次資料で確認する",
+    "重要度は付けない。何が重要かは見る人と相場によって変わり、固定の格付けは根拠を示せない",
+    "focus=true は開発日誌 (2026-11-15) で『注目する』と書いた行。重要度ではなく、QAIZ の検証で見るという印",
+    "coverageUntil より先は未登録。予定が無いのではなく、まだ書いていない"
+  ],
+  "source": {
+    "name": "nikkei225jp.com スケジュール (ユーザーによる転記)",
+    "url": "https://nikkei225jp.com/schedule/",
+    "transcribedAt": "2026-11-15",
+    "verify": "各指標は公表元の一次資料 (内閣府・財務省・総務省・米労働省・米商務省・FRB・各社 IR) で確認すること"
+  },
+  "coverageFrom": "2026-11-09",
+  "coverageUntil": "2026-11-20",
+  "events": [
+    { "date": "2026-11-09", "time": null, "region": "GLOBAL", "kind": "event", "title": "COP31 (トルコ、〜11/20)" },
+    { "date": "2026-11-09", "time": "10:30", "region": "CN", "kind": "indicator", "title": "中国 10月 消費者物価指数 (CPI)" },
+    { "date": "2026-11-09", "time": "10:30", "region": "CN", "kind": "indicator", "title": "中国 10月 生産者物価指数 (PPI)" },
+    { "date": "2026-11-09", "time": "14:00", "region": "JP", "kind": "indicator", "title": "9月 景気動向指数 速報値" },
+
+    { "date": "2026-11-10", "time": "08:30", "region": "JP", "kind": "indicator", "title": "9月 家計調査" },
+    { "date": "2026-11-10", "time": "08:50", "region": "JP", "kind": "indicator", "title": "9月 国際収支・経常収支" },
+    { "date": "2026-11-10", "time": "08:50", "region": "JP", "kind": "central-bank", "title": "日銀 金融政策決定会合の主な意見 (10/29〜30 開催分)" },
+    { "date": "2026-11-10", "time": null, "region": "CN", "kind": "indicator", "title": "中国 10月 貿易収支" },
+    { "date": "2026-11-10", "time": "14:00", "region": "JP", "kind": "indicator", "title": "10月 景気ウォッチャー調査" },
+    { "date": "2026-11-10", "time": "14:30", "region": "TW", "kind": "earnings", "title": "TSMC 月次売上高 (14:30 頃)", "symbols": ["2330.TW"] },
+    { "date": "2026-11-10", "time": "15:30", "region": "JP", "kind": "earnings", "title": "ソフトバンクグループ 決算 (15:30 頃)", "symbols": ["9984.T"] },
+    { "date": "2026-11-10", "time": "22:30", "region": "US", "kind": "indicator", "title": "米 10月 消費者物価指数 (CPI)" },
+
+    { "date": "2026-11-11", "time": "08:50", "region": "JP", "kind": "indicator", "title": "10月 マネーストック" },
+    { "date": "2026-11-11", "time": "15:00", "region": "JP", "kind": "indicator", "title": "10月 工作機械受注" },
+
+    { "date": "2026-11-12", "time": "08:50", "region": "JP", "kind": "indicator", "title": "10月 国内企業物価指数" },
+    { "date": "2026-11-12", "time": "13:00", "region": "JP", "kind": "indicator", "title": "10月 東京都心オフィス空室率" },
+    { "date": "2026-11-12", "time": "24:00", "region": "US", "kind": "indicator", "title": "米 10月 中古住宅販売件数" },
+
+    { "date": "2026-11-13", "time": null, "region": "JP", "kind": "market", "title": "オプション SQ" },
+    { "date": "2026-11-13", "time": "22:30", "region": "US", "kind": "indicator", "title": "米 10月 生産者物価指数 (PPI)" },
+
+    { "date": "2026-11-16", "time": "08:50", "region": "JP", "kind": "indicator", "title": "7-9月期 GDP 速報値", "focus": true },
+    { "date": "2026-11-16", "time": "11:00", "region": "CN", "kind": "indicator", "title": "中国 10月 鉱工業生産指数" },
+    { "date": "2026-11-16", "time": "11:00", "region": "CN", "kind": "indicator", "title": "中国 10月 小売売上高" },
+    { "date": "2026-11-16", "time": "11:00", "region": "CN", "kind": "indicator", "title": "中国 10月 固定資産投資" },
+    { "date": "2026-11-16", "time": "22:30", "region": "US", "kind": "indicator", "title": "米 11月 ニューヨーク連銀製造業景気指数" },
+
+    { "date": "2026-11-17", "time": "19:00", "region": "DE", "kind": "indicator", "title": "独 11月 ZEW 景況感指数" },
+    { "date": "2026-11-17", "time": "22:30", "region": "US", "kind": "indicator", "title": "米 10月 小売売上高", "focus": true },
+    { "date": "2026-11-17", "time": "22:30", "region": "US", "kind": "indicator", "title": "米 10月 輸出物価指数" },
+    { "date": "2026-11-17", "time": "22:30", "region": "US", "kind": "indicator", "title": "米 10月 輸入物価指数" },
+    { "date": "2026-11-17", "time": "23:15", "region": "US", "kind": "indicator", "title": "米 10月 鉱工業生産指数", "focus": true },
+    { "date": "2026-11-17", "time": "24:00", "region": "US", "kind": "indicator", "title": "米 11月 NAHB 住宅市場指数" },
+
+    { "date": "2026-11-18", "time": null, "region": "GLOBAL", "kind": "event", "title": "APEC 首脳会議 (深セン、〜11/19)" },
+    { "date": "2026-11-18", "time": "06:20", "region": "US", "kind": "earnings", "title": "NVIDIA 決算 (2027 会計年度 第3四半期、6:20 頃)", "symbols": ["NVDA"], "focus": true,
+      "watch": ["AI インフラ需要の継続性 (受注と供給能力)", "次世代製品への移行が予定どおりか", "CEO 交代後の戦略・資本配分の説明", "実績そのものより、事前の期待との差"] },
+    { "date": "2026-11-18", "time": "08:50", "region": "JP", "kind": "indicator", "title": "10月 貿易統計", "focus": true },
+    { "date": "2026-11-18", "time": "16:15", "region": "JP", "kind": "indicator", "title": "10月 訪日外客数" },
+    { "date": "2026-11-18", "time": "22:30", "region": "US", "kind": "indicator", "title": "米 10月 住宅着工件数" },
+    { "date": "2026-11-18", "time": "22:30", "region": "US", "kind": "indicator", "title": "米 10月 建設許可件数" },
+
+    { "date": "2026-11-19", "time": "04:00", "region": "US", "kind": "central-bank", "title": "FOMC 議事要旨 (10/27〜28 開催分)", "focus": true,
+      "watch": ["インフレと成長のリスク評価", "政策金利についての参加者の見方の幅"] },
+    { "date": "2026-11-19", "time": "08:50", "region": "JP", "kind": "indicator", "title": "9月 機械受注" },
+    { "date": "2026-11-19", "time": "14:00", "region": "JP", "kind": "indicator", "title": "10月 首都圏マンション販売" },
+    { "date": "2026-11-19", "time": "22:30", "region": "US", "kind": "indicator", "title": "米 11月 フィラデルフィア連銀製造業景気指数" },
+
+    { "date": "2026-11-20", "time": null, "region": "JP", "kind": "indicator", "title": "10月 全国消費者物価指数 (CPI)", "focus": true }
+  ]
+}

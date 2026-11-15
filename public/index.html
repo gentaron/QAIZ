@@ -240,6 +240,49 @@ tbody tr.click{cursor:pointer}
 .close{background:var(--panel);border:1px solid var(--line);color:var(--muted);border-radius:50%;width:32px;height:32px;cursor:pointer;font-size:14px}
 .close:hover{color:var(--neg);border-color:var(--neg)}
 
+
+/* ---- 予定・暦 ---- */
+.panel>h3 .hlink{margin-left:auto;font-size:11px;font-weight:500;letter-spacing:0}
+.banner{margin:12px 14px 0;padding:9px 12px;border-radius:10px;font-size:11.5px;line-height:1.6}
+.banner.warn{background:color-mix(in srgb,var(--warn) 12%,transparent);border:1px solid color-mix(in srgb,var(--warn) 35%,transparent);color:var(--text)}
+.agenda-day{display:grid;grid-template-columns:92px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid var(--grid)}
+.agenda-day:last-child{border-bottom:none}
+.agenda-day.today .agenda-date{color:var(--accent)}
+.agenda-day.past{opacity:.55}
+.agenda-date{font-weight:700;font-size:12.5px;display:flex;flex-direction:column;gap:4px;align-items:flex-start;color:var(--accent2)}
+.agenda-ev{display:flex;gap:8px;align-items:baseline;padding:4px 0;font-size:12.5px;flex-wrap:wrap}
+.agenda-ev.past{opacity:.6}
+.agenda-ev.focus .ttl{font-weight:650}
+.agenda-ev .t{color:var(--muted);font-size:11.5px;min-width:42px}
+.agenda-ev .ttl{flex:1;min-width:180px}
+.agenda-ev .watch{font-size:11px;color:var(--muted);margin-top:4px;line-height:1.6;font-weight:400}
+.post{padding:10px 14px;border-bottom:1px solid var(--grid)}
+.post-h{display:flex;gap:8px;align-items:center;margin-bottom:3px}
+.post-b{font-size:12.5px;line-height:1.6;overflow-wrap:anywhere}
+.post-b a{color:var(--text)}
+.alm-sec{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--accent2);margin-bottom:8px}
+.alm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.alm-tile{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
+.alm-tile .k{font-size:10.5px;color:var(--muted)}
+.alm-tile .v{font-size:15px;font-weight:700;margin-top:3px;line-height:1.35}
+.alm-tile .v small{font-size:11px;color:var(--warn);font-weight:600}
+.alm-tile .s{font-size:10.5px;color:var(--dim);margin-top:3px;line-height:1.5}
+.chkrow{border-bottom:1px solid var(--grid);padding:2px 0}
+.chkrow summary{display:flex;gap:10px;align-items:center;padding:7px 0;color:var(--text);font-size:12.5px}
+.chkrow summary::-webkit-details-marker{display:none}
+.chkrow .lbl{flex:1}
+.chk{width:20px;height:20px;border-radius:50%;display:inline-grid;place-items:center;font-size:11px;font-weight:800;flex:none}
+.chk.flag{background:color-mix(in srgb,var(--neg) 20%,transparent);color:var(--neg)}
+.chk.clear{background:color-mix(in srgb,var(--pos) 18%,transparent);color:var(--pos)}
+.chk.unknown{background:var(--panel3);color:var(--dim)}
+@media (max-width:640px){
+  .agenda-day{grid-template-columns:1fr;gap:4px}
+  .agenda-date{flex-direction:row;align-items:center}
+  .agenda-ev .ttl{min-width:0;flex-basis:100%}
+  .alm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .chkrow summary{padding:10px 0}
+}
+
 /* ------------------------------------------------------------------ *
  * レイアウトの列定義 (列数はクラスで持つ。インラインだとメディアクエリで上書きできない)
  * ------------------------------------------------------------------ */
@@ -574,10 +617,12 @@ function table(rows, cols, opts = {}) {
 function viewOverview() {
   const d = S.overview;
   if (!d) return `<div class="loading">読み込み中…</div>`;
+  if (!S.calendar && !S.agendaLoading) loadAgenda();
   const jumps = [["ov-outlook", "見通し"], ["ov-heat", "ヒートマップ"], ["ov-rank", "ランキング"], ["ov-news", "ニュース"], ["ov-market", "相場の地合い"], ["ov-data", "データ状態"]];
   return `
   ${panelSummary(d)}
   <div class="jump" role="navigation" aria-label="概況内の移動">${jumps.map(([id, t]) => `<a href="#${id}" data-jump="${id}">${t}</a>`).join("")}</div>
+  ${panelSchedule(S.calendar, true)}
   <div class="sec-title" id="ov-outlook">セクター見通し <small>地域内の相対順位 / 予測ではない</small></div>
   ${panelOutlook(d.outlook)}
   <div class="sec-title" id="ov-heat">地域 × セクター <small>どこが熱く、どこが冷えているか</small></div>
@@ -1429,6 +1474,8 @@ function symbolSheet(d, hist) {
     </div>
 
     <div class="gap"></div>
+    ${panelExpectations(d.expectations)}
+    <div class="gap"></div>
     <div class="grid cols-main-side-narrow">
       ${panelSignals(r.signals)}
       <div>
@@ -2098,13 +2145,241 @@ function viewQuality() {
 }
 
 /* ================================================================== *
+ * タブ: 予定・暦 (経済の予定 / SNS / 暦と象徴)
+ *
+ * 3 つとも見通しにもファクターにも入れない。並べて見せるだけ。
+ * 予定は手で転記した表、SNS は取得時点の投稿、暦は計算で決まる天文量と文化的な象徴。
+ * ================================================================== */
+const REGION_FLAG = { JP: "🇯🇵", US: "🇺🇸", CN: "🇨🇳", DE: "🇩🇪", TW: "🇹🇼", GLOBAL: "🌐" };
+const KIND_JA = { indicator: "指標", earnings: "決算", "central-bank": "中銀", event: "会議", market: "市場" };
+const WD = ["日", "月", "火", "水", "木", "金", "土"];
+
+function loadAgenda() {
+  if (S.agendaLoading) return;
+  S.agendaLoading = true;
+  Promise.all([
+    api("/api/calendar?days=10").catch((e) => ({ __error: e.message })),
+    api("/api/almanac").catch((e) => ({ __error: e.message })),
+  ]).then(([cal, alm]) => {
+    S.calendar = cal; S.almanac = alm; S.agendaLoading = false;
+    if (S.tab === "agenda" || S.tab === "overview") render();
+  });
+  // SNS は外部取得なので遅い。予定と暦を先に描き、あとから差し込む
+  api("/api/social").then((s) => { S.social = s; }).catch((e) => { S.social = { __error: e.message }; })
+    .then(() => { if (S.tab === "agenda") render(); });
+}
+
+function dateLabel(d) {
+  const [y, m, dd] = d.split("-").map(Number);
+  return `${m}/${dd}(${WD[new Date(Date.UTC(y, m - 1, dd)).getUTCDay()]})`;
+}
+const jstTime = (iso) => new Date(iso).toLocaleString("ja-JP", { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+
+function panelSchedule(c, compact = false) {
+  if (!c) return `<div class="panel"><h3>今週の予定</h3><div class="loading">読み込み中…</div></div>`;
+  if (c.__error) return `<div class="panel"><h3>今週の予定</h3><div class="err">${esc(c.__error)}</div></div>`;
+  let rows = c.schedule;
+  if (compact) rows = rows.filter((e) => e.focus && e.status !== "past").slice(0, 5);
+  const byDate = {};
+  for (const e of rows) (byDate[e.date] = byDate[e.date] || []).push(e);
+  const body = Object.entries(byDate).map(([d, es]) => `<div class="agenda-day ${d === c.today ? "today" : ""} ${es.every((e) => e.status === "past") ? "past" : ""}">
+      <div class="agenda-date">${dateLabel(d)}${d === c.today ? '<span class="tag c">今日</span>' : ""}</div>
+      <div>${es.map((e) => `<div class="agenda-ev ${e.status === "past" ? "past" : ""} ${e.focus ? "focus" : ""}">
+        <span class="t mono">${e.time ? esc(e.time) : "—:—"}</span>
+        <span class="flag" title="${esc(e.region)}">${REGION_FLAG[e.region] || esc(e.region)}</span>
+        <span class="tag">${KIND_JA[e.kind] || esc(e.kind)}</span>
+        <span class="ttl">${esc(e.title)}${e.focus ? ' <span class="tag b" title="開発日誌で『注目する』と書いた予定。重要度の格付けではない">注目</span>' : ""}
+          ${(e.symbols || []).map((s) => `<span class="tag mono" data-sym="${esc(s)}" style="cursor:pointer">${esc(s)}</span>`).join(" ")}
+          ${e.watch ? `<div class="watch">${e.watch.map((w) => `・${esc(w)}`).join("<br>")}</div>` : ""}</span>
+      </div>`).join("")}</div>
+    </div>`).join("");
+  if (compact) {
+    return `<div class="panel"><h3>次の注目予定 <span class="hint">日本時間 / 結果は発表後に一次資料で</span><a href="#" class="hlink" data-tab-go="agenda">予定・暦へ →</a></h3>
+      <div class="pad">${body || '<div class="muted small">登録済みの注目予定はありません。</div>'}</div></div>`;
+  }
+  return `<div class="panel">
+    <h3>経済の予定 <span class="hint">${dateLabel(c.window.from)}〜${dateLabel(c.window.until)} / 日本時間</span></h3>
+    ${c.coverage.incomplete ? `<div class="banner warn">登録しているのは ${esc(c.coverage.until)} まで。それより先は「予定が無い」のではなく、まだ書いていません。</div>` : ""}
+    <div class="pad">${body || '<div class="muted">この期間の登録はありません。</div>'}</div>
+    <div class="note">出所: <a href="${esc(c.source.url)}" target="_blank" rel="noopener">${esc(c.source.name)}</a> (${esc(c.source.transcribedAt)} 転記)。${esc(c.source.verify)}。重要度は付けていない — 何が効くかは相場によって変わり、固定の格付けには根拠を示せないため。「注目」は開発日誌で検証対象にすると書いたものの印。</div>
+  </div>`;
+}
+
+function panelSocial(s) {
+  if (!s) return `<div class="panel"><h3>SNS の声</h3><div class="loading">各フィードを取得中…</div></div>`;
+  if (s.__error) return `<div class="panel"><h3>SNS の声</h3><div class="err">${esc(s.__error)}</div></div>`;
+  const ok = s.feeds.filter((f) => f.ok).length;
+  const chips = s.feeds.map((f) => `<span class="chip" title="${esc(f.note || "")}"><span class="dot" style="background:${f.ok ? K.pos : K.neg}"></span>${esc(f.label)} <span class="muted">${f.ok ? f.count + "件" : f.httpStatus ? "HTTP " + f.httpStatus : "取得失敗"}</span></span>`).join("");
+  const posts = s.posts.slice(0, 60).map((p) => `<div class="post">
+      <div class="post-h"><span class="tag">${esc(p.platform)}</span>${p.author ? `<span class="muted small">${esc(p.author)}</span>` : ""}<span class="muted small" style="margin-left:auto">${p.publishedAt ? jstTime(p.publishedAt) : "日時不明"}</span></div>
+      <div class="post-b">${p.link ? `<a href="${esc(p.link)}" target="_blank" rel="noopener nofollow">${esc(p.text)}</a>` : esc(p.text)}</div>
+    </div>`).join("");
+  return `<div class="panel">
+    <h3>SNS の声 <span class="hint">取得 ${jstTime(s.fetchedAt)} / ${ok}/${s.feeds.length} フィード</span></h3>
+    <div class="pad" style="display:flex;gap:6px;flex-wrap:wrap;padding-bottom:4px">${chips}</div>
+    ${posts ? `<div class="scroll" style="max-height:620px">${posts}</div>` : `<div class="pad muted">取得できた投稿がありません。上の各フィードの状態を見てください。</div>`}
+    <div class="note"><b>表示しているだけで、何にも使っていない。</b>誰でも書ける場所で、宣伝やボットも混ざる。件数や語調を相場の指標にするには、まず偏りを測る必要がある。どのフィードもまだ実物の応答形式を確認していない (未検証) — 読めなかったものは上のチップに「取得失敗」や件数 0 として出し、別の形に読み替えて埋めることはしない。</div>
+  </div>`;
+}
+
+function panelAlmanac(a) {
+  if (!a) return `<div class="panel"><h3>暦と象徴</h3><div class="loading">計算中…</div></div>`;
+  if (a.__error) return `<div class="panel"><h3>暦と象徴</h3><div class="err">${esc(a.__error)}</div></div>`;
+  const m = a.sky.moon, cal = a.calendars, sym = a.symbols;
+  const moonPct = Math.round(m.illumination * 100);
+  const moonIcon = (() => { const e = m.elongation; return e < 22.5 || e >= 337.5 ? "🌑" : e < 67.5 ? "🌒" : e < 112.5 ? "🌓" : e < 157.5 ? "🌔" : e < 202.5 ? "🌕" : e < 247.5 ? "🌖" : e < 292.5 ? "🌗" : "🌘"; })();
+  const planets = a.sky.planets.map((p) => `<tr><td class="l">${esc(p.nameJa)}</td><td class="l">${esc(p.sign)} ${p.degree.toFixed(0)}°</td>
+      <td class="l">${p.retrograde ? '<span class="tag c">逆行中</span>' : '<span class="muted small">順行</span>'}</td>
+      <td class="l small muted">${p.nextStation ? `${jstTime(p.nextStation.at)} に${p.nextStation.turns === "retrograde" ? "逆行" : "順行"}へ` : "400 日以内に転換なし"}</td></tr>`).join("");
+  const tile = (k, v, s) => `<div class="alm-tile"><div class="k">${k}</div><div class="v">${v}</div>${s ? `<div class="s">${s}</div>` : ""}</div>`;
+  return `<div class="panel">
+    <h3>暦と象徴 <span class="hint">${esc(a.date)} (日本時間)</span></h3>
+    <div class="pad">
+      <div class="alm-sec">天文 — 計算で決まる事実</div>
+      <div class="alm-grid">
+        ${tile("月", `${moonIcon} ${esc(m.phaseName)}`, `月齢 ${m.ageDays.toFixed(1)} / 輝面 ${moonPct}% / 月は${esc(m.sign)}`)}
+        ${tile("太陽", `${esc(a.sky.sun.sign)} ${a.sky.sun.degree.toFixed(0)}°`, `黄経 ${a.sky.sun.longitude.toFixed(1)}°`)}
+        ${tile("二十四節気", esc(a.sky.solarTerm.current.name), `次は ${esc(a.sky.solarTerm.next.name)} (${jstTime(a.sky.solarTerm.next.at)})`)}
+        ${tile("次の月相", m.nextPhases.slice(0, 2).map((x) => `${esc(x.label)} ${jstTime(x.at)}`).join("<br>"), "")}
+      </div>
+      <div class="scroll-x" style="margin-top:10px"><table><thead><tr><th class="l">惑星</th><th class="l">位置 (トロピカル)</th><th class="l">運行</th><th class="l">次の転換</th></tr></thead><tbody>${planets}</tbody></table></div>
+
+      <div class="alm-sec" style="margin-top:16px">暦 — 日付から決まる</div>
+      <div class="alm-grid">
+        ${tile("旧暦・六曜", `${esc(cal.lunisolar.rokuyo)}`, `旧暦 ${cal.lunisolar.leap ? "閏" : ""}${cal.lunisolar.month}月${cal.lunisolar.day}日`)}
+        ${tile("干支", `${esc(cal.dayKanshi.name)}の日`, `${esc(cal.yearKanshi.name)}年 (${esc(cal.yearKanshi.animal)}・立春区切り)`)}
+        ${tile("マヤ暦 ツォルキン", esc(cal.tzolkin.name), esc(cal.tzolkin.correlation))}
+        ${tile("数秘 (日の数)", String(cal.numerology.dayNumber), "")}
+      </div>
+
+      <div class="alm-sec" style="margin-top:16px">象徴 — 文化としての占術 (事実でも予測でもない)</div>
+      <div class="alm-grid">
+        ${tile("今日の一枚 (タロット)", `${esc(sym.tarot.name)}${sym.tarot.reversed ? " <small>逆位置</small>" : ""}`, `${esc(sym.tarot.arcana)} · ${esc(sym.tarot.keywords)}`)}
+        ${tile("今日の卦 (易)", `${esc(sym.iching.name)}`, `第${sym.iching.number}卦 · 変爻 ${sym.iching.changingLine}`)}
+      </div>
+      <div class="ohint">${esc(sym.drawMethod)}。</div>
+    </div>
+    <div class="note"><b>相場の見通しにもファクターにも入れていない。</b>${esc(a.method)}。
+      相場との関係について検証できる形で言われていること: ${a.hypotheses.map((h) => `「${esc(h.claim)}」— ${esc(h.literature)} → <b>${esc(h.status)}</b>`).join(" / ")}</div>
+  </div>`;
+}
+
+function panelSkyEvents(c) {
+  if (!c || c.__error || !c.sky) return "";
+  return `<div class="panel"><h3>天文のできごと <span class="hint">朔望・節気・惑星の留 / 相場の予定ではない</span></h3>
+    <div class="pad">${c.sky.map((e) => `<div class="agenda-ev"><span class="t mono">${jstTime(e.at)}</span><span class="tag">${{ moon: "月", sekki: "節気", station: "惑星", ingress: "宮" }[e.kind] || e.kind}</span><span class="ttl">${esc(e.title)}</span></div>`).join("") || '<div class="muted">期間内になし</div>'}</div></div>`;
+}
+
+function viewAgenda() {
+  if (!S.calendar && !S.agendaLoading) loadAgenda();
+  return `<div class="grid cols-main-side">
+    <div>${panelSchedule(S.calendar)}<div class="gap"></div>${panelSkyEvents(S.calendar)}</div>
+    <div>${panelAlmanac(S.almanac)}</div>
+  </div>
+  <div class="gap"></div>
+  ${panelSocial(S.social)}`;
+}
+
+/* ================================================================== *
+ * タブ: 期待の検証
+ * 「良い会社」と「良い投資」は違う。いまの値段がどんな未来を前提にしているかを逆算する。
+ * ================================================================== */
+function loadExpectations() {
+  if (S.expLoading) return;
+  S.expLoading = true;
+  api("/api/expectations").then((d) => { S.expectations = d; }).catch((e) => { S.expectations = { __error: e.message }; })
+    .then(() => { S.expLoading = false; if (S.tab === "expect") render(); });
+}
+
+/* 期待ギャップは良し悪しではないので、緑・赤を付けない */
+const signedPlain = (x) => `${x > 0 ? "+" : ""}${(x * 100).toFixed(1)}%`;
+
+function gText(g, beyond) {
+  if (beyond === "above") return `&gt;+100%`;
+  if (beyond === "below") return `&lt;−50%`;
+  return isN(g) ? signedPlain(g) : DASH;
+}
+
+function viewExpectations() {
+  const d = S.expectations;
+  if (!d) { loadExpectations(); return `<div class="loading">読み込み中…</div>`; }
+  if (d.__error) return `<div class="panel"><div class="err">${esc(d.__error)}</div></div>`;
+  const a = d.assumptions;
+  const cols = [
+    { k: "nameJa", t: "銘柄", l: true, f: (v, r) => `${esc(v)} <span class="muted small mono">${esc(r.symbol)}</span>` },
+    { k: "region", t: "地域", l: true, f: (v) => `<span class="tag">${esc(v)}</span>` },
+    { k: "fcfYield", t: "FCF利回り", f: (v) => pct(v, 1), title: "直近 12 ヶ月の FCF ÷ 時価総額" },
+    { k: "g10", t: "要求成長", f: (v, r) => { const x = r.implied.find((i) => i.r === 0.1); return x ? gText(x.g, x.beyond) : DASH; }, title: "割引率 10% で、いまの時価総額と釣り合う FCF の年成長率" },
+    { k: "revenueGrowth", t: "売上成長(直近)", f: (v) => pct(v, 1) },
+    { k: "revenue3yCagr", t: "売上3年平均", f: (v) => pct(v, 1) },
+    { k: "expectationGap", t: "期待ギャップ", f: (v) => (isN(v) ? `<b>${signedPlain(v)}</b>` : DASH), title: "要求成長 − 観測された売上成長の高い方。正 = 実績より速い成長を前提にしている" },
+    { k: "flagCount", t: "否定材料", f: (v, r) => `${v}/${r.knownCount}`, title: "反証チェックで引っかかった数 / 判定できた数" },
+  ];
+  const rows = (xs) => xs.map((r) => ({ ...r, g10: (r.implied.find((i) => i.r === 0.1) || {}).g ?? null }));
+  const excluded = Object.entries(d.counts.excluded).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${esc(k)}: ${v}`).join(" / ");
+  return `<div class="panel">
+    <h3>期待の検証 <span class="hint">良い会社と良い投資は違う</span></h3>
+    <div class="pad" style="line-height:1.8">
+      問いは「この会社は優れているか」ではなく、<b>「いまの値段は、どんな未来を前提にしているか」</b>。
+      直近 12 ヶ月の FCF を起点に、割引率 ${a.discountRates.map((x) => (x * 100).toFixed(0) + "%").join(" / ")}・${a.years} 年・その後の永久成長 ${(a.terminalGrowth * 100).toFixed(1)}% を仮定して、時価総額と釣り合う成長率を逆算する。
+      それを実際の売上成長と並べ、差 (期待ギャップ) が大きい順に出す。
+      <div class="ohint"><b>読み方</b>: 上位は「実績より速い成長を値段が前提にしている」銘柄。割高の証明でも売り候補でもない — 利益率が上がる局面では FCF は売上より速く伸びるし、仮定 (特に割引率) を変えれば数字は大きく動く。下位も同様に割安の証明ではない。</div>
+    </div>
+    <div class="note">対象 ${d.counts.stocks} 銘柄のうち逆算できたのは ${d.counts.ranked} 銘柄。除外: ${excluded || "なし"}。FCF が 0 以下の会社は成長率を逆算できない (値段が黒字化そのものを前提にしている) ので、別表にした。決算通貨と取引通貨が違う銘柄 (外国企業の ADR など) は単位が揃わないので計算しない。</div>
+  </div>
+  <div class="gap"></div>
+  <div class="grid cols-main-side-narrow">
+    <div class="panel"><h3>期待が実績を最も上回る <span class="hint">期待ギャップの大きい順</span></h3>${table(rows(d.highest), cols, { sortKey: "expectationGap", sortDir: "desc" })}</div>
+    <div class="panel"><h3>期待が実績を下回る <span class="hint">期待ギャップの小さい順</span></h3>${table(rows(d.lowest), cols, { sortKey: "expectationGap", sortDir: "asc" })}</div>
+  </div>
+  <div class="gap"></div>
+  <div class="panel"><h3>FCF がマイナスの大型株 <span class="hint">値段が「いずれ現金を生む」ことを前提にしている / 時価総額順</span></h3>
+    ${table(d.unprofitable, [
+      { k: "nameJa", t: "銘柄", l: true, f: (v, r) => `${esc(v)} <span class="muted small mono">${esc(r.symbol)}</span>` },
+      { k: "region", t: "地域", l: true, f: (v) => `<span class="tag">${esc(v)}</span>` },
+      { k: "marketCap", t: "時価総額", f: (v) => bigNum(v) },
+      { k: "revenueGrowth", t: "売上成長", f: (v) => pct(v, 1) },
+      { k: "flags", t: "否定材料", l: true, f: (v) => (v && v.length ? v.map((x) => `<span class="tag s">${esc(x)}</span>`).join(" ") : '<span class="muted small">なし</span>') },
+    ], { sortKey: "marketCap", sortDir: "desc" })}
+    <div class="note">先行投資型の事業 (データセンター・新薬・新工場) では FCF がマイナスなのは正常な段階でもある。問いは「いつ、どれだけ回収できる前提か」で、それはこの表だけでは決まらない。行をクリックすると個別の反証チェックを見られる。</div>
+  </div>`;
+}
+
+/* 個別詳細に出す「期待の検証」。同じデータから強気と弱気の両方を並べる */
+function panelExpectations(e) {
+  if (!e) return "";
+  const icon = { flag: '<span class="chk flag" title="否定材料が出ている">!</span>', clear: '<span class="chk clear" title="出ていない">✓</span>', unknown: '<span class="chk unknown" title="データが無く判定不能">?</span>' };
+  const val = (c) => !isN(c.value) ? DASH : c.id === "eps-revision" ? `上方−下方 ${c.value > 0 ? "+" : ""}${c.value}` : ["expectation-gap"].includes(c.id) ? signedPlain(c.value) : ["fcf-negative"].includes(c.id) ? bigNum(c.value) : ["fcf-conversion", "target-dispersion", "short-interest"].includes(c.id) ? pctPlain(c.value) : num(c.value, 1);
+  const implied = e.implied.length
+    ? `<div class="alm-grid">${e.implied.map((x) => `<div class="alm-tile"><div class="k">割引率 ${(x.discountRate * 100).toFixed(0)}%</div><div class="v">${gText(x.growth, x.beyond)}</div><div class="s">${e.assumptions.years} 年の FCF 年成長</div></div>`).join("")}
+       <div class="alm-tile"><div class="k">観測された売上成長</div><div class="v">${pct(e.observedGrowth.revenueGrowth, 1)}</div><div class="s">3 年平均 ${pct(e.observedGrowth.revenue3yCagr, 1)}</div></div></div>`
+    : `<div class="banner warn" style="margin:0">${esc(e.reason || "逆算できない")}</div>`;
+  return `<div class="panel">
+    <h3>期待の検証 <span class="hint">いまの値段が前提にしている成長と、それを壊しうる材料</span></h3>
+    <div class="pad">
+      ${implied}
+      <div class="grid cols-main-side-narrow" style="margin-top:12px">
+        <div><div class="alm-sec">同じデータから読める強気</div>${e.bull.length ? e.bull.map((x) => `<div class="small">▲ ${esc(x)}</div>`).join("") : '<div class="muted small">該当なし</div>'}</div>
+        <div><div class="alm-sec">同じデータから読める弱気</div>${e.bear.length ? e.bear.map((x) => `<div class="small">▼ ${esc(x)}</div>`).join("") : '<div class="muted small">該当なし</div>'}</div>
+      </div>
+      <div class="alm-sec" style="margin-top:12px">反証チェック (${e.flagCount}/${e.knownCount} 件に否定材料。${e.checks.length - e.knownCount} 件はデータ不足で判定不能)</div>
+      ${e.checks.map((c) => `<details class="chkrow"><summary>${icon[c.status]}<span class="lbl">${esc(c.label)}</span><span class="mono small">${val(c)}</span></summary>
+        <div class="ohint"><b>条件</b>: ${esc(c.rule)}<br><b>なぜ効くか</b>: ${esc(c.why)}</div></details>`).join("")}
+    </div>
+    <div class="note">逆算成長率は仮定 (割引率・期間・永久成長率) のもとでの値で、予測ではない。閾値は経験則で、統計的に最適化していない。この欄は見通しスコアにもファクターにも入れていない。FCF は Yahoo の公開値 (直近 12 ヶ月) で、算出式の一次資料は確認できていない。</div>
+  </div>`;
+}
+
+/* ================================================================== *
  * ルーティングとイベント
  * ================================================================== */
 const TABS = [
   ["overview", "概況", viewOverview],
+  ["agenda", "予定・暦", viewAgenda],
   ["sectors", "セクター", viewSectors],
   ["screener", "スクリーナー", viewScreener],
   ["rotation", "ローテーション", viewRotation],
+  ["expect", "期待の検証", viewExpectations],
   ["risk", "リスク・相関", viewRisk],
   ["physical", "現実世界", viewPhysical],
   ["validation", "予測検証", viewValidation],
@@ -2114,6 +2389,8 @@ const TABS = [
 /* タブのアイコン (24x24 の線画)。スマホの下部タブでは文字より先に形で探すので必須 */
 const ICON = {
   overview: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>',
+  agenda: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  expect: '<path d="M3 17l5-5 4 4 8-9"/><path d="M14 7h6v6"/>',
   sectors: '<path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/>',
   screener: '<path d="M3 5h18l-7 8v6l-4 2v-8z"/>',
   rotation: '<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/>',
@@ -2187,6 +2464,9 @@ function render() {
 }
 
 function attach() {
+  document.querySelectorAll("[data-tab-go]").forEach((a) => a.onclick = (e) => {
+    e.preventDefault(); S.tab = a.dataset.tabGo; render(); window.scrollTo({ top: 0 });
+  });
   document.querySelectorAll("[data-jump]").forEach((el) => el.onclick = (e) => {
     e.preventDefault();
     const t = document.getElementById(el.dataset.jump);
