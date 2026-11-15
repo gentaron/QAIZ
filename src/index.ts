@@ -25,6 +25,7 @@ import {
 } from "./pit.ts";
 import { PRESETS, SUMMARY_FIELDS, runScreener } from "./analytics/screener.ts";
 import { DCF_ASSUMPTIONS, analyzeExpectations } from "./analytics/expectations.ts";
+import { currencyMismatch } from "./analytics/fundamentals.ts";
 import { buildAlmanac } from "./almanac/index.ts";
 import { buildCalendar } from "./calendar.ts";
 import { fetchSocial } from "./datasources/social.ts";
@@ -86,6 +87,31 @@ export const PHYSICAL_CRON = "23 */3 * * *";
  *   POST /api/refresh?shard=n&full=1  パイプライン手動実行 (Bearer REFRESH_TOKEN 必須)
  *   GET  /*                         静的ダッシュボード
  */
+
+/**
+ * 決算通貨と取引通貨が違う銘柄の一覧。該当銘柄の FCF 利回り・EV/FCF・EV/売上・ROIC は計算しない。
+ * 修正前に保存されたレコード (priceCurrency が無い) は instrument.currency で判定し、
+ * まだ旧計算の値を持っているもの (stale) を別に数える。全シャードが一巡すれば 0 になる。
+ */
+function currencyReport(list: InstrumentRecord[]) {
+  const rows = list
+    .filter((r) => r.fundamentals && currencyMismatch(r.fundamentals, r.instrument.currency))
+    .map((r) => ({
+      symbol: r.instrument.symbol,
+      nameJa: r.instrument.nameJa,
+      region: r.instrument.region,
+      reporting: r.fundamentals!.currency,
+      trading: r.fundamentals!.priceCurrency ?? r.instrument.currency,
+      staleDerived: isFinite(r.fundamentals!.fcfYield as number) && r.fundamentals!.fcfYield !== null,
+    }));
+  return {
+    note: "決算通貨と取引通貨が違う銘柄。FCF 利回り・EV/FCF・EV/売上・ROIC は単位がずれるので計算しない。staleDerived は修正前の計算値がまだ残っているレコード (次のシャード更新で消える)",
+    withFundamentals: list.filter((r) => r.fundamentals).length,
+    mismatched: rows.length,
+    staleDerived: rows.filter((r) => r.staleDerived).length,
+    rows,
+  };
+}
 
 /** Cache API で応答をエッジに置く。同じ URL への 2 回目以降は計算も外部取得もしない */
 async function cached(request: Request, ctx: ExecutionContext, ttl: number, make: () => Response | Promise<Response>): Promise<Response> {
@@ -403,6 +429,7 @@ async function handleApi(
     path === "/api/factors" ||
     path === "/api/compare" ||
     path === "/api/expectations" ||
+    path === "/api/quality" ||
     path.startsWith("/api/symbol/");
 
   const records = needsRecords ? await loadRecords(env) : {};
@@ -575,6 +602,7 @@ async function handleApi(
           : null,
         pit: meta.meta.pit ?? null,
         forecasts: meta.meta.forecasts ?? null,
+        currency: currencyReport(list),
       });
     }
 

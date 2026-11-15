@@ -158,11 +158,13 @@ export function analyzeExpectations(
   const rev3 = num(f.revenue3yCagr);
   const observed = [revG, rev3].filter((x): x is number => x !== null);
 
-  // 通貨がわからない・食い違う場合は、FCF を使う計算を全部止める
-  const currencyOk = !!f.currency && !!priceCurrency && f.currency === priceCurrency;
-  const currencyNote = !f.currency || !priceCurrency
+  // 通貨がわからない・食い違う場合は、FCF を使う計算を全部止める。
+  // レコード自身の取引通貨を優先し、無い古いレコードだけ銘柄マスターの通貨で代用する
+  const trading = f.priceCurrency ?? priceCurrency;
+  const currencyOk = !!f.currency && !!trading && f.currency === trading;
+  const currencyNote = !f.currency || !trading
     ? "決算通貨か取引通貨が不明"
-    : `決算通貨 ${f.currency} と取引通貨 ${priceCurrency} が異なる`;
+    : `決算通貨 ${f.currency} と取引通貨 ${trading} が異なる`;
 
   const fcfUsable = currencyOk ? fcf : null;
   const fcfYield = fcfUsable !== null && mcap !== null && mcap > 0 ? fcfUsable / mcap : null;

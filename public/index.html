@@ -2135,6 +2135,14 @@ function viewQuality() {
       ${d.pit ? ` / PIT 記録 ${d.pit.written} 件` : ""}${d.forecasts ? ` / 予測の記録 ${d.forecasts.recorded} 件・採点 ${d.forecasts.scored} 件` : ""}</div>
       <div class="mono" style="color:var(--muted);max-height:160px;overflow:auto;margin-top:6px">${d.lastRun.errors.length ? d.lastRun.errors.map((e) => `<div>${esc(e)}</div>`).join("") : "<div>警告なし</div>"}</div></div>
   </div>
+  ${d.currency ? `<div class="gap"></div>
+  <div class="panel">
+    <h3>通貨の食い違い <span class="hint">決算通貨 ≠ 取引通貨 / ${d.currency.mismatched} / ${d.currency.withFundamentals} 銘柄</span></h3>
+    <div class="pad small" style="line-height:1.7">${esc(d.currency.note)}${d.currency.staleDerived ? `<div class="warn" style="margin-top:6px">修正前の計算値が残っているレコード: ${d.currency.staleDerived} 件 (次のシャード更新で消える)</div>` : ""}</div>
+    ${d.currency.rows.length ? `<div class="scroll" style="max-height:360px"><table><thead><tr><th class="l">銘柄</th><th class="l">地域</th><th class="l">決算通貨</th><th class="l">取引通貨</th><th class="l">旧計算値</th></tr></thead><tbody>
+      ${d.currency.rows.map((r) => `<tr class="click" data-sym="${esc(r.symbol)}"><td class="l">${esc(r.nameJa)} <span class="muted small mono">${esc(r.symbol)}</span></td><td class="l">${esc(r.region)}</td><td class="l mono">${esc(r.reporting)}</td><td class="l mono">${esc(r.trading)}</td><td class="l">${r.staleDerived ? '<span class="tag c">残っている</span>' : '<span class="muted small">なし</span>'}</td></tr>`).join("")}
+    </tbody></table></div>` : ""}
+  </div>` : ""}
   ${ph ? `<div class="gap"></div>
   <div class="panel">
     <h3>現実世界の観測の収集 <span class="hint">${ph.series} 系列 / ${ph.points.toLocaleString("ja-JP")} 点 / 実行 ${ph.runs} 回</span></h3>

@@ -336,6 +336,7 @@ function parseFundamentals(symbol: string, r: Record<string, unknown>): Fundamen
     asOf: new Date().toISOString(),
     source: "yahoo:quoteSummary",
     currency: fd.financialCurrency ?? price.currency ?? null,
+    priceCurrency: price.currency ?? null,
 
     marketCap,
     enterpriseValue: mark("enterpriseValue", num(ks.enterpriseValue), "defaultKeyStatistics"),

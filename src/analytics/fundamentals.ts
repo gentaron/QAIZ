@@ -133,6 +133,15 @@ export function buildScorecards(
  * 取れなかったものは null のまま。ここで推定値を入れると
  * 「実測」と「推定」が区別できなくなる。
  */
+/**
+ * 決算通貨と取引通貨が食い違うか。どちらかが不明なら false (判定できない)。
+ * 大文字小文字も区別する: Yahoo はペンス建てを "GBp"、ポンドを "GBP" と書き分ける (100 倍違う)。
+ */
+export function currencyMismatch(f: Pick<Fundamentals, "currency" | "priceCurrency">, fallbackPriceCurrency?: string | null): boolean {
+  const price = f.priceCurrency ?? fallbackPriceCurrency ?? null;
+  return !!f.currency && !!price && f.currency !== price;
+}
+
 export function deriveFundamentals(f: Fundamentals): Fundamentals {
   const out = { ...f };
   const src = { ...f.fieldSources };
@@ -146,10 +155,26 @@ export function deriveFundamentals(f: Fundamentals): Fundamentals {
   if (isNum(f.trailingPE) && f.trailingPE > 0) {
     put("earningsYield", 1 / f.trailingPE, "derived:1/PER");
   }
-  if (isNum(f.freeCashflowValue) && isNum(f.marketCap) && f.marketCap > 0) {
+
+  // 時価総額・企業価値 (取引通貨) と、決算書の金額 (決算通貨) を割り算する指標は、
+  // 通貨が違えば単位がずれる (台湾ドル建て決算の米国 ADR なら約 30 倍)。
+  // 為替で換算すると換算レートの時点という別の問題を持ち込むので、計算しない。
+  // 理由は fieldSources に残し、「取れなかった」と「わざと計算しなかった」を区別する。
+  const mixed = currencyMismatch(f);
+  const skip = (key: keyof Fundamentals) => {
+    if (!isNum(out[key] as number | null)) src[key] = `skipped:通貨不一致 (決算 ${f.currency} / 取引 ${f.priceCurrency})`;
+  };
+  if (mixed) {
+    skip("fcfYield");
+    skip("evToFcf");
+    skip("evToSales");
+    skip("returnOnInvestedCapital");
+  }
+
+  if (!mixed && isNum(f.freeCashflowValue) && isNum(f.marketCap) && f.marketCap > 0) {
     put("fcfYield", f.freeCashflowValue / f.marketCap, "derived:FCF/時価総額");
   }
-  if (isNum(f.freeCashflowValue) && isNum(f.enterpriseValue) && f.freeCashflowValue > 0) {
+  if (!mixed && isNum(f.freeCashflowValue) && isNum(f.enterpriseValue) && f.freeCashflowValue > 0) {
     put("evToFcf", f.enterpriseValue / f.freeCashflowValue, "derived:EV/FCF");
   }
   if (isNum(f.ebitdaValue) && isNum(f.revenueValue) && f.revenueValue > 0) {
@@ -159,12 +184,13 @@ export function deriveFundamentals(f: Fundamentals): Fundamentals {
     const net = f.totalDebt - (isNum(f.totalCash) ? f.totalCash : 0);
     put("netDebtToEbitda", net / f.ebitdaValue, "derived:(有利子負債-現金)/EBITDA");
   }
-  if (isNum(f.enterpriseValue) && isNum(f.revenueValue) && f.revenueValue > 0) {
+  if (!mixed && isNum(f.enterpriseValue) && isNum(f.revenueValue) && f.revenueValue > 0) {
     put("evToSales", f.enterpriseValue / f.revenueValue, "derived:EV/売上");
   }
   // ROIC ≒ NOPAT / (有利子負債 + 自己資本)。税率は開示が無いので 25% を仮定し、
   // その仮定を fieldSources に残す。仮定を隠した指標は使い物にならない。
-  if (isNum(f.ebitValue) && isNum(f.totalDebt) && isNum(f.totalEquityValue)) {
+  // 自己資本は 時価総額/PBR から出しているので取引通貨、EBIT と負債は決算通貨
+  if (!mixed && isNum(f.ebitValue) && isNum(f.totalDebt) && isNum(f.totalEquityValue)) {
     const capital = f.totalDebt + f.totalEquityValue;
     if (capital > 0) put("returnOnInvestedCapital", (f.ebitValue * 0.75) / capital, "derived:NOPAT/投下資本 (実効税率25%仮定)");
   }
