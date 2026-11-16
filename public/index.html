@@ -888,6 +888,13 @@ function regionName(r) {
   return m ? m.nameJa : r;
 }
 
+// マイナスPERを「超割安」と読ませない。元データは詳細と品質画面で保持する。
+function comparablePE(v) {
+  if (!isN(v)) return DASH;
+  if (v <= 0) return '<span class="muted" title="利益が非正などでPER比較は不適切。割安スコアから除外">赤字等</span>';
+  if (v < 0.5 || v > 200) return '<span class="warn" title="割安スコアの有効範囲 (0.5〜200倍) 外">範囲外</span>';
+  return mult(v);
+}
 function panelLeaders(top, bottom) {
   const cols = [
     { k: "instrument.nameJa", t: "銘柄", l: true, f: (v, r) => `${esc(v)} <span class="muted small mono">${esc(r["instrument.symbol"])}</span>` },
@@ -899,13 +906,13 @@ function panelLeaders(top, bottom) {
     { k: "factors.growth", t: "成長", f: score },
     { k: "factors.lowVol", t: "低ボラ", f: score },
     { k: "price.r3m", t: "3ヶ月", f: pct },
-    { k: "fundamentals.forwardPE", t: "予想PER", f: (v) => mult(v) },
+    { k: "fundamentals.forwardPE", t: "予想PER", f: comparablePE },
     { k: "technicals.rsi14", t: "RSI", f: (v) => num(v, 0) },
   ];
   return `<div class="panel">
     <h3>ファクター総合ランキング <span class="hint">個別株のみ・上位25 / 下位10 (ETF は土俵が違うので別表)</span></h3>
     ${table([...(top.rows || []), ...(bottom.rows || [])], cols, { sortKey: "factors.composite", sortDir: "desc" })}
-    <div class="note">割安・質・成長は<b>セクター内</b>の相対評価、勢い・低ボラは<b>ユニバース全体</b>の相対評価。欠損の多い銘柄には総合スコアを付けていない (カバレッジ30%未満は算出しない)。</div>
+    <div class="note">割安・質・成長は<b>セクター内</b>の相対評価、勢い・低ボラは<b>ユニバース全体</b>の相対評価。欠損の多い銘柄には総合スコアを付けていない。赤字・極端な倍率は割安計算から除外し、表示でも区別する。</div>
   </div>`;
 }
 
@@ -967,7 +974,9 @@ function panelPipeline(m, generatedAt) {
     <div class="pad" style="display:flex;gap:24px;flex-wrap:wrap">
       <dl class="kv" style="min-width:260px">
         <dt>最終更新</dt><dd>${when(generatedAt)}</dd>
-        <dt>ユニバース</dt><dd>${m.covered} / ${m.universeSize} 銘柄</dd>
+        <dt>ユニバース (収録数)</dt><dd>${m.covered} / ${m.universeSize} 銘柄</dd>
+        <dt>価格データの状態</dt><dd>${m.quality ? `基準期間内 ${m.quality.fresh} / 古い ${m.quality.stale} / 未取得 ${m.quality.missing}` : DASH}</dd>
+        <dt>最終取得からの経過</dt><dd>${m.quality && m.quality.ageHours ? `中央値 ${m.quality.ageHours.p50}時間 / 最古 ${m.quality.ageHours.max}時間前` : DASH}</dd>
         <dt>今回のシャード</dt><dd>${m.shard + 1} / ${m.shards}</dd>
         <dt>外部フェッチ数</dt><dd>${m.fetches}</dd>
         <dt>処理時間</dt><dd>${m.elapsedMs} ms</dd>
@@ -981,7 +990,7 @@ function panelPipeline(m, generatedAt) {
         </div>
       </div>
     </div>
-    <div class="note">ユニバースは 15 分ごとに 1 シャードずつ更新される (${m.shards} シャード = 全周 ${(m.shards * 15 / 60).toFixed(1)} 時間)。指数・マクロ・セクター代表だけは余った予算で別に取り直す${m.quality && m.quality.hotAgeHours ? ` (実測: 取得からの経過 中央値 ${m.quality.hotAgeHours.p50} 時間 / 最大 ${m.quality.hotAgeHours.max} 時間)` : ""}。銘柄ごとに鮮度が違うため、各レコードの as-of を個別詳細に表示している。<b>ファンダメンタルズが取得できなかった銘柄は推定値で埋めず、空欄のままにしている。</b></div>
+    <div class="note">ユニバースは 15 分ごとに 1 シャードずつ更新される (${m.shards} シャード = 全周 ${(m.shards * 15 / 60).toFixed(1)} 時間)。指数・マクロ・セクター代表だけは余った予算で別に取り直す${m.quality && m.quality.hotAgeHours ? ` (実測: 取得からの経過 中央値 ${m.quality.hotAgeHours.p50} 時間 / 最大 ${m.quality.hotAgeHours.max} 時間)` : ""}。収録数は最新件数ではない。最終取得時刻と市場の最終取引日もそれぞれ確認すること。銘柄ごとに鮮度が違うため、各レコードの as-of を個別詳細に表示している。<b>ファンダメンタルズが取得できなかった銘柄は推定値で埋めず、空欄のままにしている。</b></div>
   </div>`;
 }
 
