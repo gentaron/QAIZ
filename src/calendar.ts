@@ -60,6 +60,9 @@ export function buildCalendar(now: number, days = CALENDAR_DEFAULT_DAYS, pastDay
   const remainingDays = Math.floor(
     (Date.parse(cal.coverageUntil + "T00:00:00Z") - Date.parse(today + "T00:00:00Z")) / DAY
   );
+  const sourceAgeDays = Math.floor(
+    (Date.parse(today + "T00:00:00Z") - Date.parse(cal.source.transcribedAt + "T00:00:00Z")) / DAY
+  );
 
   return {
     asOf: new Date(now).toISOString(),
@@ -74,7 +77,8 @@ export function buildCalendar(now: number, days = CALENDAR_DEFAULT_DAYS, pastDay
       partial: true,
       /** 公表予定は定期的に変わる。期限が迫れば保守が必要 */
       remainingDays,
-      needsReview: remainingDays <= 60,
+      sourceAgeDays,
+      needsReview: remainingDays <= 60 || sourceAgeDays >= 60,
       incomplete: until > cal.coverageUntil,
     },
     schedule,
