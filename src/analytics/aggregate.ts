@@ -6,6 +6,7 @@ import type {
 import { SECTOR_META } from "../config/sectors.ts";
 import { sectorCells } from "../config/universe.ts";
 import { isNum, median, mean, round, zscores, zToScore } from "./stats.ts";
+import { VALUATION_METRICS } from "./fundamentals.ts";
 
 /**
  * 地域 × セクターの集計。
@@ -17,6 +18,16 @@ import { isNum, median, mean, round, zscores, zToScore } from "./stats.ts";
 
 function med(xs: (number | null)[]): number | null {
   return round(median(xs.filter(isNum)), 4);
+}
+
+/** スコアカードと同じ定義域を使う。異常な倍率を平均化・中央値化しない。 */
+const valuationDomains = new Map(VALUATION_METRICS.map((m) => [m.key, m.domain] as const));
+export function validValuationValue(key: string, value: number | null | undefined): number | null {
+  const domain = valuationDomains.get(key);
+  return domain && isNum(value) && value >= domain[0] && value <= domain[1] ? value : null;
+}
+function medVal(key: string, values: (number | null)[]): number | null {
+  return med(values.map((value) => validValuationValue(key, value)));
 }
 
 export function buildSectorAggregates(
@@ -63,11 +74,11 @@ export function buildSectorAggregates(
       r1m: ret((r) => r.price.r1m),
       r3m: ret((r) => r.price.r3m),
       r12m: ret((r) => r.price.r12m),
-      medianPE: med(fundamentalPool.map((r) => r.fundamentals?.trailingPE ?? null)),
-      medianForwardPE: med(fundamentalPool.map((r) => r.fundamentals?.forwardPE ?? null)),
-      medianPB: med(fundamentalPool.map((r) => r.fundamentals?.priceToBook ?? null)),
-      medianEvEbitda: med(fundamentalPool.map((r) => r.fundamentals?.evToEbitda ?? null)),
-      medianDividendYield: med(fundamentalPool.map((r) => r.fundamentals?.dividendYield ?? null)),
+      medianPE: medVal("trailingPE", fundamentalPool.map((r) => r.fundamentals?.trailingPE ?? null)),
+      medianForwardPE: medVal("forwardPE", fundamentalPool.map((r) => r.fundamentals?.forwardPE ?? null)),
+      medianPB: medVal("priceToBook", fundamentalPool.map((r) => r.fundamentals?.priceToBook ?? null)),
+      medianEvEbitda: medVal("evToEbitda", fundamentalPool.map((r) => r.fundamentals?.evToEbitda ?? null)),
+      medianDividendYield: medVal("dividendYield", fundamentalPool.map((r) => r.fundamentals?.dividendYield ?? null)),
       medianROE: med(fundamentalPool.map((r) => r.fundamentals?.returnOnEquity ?? null)),
       medianRevenueGrowth: med(fundamentalPool.map((r) => r.fundamentals?.revenueGrowth ?? null)),
       meanTechnical: round(mean(members.map((m) => m.technicals.compositeScore).filter(isNum)), 1),
