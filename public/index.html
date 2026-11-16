@@ -2219,7 +2219,7 @@ function panelSchedule(c, compact = false) {
         <span class="t mono">${e.time ? esc(e.time) : "—:—"}</span>
         <span class="flag" title="${esc(e.region)}">${REGION_FLAG[e.region] || esc(e.region)}</span>
         <span class="tag">${KIND_JA[e.kind] || esc(e.kind)}</span>
-        <span class="ttl">${${e.sourceUrl ? `<a href="${esc(e.sourceUrl)}" target="_blank" rel="noopener noreferrer" title="公表元の日程を確認">${esc(e.title)}</a>` : esc(e.title)}${e.focus ? ' <span class="tag b" title="QAIZで追跡する検証対象。重要度の格付けではない">注目</span>' : ""}
+        <span class="ttl">${e.sourceUrl ? `<a href="${esc(e.sourceUrl)}" target="_blank" rel="noopener noreferrer" title="公表元の日程を確認">${esc(e.title)}</a>` : esc(e.title)}${e.focus ? ' <span class="tag b" title="QAIZで追跡する検証対象。重要度の格付けではない">注目</span>' : ""}
           ${(e.symbols || []).map((s) => `<span class="tag mono" data-sym="${esc(s)}" style="cursor:pointer">${esc(s)}</span>`).join(" ")}
           ${e.watch ? `<div class="watch">${e.watch.map((w) => `・${esc(w)}`).join("<br>")}</div>` : ""}</span>
       </div>`).join("")}</div>
