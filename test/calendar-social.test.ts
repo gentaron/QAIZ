@@ -120,3 +120,38 @@ test("予定監査: 更新直後は正常、照合60日超と年末期限切れ�
   assert.equal(expired.nextFocus, null);
   assert.ok(expired.coverageDays < 0);
 });
+
+test("概況: 7×24時間だけを表示し、8日後の注目を混ぜない", () => {
+  const c = buildCalendar(Date.parse("2026-11-17T00:00:00Z"), 1);
+  assert.ok(c.weekAhead.length >= 5, "一週間の予定が取得できていない");
+  assert.ok(c.weekAhead.some((e) => e.date === "2026-11-20" && e.focus));
+  assert.ok(c.weekAhead.some((e) => !e.focus), "注目以外のイベントも含める");
+  assert.ok(c.weekAhead.every((e) => e.date <= "2026-11-24"));
+  assert.ok(!c.weekAhead.some((e) => e.date === "2026-11-25"));
+  assert.equal(c.nextFocus.length, 5, "長期の次の5件APIは後方互換で残す");
+  assert.ok(c.nextFocus.every((e) => e.focus && e.status !== "past"));
+  assert.equal(c.week.focusCount, c.weekAhead.filter((e) => e.focus).length);
+});
+
+test("概況: 11月19日には11月25日のGDPとPCEが自動で入る", () => {
+  const c = buildCalendar(Date.parse("2026-11-19T00:00:00Z"));
+  assert.ok(c.weekAhead.some((e) => e.date === "2026-11-25" && e.title.includes("GDP")));
+  assert.ok(c.weekAhead.some((e) => e.date === "2026-11-25" && e.title.includes("PCE")));
+  assert.ok(!c.weekAhead.some((e) => e.date === "2026-11-17"));
+});
+
+test("概況: 発表済みは当日中でも一覧から消えるが、不明時刻は捏造しない", () => {
+  const c = buildCalendar(Date.parse("2026-11-17T13:31:00Z")); // JST 22:31
+  assert.ok(!c.weekAhead.some((e) => e.date === "2026-11-17" && e.time === "22:30"));
+  assert.ok(c.weekAhead.some((e) => e.date === "2026-11-17" && e.time === "23:15"));
+  const dateOnly = buildCalendar(Date.parse("2026-11-20T10:00:00Z"));
+  assert.ok(!dateOnly.weekAhead.some((e) => e.date === "2026-11-20" && e.at));
+  assert.ok(dateOnly.weekAhead.every((e) => e.at !== null || e.time === null));
+});
+
+test("概況: 登録終端後は無理に予測日程を追加しない", () => {
+  const c = buildCalendar(Date.parse("2028-01-01T00:00:00Z"), 1);
+  assert.equal(c.week.incomplete, true);
+  assert.equal(c.weekAhead.length, 0);
+  assert.equal(c.coverage.needsReview, true);
+});

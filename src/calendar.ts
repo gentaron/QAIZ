@@ -55,6 +55,22 @@ export function buildCalendar(now: number, days = CALENDAR_DEFAULT_DAYS, pastDay
   const all = (cal.events as ScheduleEvent[]).map(decorate)
     .sort((a, b) => (a.date + (a.time ?? "99")).localeCompare(b.date + (b.time ?? "99")));
   const schedule = all.filter((e) => e.date >= from && e.date <= until);
+  // 概況専用: API取得時点からちょうど7×24時間先までの実際に未発表のイベント。
+  // 7日先の前日までの「今週」ではなくローリング窓。JST日付とUTC時刻を混同しない。
+  const weekEnd = now + 7 * DAY;
+  const weekEndJst = new Date(weekEnd + JST).toISOString().slice(0, 10);
+  const weekAhead = all.filter((e) => {
+    if (e.at) {
+      const instant = Date.parse(e.at);
+      return instant > now && instant <= weekEnd;
+    }
+    // 発表時刻未確認のイベントは日付だけで判定し、0時に発表したと捏造しない。
+    return e.date >= today && e.date <= weekEndJst;
+  }).sort((a, b) => {
+    const order = (e: (typeof all)[number]) =>
+      e.at ? Date.parse(e.at) : Date.parse(`${e.date}T23:59:59+09:00`);
+    return order(a) - order(b) || a.title.localeCompare(b.title);
+  });
   // 注目予定は表示ウィンドウと独立して探す。次の会合が45日より先でも消さない。
   const nextFocus = all.filter((e) => e.focus && e.status !== "past" && e.date >= today).slice(0, FOCUS_LIMIT);
   const remainingDays = Math.floor(
@@ -82,6 +98,16 @@ export function buildCalendar(now: number, days = CALENDAR_DEFAULT_DAYS, pastDay
       incomplete: until > cal.coverageUntil,
     },
     schedule,
+    /** 選抜収録済みイベントのローリング7日間。focusタグ付き以外も含める。 */
+    weekAhead,
+    week: {
+      from: today,
+      until: weekEndJst,
+      asOf: new Date(now).toISOString(),
+      focusCount: weekAhead.filter((e) => e.focus).length,
+      /** true は窓の後端まで登録が届いていないこと。全件網羅を意味しない。 */
+      incomplete: weekEndJst > cal.coverageUntil,
+    },
     nextFocus,
     sky: astroEvents(Date.parse(`${from}T00:00:00+09:00`), Math.min(days, 10) + pastDays),
   };
