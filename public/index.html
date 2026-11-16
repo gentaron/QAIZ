@@ -2232,7 +2232,7 @@ function panelSchedule(c, compact = false) {
   return `<div class="panel">
     <h3>経済の予定 <span class="hint">${dateLabel(c.window.from)}〜${dateLabel(c.window.until)} / 日本時間</span></h3>
     ${c.coverage.incomplete ? `<div class="banner warn">最終登録日は ${esc(c.coverage.until)}。その先は未登録であり、予定が存在しないという意味ではありません。</div>` : ""}
-    ${c.coverage.needsReview ? '<div class="banner warn">予定データの更新期限が近づいています。公式の公表予定を再確認してください。</div>' : ""}
+    ${c.coverage.needsReview ? '<div class="banner warn">予定データの登録期限が近いか、公式日程の照合から60日以上経過しています。再確認してください。</div>' : ""}
     <div class="pad">${body || '<div class="muted">この期間の予定は未登録です。公式予定を確認してください。</div>'}</div>
     <div class="note">出所: <a href="${esc(c.source.url)}" target="_blank" rel="noopener">${esc(c.source.name)}</a> (${esc(c.source.transcribedAt)} 転記)。${esc(c.source.verify)}。重要度は付けていない — 何が効くかは相場によって変わり、固定の格付けには根拠を示せないため。「注目」はQAIZで検証対象として追跡する予定の印。予定は選抜登録であり、全件網羅ではない。</div>
   </div>`;
