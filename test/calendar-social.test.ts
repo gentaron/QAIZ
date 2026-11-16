@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { buildCalendar, eventInstant } from "../src/calendar.ts";
 import { parseSocialFeed, SOCIAL_FEEDS } from "../src/datasources/social.ts";
+import { execFileSync } from "node:child_process";
 
 test("予定: JST の時刻を UTC に直す。24:00 は翌日 0 時、時刻不明は null (0 時を捏造しない)", () => {
   assert.equal(eventInstant({ date: "2026-11-18", time: "06:20" }), "2026-11-17T21:20:00.000Z");
@@ -98,4 +99,24 @@ test("予定: 2027年の米CPI・雇用統計・中銀の主要日程に出所�
   assert.ok(focus.every((e) => e.sourceUrl?.startsWith("https://")));
   const nfp = focus.find((e) => e.date === "2027-07-02" && e.title.includes("雇用統計"));
   assert.equal(nfp?.time, "21:30", "夏時間は JST 21:30");
+});
+
+test("予定監査: 更新直後は正常、照合60日超と年末期限切れで注意喚起する", () => {
+  const audit = (date: string) => JSON.parse(
+    execFileSync("node", ["scripts/check-calendar-coverage.mjs", `--now=${date}`], { encoding: "utf8" })
+  ) as {
+    needsUpdate: boolean; reasons: string[]; focusEventsRemaining: number;
+    coverageDays: number; nextFocus: string | null;
+  };
+  const fresh = audit("2026-11-19T04:00:00Z");
+  assert.equal(fresh.needsUpdate, false);
+  assert.ok(fresh.focusEventsRemaining > 30);
+  assert.ok(fresh.nextFocus);
+  const stale = audit("2027-01-20T04:00:00Z");
+  assert.equal(stale.needsUpdate, true);
+  assert.ok(stale.reasons.some((s) => s.includes("not been reviewed")));
+  const expired = audit("2028-01-20T04:00:00Z");
+  assert.equal(expired.needsUpdate, true);
+  assert.equal(expired.nextFocus, null);
+  assert.ok(expired.coverageDays < 0);
 });
