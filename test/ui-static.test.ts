@@ -26,3 +26,13 @@ test("negative PE values are not presented as a bargain in the leader table", ()
   assert.match(html, /予想PER", f: comparablePE/);
   assert.match(html, /赤字等/);
 });
+
+test("overview: rolling 7-day calendar is rendered, refreshed, and sources linked", () => {
+  assert.match(html, /c\.weekAhead \|\|/);
+  assert.match(html, /今後7日間の注目予定/);
+  assert.match(html, /登録されたイベントはありません/);
+  assert.match(html, /CALENDAR_REFRESH_MS = 15 \* 60 \* 1000/);
+  assert.match(html, /visibilitychange/);
+  assert.match(html, /e\.sourceUrl/);
+  assert.doesNotMatch(html, /if \(compact\) rows = c\.nextFocus/);
+});
