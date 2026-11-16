@@ -248,7 +248,7 @@ async function handleApi(
     });
   }
   if (path === "/api/calendar") {
-    const days = Math.min(30, Math.max(1, Number(url.searchParams.get("days")) || 10));
+    const days = Math.min(90, Math.max(1, Number(url.searchParams.get("days")) || 45));
     return cached(request, ctx, 900, () => json(buildCalendar(Date.now(), days), 200, 900));
   }
   if (path === "/api/social") {
