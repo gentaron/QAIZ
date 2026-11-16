@@ -17,8 +17,11 @@ test("予定: 過去と未来を分け、登録範囲を超えたら incomplete 
   const nvda = c.schedule.find((e) => e.symbols?.includes("NVDA"));
   assert.equal(nvda?.status, "upcoming");
   assert.ok(c.schedule.filter((e) => e.date === "2026-11-13").every((e) => e.status === "past"));
-  // 11/25 まで見せるが、登録は 11/20 まで → 「予定が無い」ではなく「未登録」
-  assert.equal(c.coverage.incomplete, true);
+  // 2027年末まで公式日程の主要項目を登録しており、この時点の窓には期限が来ていない
+  assert.equal(c.coverage.incomplete, false);
+  assert.equal(c.coverage.partial, true);
+  assert.ok(c.nextFocus.length > 0);
+  assert.ok(c.nextFocus.every((e) => e.focus && e.status !== "past"));
   // 天文イベントは別の配列で返し、経済予定に混ぜない
   assert.ok(c.sky.some((e) => e.kind === "moon"));
   assert.ok(c.schedule.every((e) => !("kind" in e) || e.kind !== "moon"));
@@ -60,4 +63,39 @@ test("SNS: 形の違う応答は 0 件になる (別の形に読み替えて埋�
 
 test("SNS: 実物を確認していないフィードは verified=false のまま (確認したら fixture と一緒に変える)", () => {
   for (const f of SOCIAL_FEEDS) assert.equal(f.verified, false, f.id);
+});
+
+test("予定: 11月19日以降の次の注目予定が絶えず、11/20 CPI と11/25 GDP/PCEが残る", () => {
+  const c = buildCalendar(Date.parse("2026-11-19T07:00:00Z"), 45);
+  assert.ok(c.schedule.some((e) => e.date === "2026-11-25" && e.title.includes("GDP")));
+  assert.ok(c.schedule.some((e) => e.date === "2026-12-10" && e.title.includes("CPI")));
+  assert.ok(c.nextFocus.some((e) => e.date === "2026-11-20" && e.title.includes("CPI")));
+  assert.ok(c.nextFocus.some((e) => e.date === "2026-11-25"));
+  assert.ok(c.nextFocus.every((e) => e.status !== "past"));
+  assert.ok(c.schedule.some((e) => e.sourceUrl?.startsWith("https://www.bls.gov/")));
+});
+
+test("予定: 次の注目予定は画面の45日ウィンドウ外でも返す", () => {
+  const c = buildCalendar(Date.parse("2027-02-13T04:00:00Z"), 1, 0);
+  assert.ok(c.schedule.every((e) => e.date <= c.window.until));
+  assert.ok(c.nextFocus.length > 0);
+  assert.ok(c.nextFocus[0].date > c.window.until, "注目予定が短い表示窓で欠落した");
+});
+
+test("予定: 登録期間が終了すると、未登録を予定ゼロと混同しない", () => {
+  const c = buildCalendar(Date.parse("2027-12-18T06:00:00Z"), 45);
+  assert.equal(c.coverage.incomplete, true);
+  assert.equal(c.coverage.needsReview, true);
+  assert.equal(c.nextFocus.length, 0);
+  assert.ok(c.coverage.remainingDays < 0);
+});
+
+test("予定: 2027年の米CPI・雇用統計・中銀の主要日程に出所がある", () => {
+  const c = buildCalendar(Date.parse("2027-07-01T00:00:00Z"), 90);
+  const focus = c.schedule.filter((e) => e.focus);
+  assert.ok(focus.some((e) => e.title.includes("CPI")));
+  assert.ok(focus.some((e) => e.title.includes("雇用統計")));
+  assert.ok(focus.every((e) => e.sourceUrl?.startsWith("https://")));
+  const nfp = focus.find((e) => e.date === "2027-07-02" && e.title.includes("雇用統計"));
+  assert.equal(nfp?.time, "21:30", "夏時間は JST 21:30");
 });
