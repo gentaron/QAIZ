@@ -76,9 +76,16 @@ export async function aiSentiment(
       temperature: 0.1,
     } as never)) as { response?: string };
 
-    const m = (result.response ?? "").match(/-?\d+(\.\d+)?/);
-    if (!m) throw new Error("no score in AI response");
-    const score = Math.max(-1, Math.min(1, parseFloat(m[0])));
+    // 自由文中の最初の数字を採用すると、年号や株価がスコアになる。
+    // JSON の score だけを検証し、壊れた出力は未検証の語彙経路へ明示的に劣化する。
+    const parsed: unknown = JSON.parse(result.response ?? "");
+    if (!parsed || typeof parsed !== "object" || !("score" in parsed)) {
+      throw new Error("missing JSON score");
+    }
+    const score = (parsed as { score: unknown }).score;
+    if (typeof score !== "number" || !Number.isFinite(score) || score < -1 || score > 1) {
+      throw new Error("invalid JSON score");
+    }
     return {
       score: Math.round(score * 100) / 100,
       label: score > 0.15 ? "bullish" : score < -0.15 ? "bearish" : "neutral",
