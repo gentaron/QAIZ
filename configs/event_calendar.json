@@ -6,7 +6,8 @@
     "focus=true はQAIZが特に検証対象として追跡する予定。重要度・投資推奨ではない",
     "出所は sourceUrl がある行では該当公表元の公式予定。過去行は旧出所を参照",
     "すべて確認時点の予定であり、日付・時刻の変更があり得る。未確認時刻は null のまま",
-    "登録は選択された主要予定だけで網羅ではない。coverageUntil 以降は未登録"
+    "登録は選択された主要予定だけで網羅ではない。coverageUntil 以降は未登録",
+    "sourceCheckedAt がある行は指定日に一次資料の予定を照合した。日時変更後の再確認を免除するものではない"
   ],
   "source": {
     "name": "公表予定の照合 (BLS / BEA / Federal Reserve / 日本銀行 + 旧転記)",
@@ -212,14 +213,18 @@
       "time": "22:30",
       "region": "US",
       "kind": "indicator",
-      "title": "米 10月 輸入物価指数"
+      "title": "米 10月 輸入物価指数",
+      "sourceUrl": "https://www.bls.gov/schedule/2026/11_sched_list.htm",
+      "sourceCheckedAt": "2026-11-17"
     },
     {
       "date": "2026-11-17",
       "time": "22:30",
       "region": "US",
       "kind": "indicator",
-      "title": "米 10月 輸出物価指数"
+      "title": "米 10月 輸出物価指数",
+      "sourceUrl": "https://www.bls.gov/schedule/2026/11_sched_list.htm",
+      "sourceCheckedAt": "2026-11-17"
     },
     {
       "date": "2026-11-17",
@@ -227,7 +232,9 @@
       "region": "US",
       "kind": "indicator",
       "title": "米 10月 鉱工業生産指数",
-      "focus": true
+      "focus": true,
+      "sourceUrl": "https://www.federalreserve.gov/newsevents/2026-November.htm",
+      "sourceCheckedAt": "2026-11-17"
     },
     {
       "date": "2026-11-17",
@@ -251,6 +258,24 @@
         "次世代製品への移行が予定どおりか",
         "CEO 交代後の戦略・資本配分の説明",
         "実績そのものより、事前の期待との差"
+      ],
+      "sourceUrl": "https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Sets-Conference-Call-for-Third-Quarter-Financial-Results/",
+      "sourceCheckedAt": "2026-11-17"
+    },
+    {
+      "date": "2026-11-18",
+      "time": "07:00",
+      "region": "US",
+      "kind": "earnings",
+      "title": "NVIDIA FY2027第3四半期 決算説明会 (決算資料の06:20頃公表とは別)",
+      "symbols": [
+        "NVDA"
+      ],
+      "focus": true,
+      "sourceUrl": "https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Sets-Conference-Call-for-Third-Quarter-Financial-Results/",
+      "sourceCheckedAt": "2026-11-17",
+      "watch": [
+        "経営陣の説明とガイダンス"
       ]
     },
     {
@@ -299,7 +324,9 @@
       "watch": [
         "インフレと成長のリスク評価",
         "政策金利についての参加者の見方の幅"
-      ]
+      ],
+      "sourceUrl": "https://www.federalreserve.gov/newsevents/2026-November.htm",
+      "sourceCheckedAt": "2026-11-17"
     },
     {
       "date": "2026-11-19",
@@ -324,11 +351,13 @@
     },
     {
       "date": "2026-11-20",
-      "time": null,
+      "time": "08:30",
       "region": "JP",
       "kind": "indicator",
       "title": "10月 全国消費者物価指数 (CPI)",
-      "focus": true
+      "focus": true,
+      "sourceUrl": "https://www.stat.go.jp/data/cpi/sokuhou/tsuki/index-z.html",
+      "sourceCheckedAt": "2026-11-17"
     },
     {
       "date": "2026-11-21",
@@ -336,7 +365,8 @@
       "region": "US",
       "kind": "indicator",
       "title": "米 10月 州別雇用統計 (11/20 米国東部時間発表)",
-      "sourceUrl": "https://www.bls.gov/schedule/2026/11_sched_list.htm"
+      "sourceUrl": "https://www.bls.gov/schedule/2026/11_sched_list.htm",
+      "sourceCheckedAt": "2026-11-17"
     },
     {
       "date": "2026-11-25",
@@ -349,7 +379,8 @@
       "watch": [
         "PCE物価指標と消費の変化",
         "金融政策に関する市場期待との差"
-      ]
+      ],
+      "sourceCheckedAt": "2026-11-17"
     },
     {
       "date": "2026-11-25",
@@ -362,6 +393,20 @@
       "watch": [
         "成長率の改定幅",
         "利益率と景気の整合性"
+      ],
+      "sourceCheckedAt": "2026-11-17"
+    },
+    {
+      "date": "2026-11-26",
+      "time": "04:00",
+      "region": "US",
+      "kind": "central-bank",
+      "title": "FRB ベージュブック (米国11/25 14:00 ET)",
+      "focus": true,
+      "sourceUrl": "https://www.federalreserve.gov/newsevents/2026-November.htm",
+      "sourceCheckedAt": "2026-11-17",
+      "watch": [
+        "地域別の景況感と雇用・物価"
       ]
     },
     {
