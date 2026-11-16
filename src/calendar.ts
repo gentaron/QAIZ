@@ -21,6 +21,8 @@ export interface ScheduleEvent {
   symbols?: string[];
   focus?: boolean;
   watch?: string[];
+  /** 一次資料・公式公表予定の参照先 (古い転記データには無い) */
+  sourceUrl?: string;
 }
 
 const JST = 9 * 3600000;
@@ -35,18 +37,32 @@ export function eventInstant(e: Pick<ScheduleEvent, "date" | "time">): string | 
   return new Date(Date.UTC(y, m - 1, d, hh, mm) - JST).toISOString();
 }
 
-export function buildCalendar(now: number, days = 10, pastDays = 3) {
+/** 表示する経済予定は45日。天文計算は従来の10日を維持し Worker CPU を抑える。 */
+export const CALENDAR_DEFAULT_DAYS = 45;
+const FOCUS_LIMIT = 5;
+
+export function buildCalendar(now: number, days = CALENDAR_DEFAULT_DAYS, pastDays = 3) {
   const today = new Date(now + JST).toISOString().slice(0, 10);
   const from = new Date(now + JST - pastDays * DAY).toISOString().slice(0, 10);
   const until = new Date(now + JST + days * DAY).toISOString().slice(0, 10);
-  const events = (cal.events as ScheduleEvent[])
-    .filter((e) => e.date >= from && e.date <= until)
-    .map((e) => {
-      const at = eventInstant(e);
-      const status = at ? (Date.parse(at) <= now ? "past" : "upcoming") : e.date < today ? "past" : e.date === today ? "today" : "upcoming";
-      return { ...e, at, status };
-    })
+  const decorate = (e: ScheduleEvent) => {
+    const at = eventInstant(e);
+    const status = at
+      ? Date.parse(at) <= now ? "past" : "upcoming"
+      : e.date < today ? "past" : e.date === today ? "today" : "upcoming";
+    return { ...e, at, status };
+  };
+  const all = (cal.events as ScheduleEvent[]).map(decorate)
     .sort((a, b) => (a.date + (a.time ?? "99")).localeCompare(b.date + (b.time ?? "99")));
+  const schedule = all.filter((e) => e.date >= from && e.date <= until);
+  // 注目予定は表示ウィンドウと独立して探す。次の会合が45日より先でも消さない。
+  const nextFocus = all.filter((e) => e.focus && e.status !== "past" && e.date >= today).slice(0, FOCUS_LIMIT);
+  const remainingDays = Math.floor(
+    (Date.parse(cal.coverageUntil + "T00:00:00Z") - Date.parse(today + "T00:00:00Z")) / DAY
+  );
+  const sourceAgeDays = Math.floor(
+    (Date.parse(today + "T00:00:00Z") - Date.parse(cal.source.transcribedAt + "T00:00:00Z")) / DAY
+  );
 
   return {
     asOf: new Date(now).toISOString(),
@@ -57,10 +73,16 @@ export function buildCalendar(now: number, days = 10, pastDays = 3) {
     coverage: {
       from: cal.coverageFrom,
       until: cal.coverageUntil,
-      /** 表示期間のうち、まだ登録していない日があるか */
+      /** 選抜登録であり、実際の経済予定をすべて掲載しているわけではない */
+      partial: true,
+      /** 公表予定は定期的に変わる。期限が迫れば保守が必要 */
+      remainingDays,
+      sourceAgeDays,
+      needsReview: remainingDays <= 60 || sourceAgeDays >= 60,
       incomplete: until > cal.coverageUntil,
     },
-    schedule: events,
-    sky: astroEvents(Date.parse(`${from}T00:00:00+09:00`), days + pastDays),
+    schedule,
+    nextFocus,
+    sky: astroEvents(Date.parse(`${from}T00:00:00+09:00`), Math.min(days, 10) + pastDays),
   };
 }

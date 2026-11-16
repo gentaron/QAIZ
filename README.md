@@ -735,6 +735,17 @@ npm run dev:mock     # http://127.0.0.1:8787
 
 ---
 
+## 予定・暦と「次の注目予定」の管理
+
+- `configs/event_calendar.json` は **公式公表予定を照合した静的スナップショット**。自動的に新しい数字や日付を生成しない。追加時は各行の `sourceUrl` と `source.transcribedAt` を更新し、時刻が未発表なら `time: null` を使う。
+- 現在の主な追跡対象は米国のCPI・雇用統計・FRB会合、日本銀行会合、GDP・PCEなど。**全件網羅ではない**。2027年後半は特に選抜登録のため、公表元の一次資料を確認する。
+- `/api/calendar?days=45` の `schedule` は前後の表示期間だけ。**`nextFocus` は登録済みの全期間から次の5件**を返す。開催まで45日を超えていても概況から消さない。
+- `coverage.remainingDays`, `coverage.sourceAgeDays`, `coverage.incomplete`, `coverage.needsReview` を返す。予定が未登録・古い場合は「予定なし」と断定せず注意を表示する。
+- 毎週月曜の `.github/workflows/calendar-coverage.yml` が監査し、公式日程の照合から60日以上、登録期限が90日以内、あるいは35日以内に次の注目予定がなければ GitHub Issue を開く／再開する。**監視は日程の更新そのものではない**。担当者が公式サイトを確認して転記すること。
+- ローカル確認: `node scripts/check-calendar-coverage.mjs --now=2026-11-19T04:00:00Z`、`npm test`。予定は市場の予測因子に含めない。
+
+---
+
 ## 開発
 
 ```bash

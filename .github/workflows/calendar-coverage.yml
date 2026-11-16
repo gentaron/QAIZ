@@ -1,0 +1,52 @@
+name: QAIZ calendar coverage guard
+
+on:
+  schedule:
+    - cron: "15 2 * * 1" # Every Monday, UTC; checks dates, no paid APIs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  calendar-coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "22"
+      - name: Audit calendar coverage and provenance age
+        id: audit
+        shell: bash
+        run: |
+          node scripts/check-calendar-coverage.mjs > /tmp/qaiz-calendar-audit.json
+          cat /tmp/qaiz-calendar-audit.json
+          echo "needs_update=$(node -e 'console.log(JSON.parse(require("fs").readFileSync("/tmp/qaiz-calendar-audit.json","utf8")).needsUpdate)')" >> "$GITHUB_OUTPUT"
+      - name: Open or reopen calendar review issue when needed
+        if: steps.audit.outputs.needs_update == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          title="QAIZ: economic calendar needs review"
+          issue=$(gh issue list --state all --limit 200 --json number,title,state --jq 'map(select(.title == "QAIZ: economic calendar needs review")) | first | .number // empty')
+          if [ -n "$issue" ]; then
+            gh issue reopen "$issue" 2>/dev/null || true
+            echo "Review issue #$issue already exists"
+          else
+            {
+              echo "The economic calendar needs human review. Do not invent dates or treat missing entries as no market events."
+              echo
+              echo "Machine audit (UTC-run, JST calendar):"
+              echo '~~~json'
+              cat /tmp/qaiz-calendar-audit.json
+              echo '~~~'
+              echo
+              echo "Check official BLS, BEA, Federal Reserve and Bank of Japan calendars before editing \`configs/event_calendar.json\`."
+            } > /tmp/qaiz-calendar-issue.md
+            gh issue create --title "$title" --body-file /tmp/qaiz-calendar-issue.md
+          fi
