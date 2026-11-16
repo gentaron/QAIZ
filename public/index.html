@@ -2189,7 +2189,7 @@ function loadAgenda() {
   if (S.agendaLoading) return;
   S.agendaLoading = true;
   Promise.all([
-    api("/api/calendar?days=10").catch((e) => ({ __error: e.message })),
+    api("/api/calendar?days=45").catch((e) => ({ __error: e.message })),
     api("/api/almanac").catch((e) => ({ __error: e.message })),
   ]).then(([cal, alm]) => {
     S.calendar = cal; S.almanac = alm; S.agendaLoading = false;
@@ -2209,8 +2209,8 @@ const jstTime = (iso) => new Date(iso).toLocaleString("ja-JP", { timeZone: "Asia
 function panelSchedule(c, compact = false) {
   if (!c) return `<div class="panel"><h3>今週の予定</h3><div class="loading">読み込み中…</div></div>`;
   if (c.__error) return `<div class="panel"><h3>今週の予定</h3><div class="err">${esc(c.__error)}</div></div>`;
-  let rows = c.schedule;
-  if (compact) rows = rows.filter((e) => e.focus && e.status !== "past").slice(0, 5);
+  let rows = c.schedule || [];
+  if (compact) rows = c.nextFocus || rows.filter((e) => e.focus && e.status !== "past").slice(0, 5);
   const byDate = {};
   for (const e of rows) (byDate[e.date] = byDate[e.date] || []).push(e);
   const body = Object.entries(byDate).map(([d, es]) => `<div class="agenda-day ${d === c.today ? "today" : ""} ${es.every((e) => e.status === "past") ? "past" : ""}">
@@ -2219,20 +2219,22 @@ function panelSchedule(c, compact = false) {
         <span class="t mono">${e.time ? esc(e.time) : "—:—"}</span>
         <span class="flag" title="${esc(e.region)}">${REGION_FLAG[e.region] || esc(e.region)}</span>
         <span class="tag">${KIND_JA[e.kind] || esc(e.kind)}</span>
-        <span class="ttl">${esc(e.title)}${e.focus ? ' <span class="tag b" title="開発日誌で『注目する』と書いた予定。重要度の格付けではない">注目</span>' : ""}
+        <span class="ttl">${${e.sourceUrl ? `<a href="${esc(e.sourceUrl)}" target="_blank" rel="noopener noreferrer" title="公表元の日程を確認">${esc(e.title)}</a>` : esc(e.title)}${e.focus ? ' <span class="tag b" title="QAIZで追跡する検証対象。重要度の格付けではない">注目</span>' : ""}
           ${(e.symbols || []).map((s) => `<span class="tag mono" data-sym="${esc(s)}" style="cursor:pointer">${esc(s)}</span>`).join(" ")}
           ${e.watch ? `<div class="watch">${e.watch.map((w) => `・${esc(w)}`).join("<br>")}</div>` : ""}</span>
       </div>`).join("")}</div>
     </div>`).join("");
   if (compact) {
     return `<div class="panel"><h3>次の注目予定 <span class="hint">日本時間 / 結果は発表後に一次資料で</span><a href="#" class="hlink" data-tab-go="agenda">予定・暦へ →</a></h3>
-      <div class="pad">${body || '<div class="muted small">登録済みの注目予定はありません。</div>'}</div></div>`;
+      ${c.coverage?.needsReview || c.coverage?.incomplete ? `<div class="banner warn">予定は選抜登録です。最終登録日: ${esc(c.coverage.until)}。公式公表予定の再確認が必要です。</div>` : ""}
+      <div class="pad">${body || '<div class="muted small">次の注目予定は未登録です。予定が存在しないという意味ではありません。</div>'}</div></div>`;
   }
   return `<div class="panel">
     <h3>経済の予定 <span class="hint">${dateLabel(c.window.from)}〜${dateLabel(c.window.until)} / 日本時間</span></h3>
-    ${c.coverage.incomplete ? `<div class="banner warn">登録しているのは ${esc(c.coverage.until)} まで。それより先は「予定が無い」のではなく、まだ書いていません。</div>` : ""}
-    <div class="pad">${body || '<div class="muted">この期間の登録はありません。</div>'}</div>
-    <div class="note">出所: <a href="${esc(c.source.url)}" target="_blank" rel="noopener">${esc(c.source.name)}</a> (${esc(c.source.transcribedAt)} 転記)。${esc(c.source.verify)}。重要度は付けていない — 何が効くかは相場によって変わり、固定の格付けには根拠を示せないため。「注目」は開発日誌で検証対象にすると書いたものの印。</div>
+    ${c.coverage.incomplete ? `<div class="banner warn">最終登録日は ${esc(c.coverage.until)}。その先は未登録であり、予定が存在しないという意味ではありません。</div>` : ""}
+    ${c.coverage.needsReview ? '<div class="banner warn">予定データの更新期限が近づいています。公式の公表予定を再確認してください。</div>' : ""}
+    <div class="pad">${body || '<div class="muted">この期間の予定は未登録です。公式予定を確認してください。</div>'}</div>
+    <div class="note">出所: <a href="${esc(c.source.url)}" target="_blank" rel="noopener">${esc(c.source.name)}</a> (${esc(c.source.transcribedAt)} 転記)。${esc(c.source.verify)}。重要度は付けていない — 何が効くかは相場によって変わり、固定の格付けには根拠を示せないため。「注目」はQAIZで検証対象として追跡する予定の印。予定は選抜登録であり、全件網羅ではない。</div>
   </div>`;
 }
 
