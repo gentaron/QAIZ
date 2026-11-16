@@ -630,7 +630,9 @@ function buildFeatures(
     rsi: agg.meanRsi ?? proxy?.technicals.rsi14 ?? null,
     deviation200: proxy?.technicals.ma.deviation200 ?? num(pick((r) => r.technicals.ma.deviation200)),
     sentimentScore:
-      agg.sentiment && agg.sentiment.headlineCount >= 2 ? agg.sentiment.score : null,
+      agg.sentiment?.method === "workers-ai" && agg.sentiment.headlineCount >= 2
+        ? agg.sentiment.score
+        : null,
     atrPercent: proxy?.technicals.atrPercent ?? num(pick((r) => r.technicals.atrPercent)),
     regionZ,
     cyclicality: SECTOR_CYCLICALITY[agg.sector] ?? "neutral",
@@ -834,7 +836,12 @@ export function buildOutlook(input: OutlookInput): OutlookBoard | null {
   // カバレッジが低すぎる (材料が半分も揃っていない) セルは、
   // 順位表には残すが「上がる/下がる」の推薦からは外す。
   // 材料が 2 本しか無いセルが偶然 1 位になるのを防ぐため。
-  const eligible = rows.filter((r) => r.coverage >= 0.45);
+  // 少数の個別株だけで構成されたセルは見通しの TOP5 に出さない。
+  // 代表セクターETFがある場合は、そのETFが価格を代表するため例外とする。
+  // 全件表には残して母集団の削除・順位の再番号付けはしない。
+  const eligible = rows.filter(
+    (r) => r.coverage >= 0.45 && (r.proxySymbol !== null || r.memberCount >= 5)
+  );
 
   const summarize = (r: SectorOutlook): SectorOutlookRow => {
     const ranked = [...r.pillars].filter((p) => isNum(p.z));
@@ -877,7 +884,7 @@ export function buildOutlook(input: OutlookInput): OutlookBoard | null {
       "13本の柱 (トレンド / 相対力 / 加速 / 短期リバーサル / 参加の幅 / 業績改定 / バリュエーション / 質・成長 / リスク / ニュース / レジーム整合 / 平均回帰 / 市場の地合い) を " +
       "地域内で標準化してウェイト加重した合成シグナル。score は上昇確率ではなく、同じ土俵に並べたときの相対順位を 0-100 に写したもの。" +
       "想定時間軸は " + OUTLOOK_HORIZON + "。conviction は材料一致度 (被覆 × 柱の一致率 × シグナルの強さ) で、" +
-      "当たる確率ではない。柱が食い違っているケースは下がる。ウェイトは設計値で、実データでの検証は済んでいない。",
+      "当たる確率ではない。柱が食い違っているケースは下がる。TOP5 は材料充足45%以上かつ代表ETFあり、または構成銘柄5以上のセルのみ。ウェイトは設計値で、実データでの検証は済んでいない。",
     weights: PILLARS.map((p) => ({
       key: p.key,
       label: p.label,
