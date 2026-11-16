@@ -296,3 +296,22 @@ test("予算の取り置き: 取り置きが上限以上でも通常枠が 1 本
   assert.equal(b.reserved, 3);
   assert.ok(b.take("rss"), "通常枠が完全に潰れている");
 });
+
+
+test("AI 失敗時: 語彙が強気でもテーマに追い風・逆風を付けない", () => {
+  const b = ruleBasedBrief(
+    news([
+      "Oil prices surge after supply shock",
+      "Oil prices plunge to 18-week low",
+      "BTC price tags 18-week low",
+      "Bitcoin rallies as market slides",
+    ]),
+    ctx,
+    "AI unavailable"
+  );
+  assert.equal(b.method, "rule-based");
+  assert.ok(b.themes.every((t) => t.impact === "mixed"));
+  assert.ok(b.headline.includes("方向未判定"));
+  assert.ok(b.summary.every((line) => !line.includes("全体センチメント")));
+  assert.ok(b.summary.some((line) => line.includes("方向・因果関係は判定していない")));
+});

@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { lexiconSentiment } from "../src/ai/sentiment.ts";
+import { aiSentiment, lexiconSentiment } from "../src/ai/sentiment.ts";
+import type { Env } from "../src/types.ts";
 
 // lexiconSentiment は Workers AI の無料枠を超えたときに使われる最後の砦。
 // 「AI が落ちても数字が出続ける」ことがこのリポジトリの 0 円運用の前提なので、
@@ -87,4 +88,28 @@ test("method は常に lexicon (フォールバック経由だと分かること
   // 見分けるためのフィールド。ここが揺れると運用の判断材料が消える。
   assert.equal(lexiconSentiment(["surge"]).method, "lexicon");
   assert.equal(lexiconSentiment([]).method, "lexicon");
+});
+
+
+test("AI 出力: 数字の拾い読みではなく JSON score だけを受理する", async () => {
+  const fake = (response: string) => ({
+    SENTIMENT_MODEL: "@cf/meta/llama-3.1-8b-instruct",
+    AI: { run: async () => ({ response }) },
+  }) as unknown as Env;
+  const headlines = ["Markets rally on strong earnings"];
+  const valid = await aiSentiment(fake('{"score":0.65}'), "Technology", headlines);
+  assert.equal(valid.method, "workers-ai");
+  assert.equal(valid.score, 0.65);
+
+  for (const response of [
+    "In 2027 sentiment is bullish",
+    '{"year":2027,"outlook":"rally"}',
+    '{"score":99}',
+    '{"score":"0.8"}',
+    '{"score":null}',
+    '{"score":-1.5}',
+  ]) {
+    const degraded = await aiSentiment(fake(response), "Technology", headlines);
+    assert.equal(degraded.method, "lexicon", response);
+  }
 });

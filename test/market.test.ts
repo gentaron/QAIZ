@@ -10,6 +10,8 @@ import { rotationPoint, cyclicalDefensiveSpread } from "../src/analytics/rotatio
 import { computeBreadth } from "../src/analytics/breadth.ts";
 import { computeRegime, computeRegionalTrends } from "../src/analytics/regime.ts";
 import { analyzeInstrument } from "../src/pipeline.ts";
+import { validValuationValue } from "../src/analytics/aggregate.ts";
+import { findAnomalies } from "../src/quality.ts";
 import { UNIVERSE, getInstrument, sectorCells, shardUniverse } from "../src/config/universe.ts";
 import { REGION_META, SECTOR_META } from "../src/config/sectors.ts";
 import type { Instrument, InstrumentRecord, Series } from "../src/types.ts";
@@ -334,4 +336,22 @@ test("ローテーション: レンジ相場では RS-Ratio が 100 近傍に収
   const same = bars(sine(400, 60, 0.02).map((v, i) => v * (1.001 ** i)));
   const p = rotationPoint(inst("RANGE"), same, bench);
   if (p) assert.ok(Math.abs(p.rsRatio - 100) < 40, `RS-Ratio が外れすぎ: ${p.rsRatio}`);
+});
+
+
+test("財務評価: 集計に異常なPER・PBRを混ぜない", () => {
+  assert.equal(validValuationValue("trailingPE", -18.3), null);
+  assert.equal(validValuationValue("forwardPE", -39.2), null);
+  assert.equal(validValuationValue("priceToBook", 4957.98), null);
+  assert.equal(validValuationValue("evToEbitda", -55.1), null);
+  assert.equal(validValuationValue("trailingPE", 12), 12);
+  assert.equal(validValuationValue("priceToBook", 1.2), 1.2);
+});
+
+test("データ品質: 極端な実績PER・PBRは異常値欄に残す", () => {
+  const r = record("TEST.A", walk(260), { ...EQ });
+  r.fundamentals = { trailingPE: -18.3, priceToBook: 4957.98 } as NonNullable<InstrumentRecord["fundamentals"]>;
+  const issues = findAnomalies([r]) ?? [];
+  assert.ok(issues.some((x) => x.kind.includes("実績 PER")));
+  assert.ok(issues.some((x) => x.kind.includes("PBR")));
 });

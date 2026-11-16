@@ -164,6 +164,30 @@ test("見通し: 上位は上向き、下位は下向きのシグナルだけを
   }
 });
 
+test("見通し: TOP5 は代表ETFあり、または構成銘柄 5 以上に限定", () => {
+  for (const row of [...baseBoard!.bullish, ...baseBoard!.bearish]) {
+    assert.ok(row.proxySymbol !== null || row.memberCount >= 5,
+      `銘柄数 ${row.memberCount} の ${row.nameJa} が TOP5 に混入`);
+  }
+});
+
+test("見通し: 語彙一致だけのセンチメントを予測柱に使わない", () => {
+  const seeded = buildSectorAggregates(baseWorld.records);
+  const sentiments = new Map(seeded.map((r) => [
+    `${r.region}/${r.sector}`,
+    { score: 0.9, label: "bullish" as const, headlineCount: 10, method: "lexicon" as const },
+  ] as const));
+  const sectors = buildSectorAggregates(baseWorld.records, sentiments);
+  const board = buildOutlook({
+    sectors, records: baseWorld.records,
+    rotation: baseWorld.rotation, regime: baseWorld.regime, news: [],
+  });
+  assert.ok(board);
+  for (const row of [...board!.bullish, ...board!.bearish]) {
+    assert.equal(row.pillars.find((p) => p.key === "sentiment")?.z, null);
+  }
+});
+
 test("見通し: 推薦に載るのは材料充足 45% 以上のセルだけ", () => {
   for (const r of [...baseBoard!.bullish, ...baseBoard!.bearish]) {
     assert.ok(r.coverage >= 0.45, `${r.nameJa} の充足率 ${r.coverage} が低すぎる`);

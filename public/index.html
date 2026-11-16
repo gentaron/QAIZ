@@ -729,6 +729,7 @@ function outlookCard(r, kind) {
       <span title="被覆 × 柱の一致率 × シグナルの強さ。当たる確率ではない">材料一致度 ${r.conviction}</span>${convictionBar(r.conviction)}
       <span>柱の一致 ${(r.agreement * 100).toFixed(0)}%</span>
       <span>材料の充足 ${(r.coverage * 100).toFixed(0)}%</span>
+      <span>構成 ${r.memberCount} 銘柄${r.proxySymbol ? " / 代表ETFあり" : ""}</span>
       ${isN(r.expectedMove1m) ? `<span title="${esc(r.expectedMoveBasis || "ATR% × √21。予測区間ではない")}">ATR由来の参考レンジ ±${(r.expectedMove1m * 100).toFixed(1)}%</span>` : ""}
     </div>
     <details>
@@ -887,6 +888,13 @@ function regionName(r) {
   return m ? m.nameJa : r;
 }
 
+// マイナスPERを「超割安」と読ませない。元データは詳細と品質画面で保持する。
+function comparablePE(v) {
+  if (!isN(v)) return DASH;
+  if (v <= 0) return '<span class="muted" title="利益が非正などでPER比較は不適切。割安スコアから除外">赤字等</span>';
+  if (v < 0.5 || v > 200) return '<span class="warn" title="割安スコアの有効範囲 (0.5〜200倍) 外">範囲外</span>';
+  return mult(v);
+}
 function panelLeaders(top, bottom) {
   const cols = [
     { k: "instrument.nameJa", t: "銘柄", l: true, f: (v, r) => `${esc(v)} <span class="muted small mono">${esc(r["instrument.symbol"])}</span>` },
@@ -898,13 +906,13 @@ function panelLeaders(top, bottom) {
     { k: "factors.growth", t: "成長", f: score },
     { k: "factors.lowVol", t: "低ボラ", f: score },
     { k: "price.r3m", t: "3ヶ月", f: pct },
-    { k: "fundamentals.forwardPE", t: "予想PER", f: (v) => mult(v) },
+    { k: "fundamentals.forwardPE", t: "予想PER", f: comparablePE },
     { k: "technicals.rsi14", t: "RSI", f: (v) => num(v, 0) },
   ];
   return `<div class="panel">
     <h3>ファクター総合ランキング <span class="hint">個別株のみ・上位25 / 下位10 (ETF は土俵が違うので別表)</span></h3>
     ${table([...(top.rows || []), ...(bottom.rows || [])], cols, { sortKey: "factors.composite", sortDir: "desc" })}
-    <div class="note">割安・質・成長は<b>セクター内</b>の相対評価、勢い・低ボラは<b>ユニバース全体</b>の相対評価。欠損の多い銘柄には総合スコアを付けていない (カバレッジ30%未満は算出しない)。</div>
+    <div class="note">割安・質・成長は<b>セクター内</b>の相対評価、勢い・低ボラは<b>ユニバース全体</b>の相対評価。欠損の多い銘柄には総合スコアを付けていない。赤字・極端な倍率は割安計算から除外し、表示でも区別する。</div>
   </div>`;
 }
 
@@ -915,10 +923,10 @@ function briefBlock(b) {
   const ai = b.method === "workers-ai";
   const badge = ai
     ? `<span class="tag c" title="${esc(b.model || "")}">AI要約</span>`
-    : `<span class="tag" title="AI が使えなかったため、キーワード一致と語彙判定で機械的に組み立てた集計">機械集計</span>`;
+    : `<span class="tag" title="AI が使えない場合は見出し件数のみ集計し、価格への影響方向は判定しない">見出し集計</span>`;
   const themes = (b.themes || []).map((t) => {
     const cls = t.impact === "bullish" ? "bull" : t.impact === "bearish" ? "bear" : "mixed";
-    const tag = t.impact === "bullish" ? ["追い風", "b"] : t.impact === "bearish" ? ["逆風", "s"] : ["まちまち", "c"];
+    const tag = !ai ? ["話題・方向未判定", "c"] : t.impact === "bullish" ? ["追い風", "b"] : t.impact === "bearish" ? ["逆風", "s"] : ["まちまち", "c"];
     return `<div class="theme ${cls}">
       <div class="tt">${esc(t.title)} <span class="tag ${tag[1]}">${tag[0]}</span>
         ${(t.sectors || []).map((s) => `<span class="tag">${esc(sectorName(s))}</span>`).join("")}
@@ -955,7 +963,7 @@ function panelNews(news, brief) {
         <a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a>
         <div class="src">${esc(n.source)} · ${esc(n.pubDate || "")}</div></div>`).join("")}
     </div>
-    <div class="note">要約は見出しと、こちらで計算済みの実測値 (レジーム・市場の幅・セクター騰落) だけを材料に生成している。<b>本文はモデルの生成物なので、投資判断の前に必ず一次情報を確認すること。</b>AI が使えなかった回は「機械集計」タグに切り替わり、キーワード一致と語彙判定の結果だけを表示する。</div>
+    <div class="note">要約は見出しと、こちらで計算済みの実測値 (レジーム・市場の幅・セクター騰落) だけを材料に生成している。<b>本文はモデルの生成物なので、投資判断の前に必ず一次情報を確認すること。</b>AI が使えなかった回は「見出し集計」に切り替え、件数だけを表示する。語彙一致による方向付けはしない。</div>
   </div>`;
 }
 
@@ -966,7 +974,9 @@ function panelPipeline(m, generatedAt) {
     <div class="pad" style="display:flex;gap:24px;flex-wrap:wrap">
       <dl class="kv" style="min-width:260px">
         <dt>最終更新</dt><dd>${when(generatedAt)}</dd>
-        <dt>ユニバース</dt><dd>${m.covered} / ${m.universeSize} 銘柄</dd>
+        <dt>ユニバース (収録数)</dt><dd>${m.covered} / ${m.universeSize} 銘柄</dd>
+        <dt>価格データの状態</dt><dd>${m.quality ? `基準期間内 ${m.quality.fresh} / 古い ${m.quality.stale} / 未取得 ${m.quality.missing}` : DASH}</dd>
+        <dt>最終取得からの経過</dt><dd>${m.quality && m.quality.ageHours ? `中央値 ${m.quality.ageHours.p50}時間 / 最古 ${m.quality.ageHours.max}時間前` : DASH}</dd>
         <dt>今回のシャード</dt><dd>${m.shard + 1} / ${m.shards}</dd>
         <dt>外部フェッチ数</dt><dd>${m.fetches}</dd>
         <dt>処理時間</dt><dd>${m.elapsedMs} ms</dd>
@@ -980,7 +990,7 @@ function panelPipeline(m, generatedAt) {
         </div>
       </div>
     </div>
-    <div class="note">ユニバースは 15 分ごとに 1 シャードずつ更新される (${m.shards} シャード = 全周 ${(m.shards * 15 / 60).toFixed(1)} 時間)。指数・マクロ・セクター代表だけは余った予算で別に取り直す${m.quality && m.quality.hotAgeHours ? ` (実測: 取得からの経過 中央値 ${m.quality.hotAgeHours.p50} 時間 / 最大 ${m.quality.hotAgeHours.max} 時間)` : ""}。銘柄ごとに鮮度が違うため、各レコードの as-of を個別詳細に表示している。<b>ファンダメンタルズが取得できなかった銘柄は推定値で埋めず、空欄のままにしている。</b></div>
+    <div class="note">ユニバースは 15 分ごとに 1 シャードずつ更新される (${m.shards} シャード = 全周 ${(m.shards * 15 / 60).toFixed(1)} 時間)。指数・マクロ・セクター代表だけは余った予算で別に取り直す${m.quality && m.quality.hotAgeHours ? ` (実測: 取得からの経過 中央値 ${m.quality.hotAgeHours.p50} 時間 / 最大 ${m.quality.hotAgeHours.max} 時間)` : ""}。収録数は最新件数ではない。最終取得時刻と市場の最終取引日もそれぞれ確認すること。銘柄ごとに鮮度が違うため、各レコードの as-of を個別詳細に表示している。<b>ファンダメンタルズが取得できなかった銘柄は推定値で埋めず、空欄のままにしている。</b></div>
   </div>`;
 }
 
@@ -1051,7 +1061,7 @@ function panelOutlookTable(o, regionSel) {
   return `<div class="panel">
     <h3>セクター見通しランキング <span class="hint">${esc(o.horizon)} / 全${o.all.length}セクター</span></h3>
     ${table(rows, cols, { sortKey: "score", sortDir: "desc" })}
-    <div class="note">概況タブの相対優位・相対劣位 TOP5 は、この順位表から<b>材料充足 45% 以上</b>のセルだけを抜き出したもの。材料が 2〜3 本しか揃っていないセルが偶然 1 位に来るのを防ぐため。柱ごとの内訳は概況タブのカードで開ける。</div>
+    <div class="note">概況タブの TOP5 は、<b>材料充足 45% 以上</b>かつ<b>代表セクター ETF がある、または構成銘柄が 5 以上</b>のセルに限定。少数銘柄セルは順位表に残るが、代表性に限界がある。柱ごとの内訳は概況タブのカードで開ける。</div>
   </div>`;
 }
 
@@ -2127,10 +2137,10 @@ function viewQuality() {
       <div class="panel">
         <h3>AI とニュース</h3>
         <div class="pad"><dl class="kv">
-          <dt>概況の要約</dt><dd>${d.ai ? (d.ai.briefMethod === "workers-ai" ? "AI が生成" : '<span class="warn">機械集計 (AI は使えなかった)</span>') : DASH}</dd>
+          <dt>概況の要約</dt><dd>${d.ai ? (d.ai.briefMethod === "workers-ai" ? "AI が生成" : '<span class="warn">見出し集計 (方向未判定)</span>') : DASH}</dd>
           <dt>要約の時刻</dt><dd class="small">${d.ai ? when(d.ai.briefAsOf) : DASH}</dd>
           <dt>AI が使えなかった理由</dt><dd class="small">${d.ai && d.ai.degradedReason ? esc(d.ai.degradedReason) : "なし"}</dd>
-          <dt>セクター別の判定</dt><dd class="small">${d.ai ? Object.entries(d.ai.sentimentMethods).map(([k, n]) => `${k === "workers-ai" ? "AI" : "語彙の機械判定"} ${n} 件`).join(" / ") || DASH : DASH}</dd>
+          <dt>セクター別の判定</dt><dd class="small">${d.ai ? Object.entries(d.ai.sentimentMethods).map(([k, n]) => `${k === "workers-ai" ? "AI" : "語彙一致 (投資方向には不使用)"} ${n} 件`).join(" / ") || DASH : DASH}</dd>
         </dl><div class="muted small" style="margin-top:6px">ニュースと AI は 1 時間に 1 回。AI の文章は、計算済みの数値を書き換えない。</div></div>
       </div>
     </div>

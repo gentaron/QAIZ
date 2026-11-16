@@ -57,6 +57,14 @@ export function findAnomalies(records: InstrumentRecord[]): Quality["anomalies"]
     if (typeof pe === "number" && (pe <= 0 || pe > 500)) {
       out.push({ symbol: s, kind: "予想 PER が 0 以下または 500 倍超", value: pe });
     }
+    const trailing = r.fundamentals?.trailingPE;
+    if (typeof trailing === "number" && (trailing <= 0 || trailing > 200)) {
+      out.push({ symbol: s, kind: "実績 PER が 0 以下または 200 倍超 (割安評価に利用不可)", value: trailing });
+    }
+    const pb = r.fundamentals?.priceToBook;
+    if (typeof pb === "number" && (pb < 0.05 || pb > 60)) {
+      out.push({ symbol: s, kind: "PBR がスコア計算の定義域外 (0.05〜60倍)", value: pb });
+    }
     const dy = r.fundamentals?.dividendYield;
     // 配当利回りが 1 を超えるのは、% (5.2) と比率 (0.052) の取り違えの形
     if (typeof dy === "number" && dy > 1) {

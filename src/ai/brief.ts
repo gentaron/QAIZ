@@ -9,7 +9,7 @@ import type {
   SectorId,
 } from "../types.ts";
 import { SECTOR_META, SECTOR_ORDER } from "../config/sectors.ts";
-import { lexiconSentiment, matchHeadlines } from "./sentiment.ts";
+import { matchHeadlines } from "./sentiment.ts";
 
 /**
  * ニュース概況の要約。
@@ -179,7 +179,7 @@ export function contextLines(ctx: BriefContext): string[] {
     );
   }
 
-  const ranked = ctx.sectors
+  const ranked = [...ctx.sectors]
     .filter((s) => typeof s.r1w === "number")
     .sort((a, b) => (b.r1w ?? 0) - (a.r1w ?? 0));
   const fmt = (s: SectorAggregate) =>
@@ -198,9 +198,8 @@ export function contextLines(ctx: BriefContext): string[] {
 /**
  * AI 抜きで組み立てる概況。
  *
- * やっていることは「セクターのキーワードに当たった見出しを数え、
- * 語彙センチメントで向きを付ける」だけ。文章の滑らかさは AI に劣るが、
- * 事実 (件数と語彙の内訳) しか書かないので嘘は混ざらない。
+ * やっていることは「セクターのキーワードに当たった見出しを数える」だけ。
+ * 機械分類では市場への影響方向を決めず、単なる話題数として見せる。
  */
 export function ruleBasedBrief(
   news: NewsItem[],
@@ -212,27 +211,21 @@ export function ruleBasedBrief(
   const scored = SECTOR_ORDER.filter((id) => id !== "broad" && id !== "macro")
     .map((id) => {
       const heads = matchHeadlines(news, SECTOR_META[id].keywords, 8);
-      return { id, heads, sentiment: lexiconSentiment(heads) };
+      return { id, heads };
     })
     .filter((x) => x.heads.length >= 2)
     .sort((a, b) => b.heads.length - a.heads.length);
 
+  // AI が失敗した場合は見出し件数だけを表示する。
+  // 語彙一致で価格への「追い風」「逆風」を推測してはいけない。
   const themes: NewsTheme[] = scored.slice(0, 4).map((x) => ({
     title: SECTOR_META[x.id].nameJa,
-    detail:
-      `関連する見出しが ${x.heads.length} 本。語彙判定のセンチメントは ${x.sentiment.score.toFixed(2)}。` +
-      `代表的な見出し: ${x.heads[0]}`,
-    impact:
-      x.sentiment.label === "bullish"
-        ? "bullish"
-        : x.sentiment.label === "bearish"
-          ? "bearish"
-          : "mixed",
+    detail: `関連する見出しが ${x.heads.length} 本。代表的な見出し: ${x.heads[0]}`,
+    impact: "mixed",
     sectors: [x.id],
     headlineCount: x.heads.length,
   }));
 
-  const overall = lexiconSentiment(news.map((n) => n.title));
   const r = ctx.regime;
   const regimeWord = r
     ? `${{ bull: "上昇基調", bear: "下降基調", range: "レンジ" }[r.trend]}・${
@@ -241,9 +234,7 @@ export function ruleBasedBrief(
     : "レジーム未判定";
 
   const summary: string[] = [
-    `見出し ${news.length} 本を ${sources.size} 媒体から取得。語彙判定の全体センチメントは ${overall.score.toFixed(2)} (${
-      { bullish: "強気寄り", bearish: "弱気寄り", neutral: "中立" }[overall.label]
-    })。`,
+    `見出し ${news.length} 本を ${sources.size} 媒体から取得。見出しの内容・市場への影響方向は未判定。`,
     `相場地形は ${regimeWord}。`,
   ];
   if (themes.length > 0) {
@@ -252,16 +243,14 @@ export function ruleBasedBrief(
     );
   }
   summary.push(
-    "※ AI 要約が使えなかったため、キーワード一致と語彙センチメントによる機械集計を表示している。文意の解釈は行っていない。"
+    "※ AI 要約が使えなかったため、キーワード一致による件数だけを表示している。方向・因果関係は判定していない。"
   );
 
   return {
     asOf: new Date().toISOString(),
     method: "rule-based",
     model: null,
-    headline: `${regimeWord}。見出しは ${
-      { bullish: "強気", bearish: "弱気", neutral: "中立" }[overall.label]
-    }寄り (${news.length}本)`,
+    headline: `${regimeWord}。見出し ${news.length} 本を収集 (方向未判定)`, 
     summary,
     themes,
     watch: scored.slice(0, 3).map((x) => `${SECTOR_META[x.id].nameJa} 関連の続報`),
