@@ -630,7 +630,7 @@ function table(rows, cols, opts = {}) {
 function viewOverview() {
   const d = S.overview;
   if (!d) return `<div class="loading">読み込み中…</div>`;
-  if (!S.calendar && !S.agendaLoading) loadAgenda();
+  ensureAgendaFresh();
   const jumps = [["ov-outlook", "見通し"], ["ov-heat", "ヒートマップ"], ["ov-rank", "ランキング"], ["ov-news", "ニュース"], ["ov-market", "相場の地合い"], ["ov-data", "データ状態"]];
   return `
   ${panelSummary(d)}
@@ -2185,6 +2185,11 @@ const REGION_FLAG = { JP: "🇯🇵", US: "🇺🇸", CN: "🇨🇳", DE: "🇩�
 const KIND_JA = { indicator: "指標", earnings: "決算", "central-bank": "中銀", event: "会議", market: "市場" };
 const WD = ["日", "月", "火", "水", "木", "金", "土"];
 
+const CALENDAR_REFRESH_MS = 15 * 60 * 1000;
+function ensureAgendaFresh() {
+  if (!S.agendaLoading && (!S.calendar || Date.now() - (S.calendarFetchedAt || 0) >= CALENDAR_REFRESH_MS)) loadAgenda();
+}
+
 function loadAgenda() {
   if (S.agendaLoading) return;
   S.agendaLoading = true;
@@ -2193,6 +2198,8 @@ function loadAgenda() {
     api("/api/almanac").catch((e) => ({ __error: e.message })),
   ]).then(([cal, alm]) => {
     S.calendar = cal; S.almanac = alm; S.agendaLoading = false;
+    // 失敗した場合にも再描画のたび連続リクエストしない。15分後に再試行。
+    S.calendarFetchedAt = Date.now();
     if (S.tab === "agenda" || S.tab === "overview") render();
   });
   // SNS は外部取得なので遅い。予定と暦を先に描き、あとから差し込む
@@ -2210,7 +2217,7 @@ function panelSchedule(c, compact = false) {
   if (!c) return `<div class="panel"><h3>今週の予定</h3><div class="loading">読み込み中…</div></div>`;
   if (c.__error) return `<div class="panel"><h3>今週の予定</h3><div class="err">${esc(c.__error)}</div></div>`;
   let rows = c.schedule || [];
-  if (compact) rows = c.nextFocus || rows.filter((e) => e.focus && e.status !== "past").slice(0, 5);
+  if (compact) rows = c.weekAhead || rows.filter((e) => e.focus && e.status !== "past").slice(0, 5);
   const byDate = {};
   for (const e of rows) (byDate[e.date] = byDate[e.date] || []).push(e);
   const body = Object.entries(byDate).map(([d, es]) => `<div class="agenda-day ${d === c.today ? "today" : ""} ${es.every((e) => e.status === "past") ? "past" : ""}">
@@ -2225,9 +2232,10 @@ function panelSchedule(c, compact = false) {
       </div>`).join("")}</div>
     </div>`).join("");
   if (compact) {
-    return `<div class="panel"><h3>次の注目予定 <span class="hint">日本時間 / 結果は発表後に一次資料で</span><a href="#" class="hlink" data-tab-go="agenda">予定・暦へ →</a></h3>
-      ${c.coverage?.needsReview || c.coverage?.incomplete ? `<div class="banner warn">予定は選抜登録です。最終登録日: ${esc(c.coverage.until)}。公式公表予定の再確認が必要です。</div>` : ""}
-      <div class="pad">${body || '<div class="muted small">次の注目予定は未登録です。予定が存在しないという意味ではありません。</div>'}</div></div>`;
+    return `<div class="panel"><h3>今後7日間の注目予定 <span class="hint">日本時間 / ${rows.length}件、注目${rows.filter((e) => e.focus).length}件 / 結果は一次資料で</span><a href="#" class="hlink" data-tab-go="agenda">予定・暦へ →</a></h3>
+      ${c.coverage?.needsReview || c.week?.incomplete ? `<div class="banner warn">収録予定は選抜です。公式日程の確認が必要です。最終登録日: ${esc(c.coverage.until)}</div>` : ""}
+      <div class="pad">${body || '<div class="muted small">今後7日間に登録されたイベントはありません。予定が存在しないという意味ではありません。</div>'}</div>
+      <div class="note">直近7×24時間の収録済み予定を自動表示。「注目」はQAIZの検証対象で、重要度・相場予測ではありません。出所と時刻は各公表元をご確認ください。</div></div>`;
   }
   return `<div class="panel">
     <h3>経済の予定 <span class="hint">${dateLabel(c.window.from)}〜${dateLabel(c.window.until)} / 日本時間</span></h3>
@@ -2622,6 +2630,15 @@ async function boot() {
   }
 }
 boot();
+// 画面を開きっぱなしでも、日付・発表時刻の通過後に7日窓を更新する。
+setInterval(() => {
+  if (document.visibilityState === "visible" && (S.tab === "overview" || S.tab === "agenda")) {
+    ensureAgendaFresh();
+  }
+}, 60 * 1000);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && (S.tab === "overview" || S.tab === "agenda")) ensureAgendaFresh();
+});
 </script>
 </body>
 </html>
