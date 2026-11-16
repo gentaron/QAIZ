@@ -128,7 +128,8 @@ test("概況: 7×24時間だけを表示し、8日後の注目を混ぜない", 
   assert.ok(c.weekAhead.some((e) => !e.focus), "注目以外のイベントも含める");
   assert.ok(c.weekAhead.every((e) => e.date <= "2026-11-24"));
   assert.ok(!c.weekAhead.some((e) => e.date === "2026-11-25"));
-  assert.ok(c.nextFocus.some((e) => e.date === "2026-11-20"));
+  assert.equal(c.nextFocus.length, 5, "長期の次の5件APIは後方互換で残す");
+  assert.ok(c.nextFocus.every((e) => e.focus && e.status !== "past"));
   assert.equal(c.week.focusCount, c.weekAhead.filter((e) => e.focus).length);
 });
 
