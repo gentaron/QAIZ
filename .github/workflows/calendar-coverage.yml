@@ -4,6 +4,14 @@ on:
   schedule:
     - cron: "15 2 * * 1" # Every Monday, UTC; checks dates, no paid APIs
   workflow_dispatch:
+  # Prove the weekly coverage guard works on the next default-branch merge too.
+  push:
+    branches:
+      - claude/quant-ai-cloudflare-deploy-956zyw
+    paths:
+      - configs/event_calendar.json
+      - scripts/check-calendar-coverage.mjs
+      - .github/workflows/calendar-coverage.yml
 
 permissions:
   contents: read
