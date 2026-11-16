@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Script } from "node:vm";
 
-const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+const html: string = readFileSync("public/index.html", "utf8");
 
 test("dashboard inline scripts remain syntactically valid", () => {
   const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
