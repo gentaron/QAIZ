@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: read
+  actions: read # CodeQL analyzes its own workflow run via REST
   security-events: write
 
 jobs:
