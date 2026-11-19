@@ -95,3 +95,15 @@ test("統合: HTMLと追加スクリプトの構文・導線が壊れていな�
   assert.ok(inline.length > 0);
   for (const m of inline) new Script(m[1]);
 });
+
+
+test("統合: Cloudflare対応のmanualリダイレクトを使い3xx転送先へ移動しない", async () => {
+  let init: RequestInit | undefined;
+  const received = await fetchWorldFeed(undefined, NOW, (async (_url, options) => {
+    init = options;
+    return new Response(null, { status: 302, headers: { Location: "https://example.net/private" } });
+  }) as typeof fetch);
+  assert.equal(init?.redirect, "manual");
+  assert.equal(received.status, "unavailable");
+  assert.equal(received.note, "UNDERCURRENT API HTTP 302");
+});
