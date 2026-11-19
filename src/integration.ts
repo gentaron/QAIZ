@@ -102,7 +102,9 @@ export async function fetchWorldFeed(
   try {
     const response = await request(sourceUrl, {
       method: "GET",
-      redirect: "error",
+      // Workers does not implement redirect="error". Manual + an explicit 3xx
+      // rejection avoids following untrusted Location headers (SSRF defense).
+      redirect: "manual",
       headers: { Accept: "application/json" },
       signal: AbortSignal.timeout(4500),
     });
