@@ -68,8 +68,9 @@ jobs:
             echo "configured=true" >> "$GITHUB_OUTPUT"
           else
             echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::CLOUDFLARE_API_TOKEN is absent; production has NOT been updated."
+            echo "::error::CLOUDFLARE_API_TOKEN is absent; production has NOT been updated."
             echo "Cloudflare credentials missing. Production was not deployed." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
           fi
       - name: Deploy Cloudflare Worker
         id: deploy_worker
