@@ -137,6 +137,10 @@ jobs:
               throw new Error("World events array missing");
             if (d.world.events.some(e => e.status !== "unverified"))
               throw new Error("An unverified event was presented as verified");
+            if (!Array.isArray(d.world?.trends) || d.world.trends.length === 0)
+              throw new Error("UNDERCURRENT trend export missing from unified terminal");
+            if (d.world.trends.some(t => t.trendScore !== null && (t.trendScore < 0 || t.trendScore > 100)))
+              throw new Error("Trend relative score outside supported range");
             console.log("Unified integration verified:", d.world.events.length, "world events");
           '
           echo "Live UNDERCURRENT ↔ QAIZ federation verified at $base_url." >> "$GITHUB_STEP_SUMMARY"
