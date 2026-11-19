@@ -358,9 +358,11 @@ async function handleApi(
       columns: ["date", "firstValue", "firstSeenAt", "revisedValue", "revisedSeenAt"],
       note: "firstSeenAt が最初の available_at。後から届いた訂正値を過去時点の既知データとして扱わない。系列IDでページングし、外部へ定期保存すること。",
       totalSeries,
-      count: ids.length,
+      selectedCount: ids.length,
+      count: ids.filter((id) => !!rows[id]).length,
+      missingIds: ids.filter((id) => !rows[id]),
       nextAfter,
-      series: ids.map((id) => rows[id] ?? { id, points: [] }),
+      series: ids.flatMap((id) => rows[id] ? [rows[id]] : []),
     }, 200, 300);
   }
   if (path.startsWith("/api/physical/series/")) {
