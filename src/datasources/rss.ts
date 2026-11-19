@@ -45,6 +45,41 @@ export function parseFeed(xml: string, source: string, limit = 12): NewsItem[] {
   return items;
 }
 
+/** Deduplicate syndicated articles by canonical URL or complete normalized title.
+ * Preserve different headlines about the same event for evidence review.
+ */
+function canonicalNewsUrl(raw: string): string {
+  try {
+    const u = new URL(raw);
+    if (!["http:", "https:"].includes(u.protocol)) return "";
+    u.hash = "";
+    for (const key of [...u.searchParams.keys()]) {
+      if (/^utm_/i.test(key) || /^(?:fbclid|gclid|ref|campaign)$/i.test(key)) u.searchParams.delete(key);
+    }
+    u.searchParams.sort();
+    return u.toString().replace(/\/$/, "");
+  } catch { return ""; }
+}
+export function deduplicateNews(news: NewsItem[]): NewsItem[] {
+  const seenUrls = new Set<string>();
+  const seenTitles = new Set<string>();
+  const sorted = [...news].sort((a, b) => {
+    const at = Date.parse(a.pubDate), bt = Date.parse(b.pubDate);
+    return (Number.isFinite(bt) ? bt : -Infinity) - (Number.isFinite(at) ? at : -Infinity);
+  });
+  const unique: NewsItem[] = [];
+  for (const item of sorted) {
+    const url = canonicalNewsUrl(item.link);
+    const title = item.title.normalize("NFKC").toLocaleLowerCase()
+      .replace(/\s+/g, " ").trim();
+    if ((url && seenUrls.has(url)) || (title && seenTitles.has(title))) continue;
+    if (url) seenUrls.add(url);
+    if (title) seenTitles.add(title);
+    unique.push(item);
+  }
+  return unique;
+}
+
 export async function fetchNews(
   budget: FetchBudget,
   perFeedLimit = 8
@@ -60,12 +95,6 @@ export async function fetchNews(
   const news: NewsItem[] = [];
   for (const r of results) if (r.status === "fulfilled") news.push(...r.value);
 
-  // 同一見出しの重複を落としつつ、新しい順に寄せる
-  const seen = new Set<string>();
-  return news.filter((n) => {
-    const key = n.title.slice(0, 80).toLowerCase();
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
+  // URLパラメータ違い・転載と、正常に異なる見出しを区別する。
+  return deduplicateNews(news);
 }
