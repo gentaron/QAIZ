@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildCalendar, eventInstant } from "../src/calendar.ts";
-import { parseSocialFeed, SOCIAL_FEEDS } from "../src/datasources/social.ts";
+import { parseSocialFeed, deduplicateSocialPosts, SOCIAL_FEEDS } from "../src/datasources/social.ts";
 import { execFileSync } from "node:child_process";
 
 test("予定: JST の時刻を UTC に直す。24:00 は翌日 0 時、時刻不明は null (0 時を捏造しない)", () => {
@@ -154,4 +154,21 @@ test("概況: 登録終端後は無理に予測日程を追加しない", () => 
   assert.equal(c.week.incomplete, true);
   assert.equal(c.weekAhead.length, 0);
   assert.equal(c.coverage.needsReview, true);
+});
+
+
+test("SNS: 同じURL・同じ本文が複数フィードに現れても1件で返す", () => {
+  const make = (feed: string, link: string, text: string) => ({
+    feed, platform: "mastodon" as const, text, link, author: null, publishedAt: "2026-11-19T00:00:00.000Z",
+  });
+  const unique = deduplicateSocialPosts([
+    make("stocks", "https://mastodon.social/@a/1?utm_source=stocks", "NVIDIA results are published"),
+    make("investing", "https://mastodon.social/@a/1?utm_source=investing", "NVIDIA results are published"),
+    make("stocks", "https://nawitop.ru/a", "Automate savings on payday, not month-end. Details: https://nawitop.ru/go/1"),
+    make("economics", "https://nawitop.ru/b", "Automate savings on payday, not month-end. Details: https://nawitop.ru/go/2"),
+    make("stocks", "https://mastodon.social/@b/2", "A different post about rates"),
+  ]);
+  assert.equal(unique.length, 3);
+  assert.equal(unique[0].feed, "stocks");
+  assert.ok(unique.some((p) => p.text.includes("different post")));
 });

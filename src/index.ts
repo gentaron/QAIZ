@@ -38,7 +38,7 @@ import { acquireRunSlot, authorizeRefresh } from "./guard.ts";
 import { PHYSICAL_GROUPS, loadBoard, runPhysical } from "./physical/pipeline.ts";
 import type { PhysicalGroup } from "./physical/pipeline.ts";
 import { PHYSICAL_SOURCES, sourcesSummary } from "./physical/registry.ts";
-import { SERIES_PREFIX, loadIndex } from "./physical/store.ts";
+import { SERIES_PREFIX, loadIndex, loadSeriesMany, physicalExportPage } from "./physical/store.ts";
 import type { StoredSeries } from "./physical/store.ts";
 import { kvGet } from "./storage.ts";
 
@@ -83,6 +83,7 @@ export const PHYSICAL_CRON = "23 */3 * * *";
  *   GET  /api/physical/sources      データ源の台帳 (接続済み・未接続とその理由)
  *   GET  /api/physical/status       収集の状況 (グループごとの直近の成否)
  *   GET  /api/physical/series/{id}  1 系列の観測履歴 (初めて見た時刻・訂正つき)
+ *   GET  /api/physical/export?after=&limit=  系列ID順のページング式ジャーナル退避
  *   POST /api/physical/refresh?group=  物理データの手動収集 (Bearer REFRESH_TOKEN 必須)
  *   POST /api/refresh?shard=n&full=1  パイプライン手動実行 (Bearer REFRESH_TOKEN 必須)
  *   GET  /*                         静的ダッシュボード
@@ -338,6 +339,31 @@ async function handleApi(
       200,
       120
     );
+  }
+  if (path === "/api/physical/export") {
+    // Full-history research archival. Paginate by stable series ID, never return
+    // an unbounded collection or pretend an amended value was known originally.
+    const after = url.searchParams.get("after");
+    if (after !== null && !/^[A-Za-z0-9._-]{3,80}$/.test(after)) {
+      return json({ error: "不正な after 系列 ID" }, 400);
+    }
+    const idx = await loadIndex(env);
+    const { ids, nextAfter, totalSeries } = physicalExportPage(
+      idx, after, Number(url.searchParams.get("limit") ?? 5)
+    );
+    const rows = await loadSeriesMany(env, ids);
+    return json({
+      schema: "qaiz.physical-export/1",
+      generatedAt: new Date().toISOString(),
+      columns: ["date", "firstValue", "firstSeenAt", "revisedValue", "revisedSeenAt"],
+      note: "firstSeenAt が最初の available_at。後から届いた訂正値を過去時点の既知データとして扱わない。系列IDでページングし、外部へ定期保存すること。",
+      totalSeries,
+      selectedCount: ids.length,
+      count: ids.filter((id) => !!rows[id]).length,
+      missingIds: ids.filter((id) => !rows[id]),
+      nextAfter,
+      series: ids.flatMap((id) => rows[id] ? [rows[id]] : []),
+    }, 200, 300);
   }
   if (path.startsWith("/api/physical/series/")) {
     const id = decodeURIComponent(path.slice("/api/physical/series/".length));

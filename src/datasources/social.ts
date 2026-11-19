@@ -82,6 +82,43 @@ export function parseSocialFeed(xml: string, feed: Pick<SocialFeed, "id" | "plat
   return posts;
 }
 
+/** Canonical identity for cross-feed deduplication. Only public HTTP(S) links count. */
+function canonicalPostUrl(raw: string): string {
+  try {
+    const u = new URL(raw);
+    if (!["http:", "https:"].includes(u.protocol)) return "";
+    u.hash = "";
+    for (const key of [...u.searchParams.keys()]) {
+      if (/^utm_/i.test(key) || /^(?:fbclid|gclid|ref|source|campaign)$/i.test(key)) u.searchParams.delete(key);
+    }
+    u.searchParams.sort();
+    return u.toString().replace(/\/$/, "");
+  } catch { return ""; }
+}
+
+/**
+ * Feeds often repeat a post for several hashtags; syndicated promotional posts
+ * can also have the same text with different tracking URLs. Deduplicate for
+ * display ONLY; the per-feed ingestion status still reports raw counts.
+ */
+export function deduplicateSocialPosts(posts: SocialPost[]): SocialPost[] {
+  const urls = new Set<string>();
+  const bodies = new Set<string>();
+  const unique: SocialPost[] = [];
+  for (const post of posts) {
+    const url = canonicalPostUrl(post.link);
+    const body = post.text.normalize("NFKC").toLowerCase()
+      .replace(/https?:\/\/\S+/gi, " ").replace(/\s+/g, " ").trim();
+    // Long promotional boilerplate sometimes varies only in the last CTA.
+    const bodyKey = body.length >= 100 ? body.slice(0, 100) : body;
+    if ((url && urls.has(url)) || (bodyKey && bodies.has(bodyKey))) continue;
+    if (url) urls.add(url);
+    if (bodyKey) bodies.add(bodyKey);
+    unique.push(post);
+  }
+  return unique;
+}
+
 export interface FeedStatus { id: string; label: string; platform: string; verified: boolean; ok: boolean; httpStatus: number | null; count: number; note: string | null }
 
 export async function fetchSocial(feeds = SOCIAL_FEEDS) {
@@ -96,6 +133,7 @@ export async function fetchSocial(feeds = SOCIAL_FEEDS) {
       posts,
     };
   }));
-  const posts = results.flatMap((r) => r.posts).sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""));
-  return { fetchedAt, feeds: results.map((r) => r.status as FeedStatus), posts };
+  const rawPosts = results.flatMap((r) => r.posts).sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""));
+  const posts = deduplicateSocialPosts(rawPosts);
+  return { fetchedAt, feeds: results.map((r) => r.status as FeedStatus), rawPostCount: rawPosts.length, duplicatePostCount: rawPosts.length - posts.length, posts };
 }

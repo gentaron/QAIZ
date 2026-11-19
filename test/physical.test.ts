@@ -7,7 +7,7 @@ import {
   SourceShapeError, gdacsUrl, parseGdacs, parseKp, parsePortWatch, parsePower, parseUsgs, portWatchUrl,
 } from "../src/physical/sources.ts";
 import type { DailyPoint } from "../src/physical/sources.ts";
-import { SERIES_MAX_POINTS, latestValue, mergeEvents, mergeSeries } from "../src/physical/store.ts";
+import { SERIES_MAX_POINTS, latestValue, mergeEvents, mergeSeries, physicalExportPage } from "../src/physical/store.ts";
 import { describeSeries, ratioSeries, sumSeries } from "../src/physical/features.ts";
 import { buildBoard } from "../src/physical/board.ts";
 import { CHOKEPOINTS, CHOKEPOINT_EXPOSURE, PORTS, SOLAR_SITES, distanceKm } from "../src/physical/catalog.ts";
@@ -354,4 +354,19 @@ test("ボード: 異常は 4 つの軸で別々に持ち、市場との関係は
   assert.equal(kp.historical, null);
   assert.equal(kp.anomaly.throughputShare, null);
   assert.equal(board.coverage.withBaseline, 1);
+});
+
+
+test("物理観測: 系列ID順にページングし、上限を強制する", () => {
+  const idx = {
+    series: Object.fromEntries(["p.c", "p.a", "p.b", "p.d"].map((id) => [id, { n: 1, first: "2026-11-01", last: "2026-11-01", lastAt: "2026-11-02T00:00:00Z" }])),
+    cursor: 0, runs: 0, lastRunAt: null, groups: {},
+  };
+  assert.deepEqual(physicalExportPage(idx, null, 2), {
+    ids: ["p.a", "p.b"], nextAfter: "p.b", totalSeries: 4,
+  });
+  assert.deepEqual(physicalExportPage(idx, "p.b", 2), {
+    ids: ["p.c", "p.d"], nextAfter: null, totalSeries: 4,
+  });
+  assert.equal(physicalExportPage(idx, null, 99).ids.length, 4);
 });
