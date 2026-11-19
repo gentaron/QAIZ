@@ -491,7 +491,7 @@ loadPalette();
  * 数値は「取れなかった = null」を必ず "—" として出す。0 と混ぜない。
  * ------------------------------------------------------------------ */
 
-const S = { overview:null, universe:null, presets:null, tab:"overview", cache:{} };
+const S = { overview:null, universe:null, presets:null, tab: new URLSearchParams(location.search).get("tab") === "unified" ? "unified" : "overview", cache:{} };
 
 /* ---------- フォーマッタ ---------- */
 const isN = (x) => typeof x === "number" && isFinite(x);
