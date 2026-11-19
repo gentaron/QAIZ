@@ -14,7 +14,7 @@ import type { PhysicalBoard } from "./physical/board.ts";
 
 export const UNIFIED_SCHEMA = "qaiz.unified-observation/1";
 export const WORLD_SCHEMA = "gentaron.world-events/1";
-export const DEFAULT_WORLD_URL = "https://undercurrent.netlify.app/api/intelligence";
+export const DEFAULT_WORLD_URL = "https://seoaiweb.netlify.app/api/intelligence";
 export const WORLD_STALE_AFTER_MS = 9 * 60 * 60 * 1000;
 const MAX_BODY_BYTES = 256_000;
 
