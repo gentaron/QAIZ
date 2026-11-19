@@ -52,6 +52,10 @@ crons = ["*/15 * * * *", "23 */3 * * *"]
 # センチメント分析に使うモデル (Workers AI / Meta Llama)
 SENTIMENT_MODEL = "@cf/meta/llama-3.1-8b-instruct"
 
+# 世界情勢の公開観測API。未公開・停止中なら統合画面に明示し、QAIZ市場分析を止めない。
+# 実際のNetlifyデプロイURLが違う場合はこの値だけ変更する。
+UNDERCURRENT_INTELLIGENCE_URL = "https://undercurrent.netlify.app/api/intelligence"
+
 # ユニバースの分割数。"auto" なら、どのシャードも FETCH_BUDGET に収まる最小の数を
 # ユニバースの大きさから自動計算する (src/config/universe.ts の autoShardCount)。
 # 数値で固定すると、銘柄を増やしたときに予算を超えたシャードが毎回 budget-skip になる。
