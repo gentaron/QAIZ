@@ -60,6 +60,19 @@ export interface PhysicalIndex {
   groups: Record<string, { at: string; ok: boolean; note: string }>;
 }
 
+/** Stable keyset pagination; new series do not invalidate numeric offsets. */
+export function physicalExportPage(index: PhysicalIndex, after: string | null, requestedLimit: number) {
+  const limit = Number.isFinite(requestedLimit) ? Math.min(10, Math.max(1, Math.floor(requestedLimit))) : 5;
+  const all = Object.keys(index.series).sort();
+  const remaining = after === null ? all : all.filter((id) => id > after);
+  const ids = remaining.slice(0, limit);
+  return {
+    ids,
+    nextAfter: remaining.length > ids.length ? ids[ids.length - 1] : null,
+    totalSeries: all.length,
+  };
+}
+
 export function emptyIndex(): PhysicalIndex {
   return { series: {}, cursor: 0, runs: 0, lastRunAt: null, groups: {} };
 }
