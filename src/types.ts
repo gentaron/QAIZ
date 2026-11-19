@@ -28,6 +28,8 @@ export interface Env {
   /** 任意の無料APIキー (未設定でも全機能が動作する) */
   FINNHUB_KEY?: string;
   FMP_KEY?: string;
+  /** 公開UNDERCURRENT観測API。閲覧専用で、見通し・銘柄スコアには入力しない。 */
+  UNDERCURRENT_INTELLIGENCE_URL?: string;
 }
 
 /* ------------------------------------------------------------------ */

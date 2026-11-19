@@ -108,3 +108,35 @@ jobs:
             console.log("Live rolling-week events:", c.weekAhead.length);
           '
           echo "Deployed calendar verified at $base_url." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Smoke-test unified source federation (fail if the upstream is unavailable)
+        if: steps.credentials.outputs.configured == 'true'
+        env:
+          WORKER_URL: ${{ steps.deploy_worker.outputs.worker_url }}
+          PUBLIC_URL: ${{ vars.QAIZ_PUBLIC_URL }}
+        run: |
+          set -euo pipefail
+          base_url="${PUBLIC_URL:-$WORKER_URL}"
+          if [ -z "$base_url" ]; then
+            echo "::error::No public Worker URL to test unified integration."
+            exit 1
+          fi
+          curl -fsSL --retry 3 --retry-delay 2 --max-time 25 "${base_url%/}/api/unified" > "$RUNNER_TEMP/qaiz-unified.json"
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            const d = JSON.parse(readFileSync(process.env.RUNNER_TEMP + "/qaiz-unified.json", "utf8"));
+            if (d.schema !== "qaiz.unified-observation/1")
+              throw new Error("Missing unified data contract");
+            if (d.boundaries?.worldToMarketFactors !== "disabled" || d.boundaries?.physicalToMarketFactors !== "disabled")
+              throw new Error("Federation bypassed the forecast evidence barrier");
+            if (d.sources?.qaiz?.status !== "ok")
+              throw new Error("QAIZ data missing or stale");
+            if (d.sources?.undercurrent?.status !== "ok")
+              throw new Error("UNDERCURRENT upstream unavailable or stale: " + JSON.stringify(d.sources?.undercurrent));
+            if (!Array.isArray(d.world?.events))
+              throw new Error("World events array missing");
+            if (d.world.events.some(e => e.status !== "unverified"))
+              throw new Error("An unverified event was presented as verified");
+            console.log("Unified integration verified:", d.world.events.length, "world events");
+          '
+          echo "Live UNDERCURRENT ↔ QAIZ federation verified at $base_url." >> "$GITHUB_STEP_SUMMARY"

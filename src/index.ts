@@ -33,6 +33,7 @@ import type { Filter, Operator, ScreenerQuery } from "./analytics/screener.ts";
 import type { Env, InstrumentRecord, RegionId, SectorId } from "./types.ts";
 import { buildFeed, regimeItem } from "./feed.ts";
 import { buildAtlas } from "./atlas.ts";
+import { buildUnifiedObservation, fetchWorldFeed } from "./integration.ts";
 import { loadLedger, loadScorecardSummary } from "./forecast.ts";
 import { acquireRunSlot, authorizeRefresh } from "./guard.ts";
 import { PHYSICAL_GROUPS, loadBoard, runPhysical } from "./physical/pipeline.ts";
@@ -72,6 +73,7 @@ export const PHYSICAL_CRON = "23 */3 * * *";
  *   GET  /api/correlation           相関行列・主成分・クラスタ
  *   GET  /api/factors?group=equity  ファクターランキング (個別株 / fund で土俵を分ける)
  *   GET  /api/atlas                 全銘柄の地形を 1 往復で配る束 (保有を問い合わせに載せない連携用)
+ *   GET  /api/unified               市場×世界潮流×物理観測の読み取り専用統合束 (予測に非接続)
  *   GET  /api/forecasts             予測履歴の採点 (書き換えない台帳からの集計)
  *   GET  /api/forecasts/{symbol}    セクター代表 1 本の予測履歴
  *   GET  /api/outlook?region=US     セクター先行き見通しランキング
@@ -228,6 +230,19 @@ async function handleApi(
 ): Promise<Response> {
   const path = url.pathname;
 
+  if (path === "/api/unified") {
+    // Market and physical boards stay independent. No news/physical data is
+    // back-fed into sector scores or forecasts. Partial outages return 200
+    // with per-source statuses rather than silently fabricating values.
+    return cached(request, ctx, 180, async () => {
+      const [meta, board, world] = await Promise.all([
+        loadMeta(env).catch(() => null),
+        loadBoard(env).catch(() => null),
+        fetchWorldFeed(env.UNDERCURRENT_INTELLIGENCE_URL),
+      ]);
+      return json(buildUnifiedObservation(meta, board, world), 200, 180);
+    });
+  }
   if (path === "/api/health") {
     return json({ ok: true, service: "qaiz", version: VERSION, ts: Date.now() }, 200, 0);
   }
