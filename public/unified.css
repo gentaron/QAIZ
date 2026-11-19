@@ -40,3 +40,11 @@
 .u-head .sec-title{font-size:17px}
 .u-source{padding:11px 13px}
 }
+
+.u-trend{display:flex;align-items:center;gap:9px;padding:9px 0;border-top:1px solid var(--grid)}
+.u-trend-rank{color:var(--muted);font:600 11px ui-monospace,monospace;min-width:18px;text-align:right}
+.u-trend-main{flex:1;min-width:0}
+.u-trend-main>b{font-size:12.5px;line-height:1.55;overflow-wrap:anywhere}
+.u-trend-score{min-width:27px;text-align:right;font:700 13px ui-monospace,monospace;color:var(--accent)}
+.u-trend-track{height:3px;margin-top:5px;border-radius:3px;background:var(--panel3);overflow:hidden}
+.u-trend-track>span{display:block;height:100%;background:var(--accent);border-radius:3px}

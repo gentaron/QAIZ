@@ -34,6 +34,20 @@ export interface FederatedEvent {
   caution: string;
 }
 
+export interface FederatedTrend {
+  id: string;
+  term: string;
+  language: string;
+  category: string;
+  trendScore: number | null;
+  velocity: number | null;
+  sourceCount: number;
+  sources: string[];
+  status: string;
+  firstSeenAt: string | null;
+  availableAt: string;
+}
+
 export interface WorldFeed {
   status: "ok" | "stale" | "unavailable" | "invalid";
   generatedAt: string | null;
@@ -42,6 +56,7 @@ export interface WorldFeed {
   note: string;
   coverage: { up: number | null; total: number | null; excluded: number | null } | null;
   events: FederatedEvent[];
+  trends: FederatedTrend[];
 }
 
 type MarketMeta = Omit<Snapshot, "records" | "outlook"> | null;
@@ -84,7 +99,7 @@ export function worldSourceUrl(configured?: string): string {
 }
 
 const degraded = (sourceUrl: string, status: WorldFeed["status"], note: string): WorldFeed =>
-  ({ status, generatedAt: null, ageHours: null, sourceUrl, note, coverage: null, events: [] });
+  ({ status, generatedAt: null, ageHours: null, sourceUrl, note, coverage: null, events: [], trends: [] });
 
 /**
  * Fetch a bounded, schema-checked public feed.
@@ -158,6 +173,32 @@ export async function fetchWorldFeed(
         caution: str(item.caution, 300),
       });
     }
+    // Trend heat scores are only relative within this UNDERCURRENT collection.
+    // They never become quantitative market features.
+    const trends: FederatedTrend[] = [];
+    if (Array.isArray(data.trends)) {
+      for (const rawTerm of data.trends.slice(0, 50)) {
+        if (!rawTerm || typeof rawTerm !== "object") continue;
+        const item = rawTerm as Record<string, unknown>;
+        const id = str(item.id, 100), term = str(item.term, 120);
+        const availableAt = iso(item.availableAt);
+        if (!id || !term || !availableAt || Date.parse(availableAt) < t) continue;
+        const score = finite(item.trendScore);
+        trends.push({
+          id, term, language: str(item.language, 8),
+          category: str(item.category, 60),
+          trendScore: score !== null && score >= 0 && score <= 100 ? score : null,
+          velocity: finite(item.velocity),
+          sourceCount: Math.min(14, safeInt(item.sourceCount)),
+          sources: Array.isArray(item.sources)
+            ? item.sources.filter((v): v is string => typeof v === "string").slice(0, 6).map((v) => v.slice(0, 45))
+            : [],
+          status: str(item.status, 24),
+          firstSeenAt: iso(item.firstSeenAt),
+          availableAt,
+        });
+      }
+    }
     const cv = data.sourceCoverage && typeof data.sourceCoverage === "object"
       ? data.sourceCoverage as Record<string, unknown> : null;
     return {
@@ -168,6 +209,7 @@ export async function fetchWorldFeed(
       note: "未検証の話題抽出です。重要度は報道の真偽・市場への影響・価格予測ではありません。",
       coverage: cv ? { up: finite(cv.up), total: finite(cv.total), excluded: finite(cv.excluded) } : null,
       events,
+      trends,
     };
   } catch {
     return degraded(sourceUrl, "unavailable", "接続失敗・タイムアウト・無効な応答");
@@ -220,7 +262,7 @@ export function buildUnifiedObservation(
         firstSeenAt: x.at, url: httpsUrl(x.url), kind: x.kind,
       })),
     } : null,
-    world: { events: world.events },
+    world: { events: world.events, trends: world.trends },
     boundaries: {
       worldToMarketFactors: "disabled",
       physicalToMarketFactors: "disabled",

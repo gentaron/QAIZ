@@ -63,6 +63,23 @@ function unifiedEvidence(e) {
   }).filter(Boolean).join(" ");
   return links || '<span class="muted">出典リンクなし</span>';
 }
+function unifiedTrends(data) {
+  const trends = Array.isArray(data?.world?.trends) ? data.world.trends.slice(0, 24) : [];
+  const rows = trends.map((t, i) => {
+    const sc = typeof t.trendScore === "number" ? Math.max(0, Math.min(100, t.trendScore)) : 0;
+    const vel = typeof t.velocity === "number" ? (t.velocity > 0 ? "+" : "") + t.velocity.toFixed(2) : "不明";
+    return '<div class="u-trend"><span class="u-trend-rank">' + (i + 1) +
+      '</span><div class="u-trend-main"><b>' + esc(t.term) +
+      '</b><div class="u-date">' + esc(t.category || "other") +
+      ' · ' + esc(t.sourceCount) + '媒体 · EMA差 ' + esc(vel) +
+      ' · ' + esc(t.status) + '</div><div class="u-trend-track"><span style="width:' +
+      sc + '%"></span></div></div><b class="u-trend-score">' +
+      esc(t.trendScore ?? "—") + '</b></div>';
+  }).join("");
+  return '<div class="panel"><h3>急上昇トレンド <span class="hint">UNDERCURRENT · 各回の相対熱量ランキング</span></h3>' +
+    '<div class="pad">' + (rows || '<div class="u-empty">トレンドは未取得です。データの鮮度と接続状態を確認してください。</div>') +
+    '<div class="u-note">最高値を100とした当該観測回内の相対値。世界ニュースの編集優先度とも、QAIZの株式スコアとも比較できません。</div></div></div>';
+}
 function unifiedWorld(data) {
   const events = Array.isArray(data?.world?.events) ? data.world.events : [];
   const categories = [...new Map(events.map((x) => [x.category, x.categoryLabel || x.category])).entries()];
@@ -153,7 +170,7 @@ function viewUnified() {
   if (!d) return heading + '<div class="loading">統合観測を読み込んでいます…</div>';
   return heading + status +
     '<div class="u-disclaimer">時刻は各データ源ごとに異なります。市場の総合スコアと世界の編集優先度は比較できません。世界の話題は真偽未検証です。</div>' +
-    '<div class="grid cols-main-side-narrow"><div>' + unifiedWorld(d) +
+    '<div class="grid cols-main-side-narrow"><div>' + unifiedTrends(d) + '<div class="gap"></div>' + unifiedWorld(d) +
     '</div><div>' + unifiedMarket(d) + '<div class="gap"></div>' + unifiedPhysical(d) +
     '</div></div><div class="u-foot">統合は読み取り専用。株式ランキング、13の市場評価要素、予測検証には世界潮流と物理観測を混入させていません。</div>';
 }

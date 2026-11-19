@@ -107,3 +107,26 @@ test("統合: Cloudflare対応のmanualリダイレクトを使い3xx転送先�
   assert.equal(received.status, "unavailable");
   assert.equal(received.note, "UNDERCURRENT API HTTP 302");
 });
+
+
+test("統合: 急上昇トレンドは独立の相対スコアとして受け取る", async () => {
+  const got = await fetchWorldFeed(undefined, NOW, provider(payload({
+    trends: [
+      { id: "aura", term: "aura farming", language: "en", category: "meme",
+        trendScore: 100, velocity: 3.5, sourceCount: 3, sources: ["reddit", "bluesky", "mastodon"],
+        status: "surge", firstSeenAt: stamp(NOW - 4 * 3_600_000), availableAt: stamp(NOW - 60_000) },
+      { id: "bad", term: "<script>alert(1)</script>", trendScore: 999,
+        sourceCount: 999, status: "new", availableAt: stamp(NOW - 60_000) },
+    ],
+  })));
+  assert.equal(got.status, "ok");
+  assert.equal(got.trends.length, 2);
+  assert.equal(got.trends[0].trendScore, 100);
+  assert.equal(got.trends[0].sourceCount, 3);
+  assert.equal(got.trends[1].trendScore, null, "相対スコアの範囲外を破棄");
+  assert.equal(got.trends[1].sourceCount, 14, "異常な媒体数を上限で止める");
+  const d = buildUnifiedObservation(null, null, got, NOW);
+  assert.equal(d.world.trends.length, 2);
+  assert.equal(d.boundaries.scoreComparability, "none");
+  assert.match(readFileSync("public/unified.js", "utf8"), /esc\(t.term\)/, "出所不明の投稿文字列をHTMLへ直接挿入しない");
+});
