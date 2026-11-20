@@ -14,7 +14,7 @@ Mathematical-Physics-Lab- (数学・数理物理) と orbital-eternity (ディ�
 
 ### セキュリティ
 
-- 接続先は `FRONTIER_SOURCES` に固定 (raw.githubusercontent.com の決まったパスだけ)。env・クエリで変えられない
+- 接続先は固定 (MPL は GitHub Raw、OE は `orbieter.netlify.app/radar/digest.json`)。env・クエリで変えられない
 - リダイレクト不追従・HTTPS のみ・128 KB 上限・4.5 秒タイムアウト・HTML 応答拒否
 - `schema` と `radar` id の両方が一致しなければ拒否 (MPL の枠に OE の digest が来ても通さない)
 - `items_sha256` を再計算し、切れた・混ざった・書き換わった本文は全体を捨てる。
