@@ -31,6 +31,12 @@ export interface FrontierSourceDef {
   site: string;
 }
 
+const FRONTIER_DIGEST_URLS = Object.freeze({
+  mpl: "https://raw.githubusercontent.com/gentaron/Mathematical-Physics-Lab-/HEAD/docs/radar/digest.json",
+  // OE のリポジトリは非公開。公開サイトが配信する digest を使う。
+  orbital: "https://orbieter.netlify.app/radar/digest.json",
+});
+
 /** 接続先の台帳。ここ以外へは取りに行かない */
 export const FRONTIER_SOURCES: readonly FrontierSourceDef[] = Object.freeze([
   {
@@ -38,7 +44,7 @@ export const FRONTIER_SOURCES: readonly FrontierSourceDef[] = Object.freeze([
     repo: "Mathematical-Physics-Lab-",
     radar: "math-physics-radar",
     label: "数学・数理物理",
-    url: "https://raw.githubusercontent.com/gentaron/Mathematical-Physics-Lab-/HEAD/docs/radar/digest.json",
+    url: FRONTIER_DIGEST_URLS.mpl,
     site: "https://github.com/gentaron/Mathematical-Physics-Lab-",
   },
   {
@@ -46,11 +52,10 @@ export const FRONTIER_SOURCES: readonly FrontierSourceDef[] = Object.freeze([
     repo: "orbital-eternity",
     radar: "orbital-deeptech-radar",
     label: "ディープテック",
-    url: "https://raw.githubusercontent.com/gentaron/orbital-eternity/HEAD/public/radar/digest.json",
+    url: FRONTIER_DIGEST_URLS.orbital,
     site: "https://orbieter.netlify.app/",
   },
 ]);
-const ALLOWED_HOST = "raw.githubusercontent.com";
 
 export interface FrontierItem {
   id: string;
@@ -132,22 +137,15 @@ function degraded(def: FrontierSourceDef, status: FrontierFeed["status"], note: 
   };
 }
 
-function assertPinned(def: FrontierSourceDef): void {
-  const u = new URL(def.url);
-  if (u.protocol !== "https:" || u.hostname !== ALLOWED_HOST || u.port || u.search || u.hash ||
-      u.username || u.password || !u.pathname.startsWith("/gentaron/" + def.repo + "/HEAD/") ||
-      !u.pathname.endsWith("/digest.json")) {
-    throw new Error("frontier source not pinned");
-  }
-}
-
 /** 1 つの digest を取りに行き、検証して返す。失敗しても例外を投げず、状態として返す */
 export async function fetchFrontierFeed(
   def: FrontierSourceDef,
   now: number = Date.now(),
   request: Fetcher = fetch
 ): Promise<FrontierFeed> {
-  try { assertPinned(def); } catch { return degraded(def, "invalid", "接続先が台帳と一致しません"); }
+  if (def.url !== FRONTIER_DIGEST_URLS[def.key]) {
+    return degraded(def, "invalid", "接続先が台帳と一致しません");
+  }
   let body: string;
   try {
     const res = await request(def.url, {
