@@ -99,12 +99,15 @@ test("frontier: 危険なリンク・不可視文字・未来の初出は個別�
 });
 
 test("frontier: 接続先は台帳に固定。HTML・HTTP エラー・ネットワーク断でも他のデータ源は返す", async () => {
-  for (const def of FRONTIER_SOURCES) {
-    const u = new URL(def.url);
-    assert.equal(u.protocol, "https:");
-    assert.equal(u.hostname, "raw.githubusercontent.com");
-    assert.ok(u.pathname.startsWith("/gentaron/" + def.repo + "/HEAD/"));
-  }
+  assert.equal(MPL.url, "https://raw.githubusercontent.com/gentaron/Mathematical-Physics-Lab-/HEAD/docs/radar/digest.json");
+  const orbitalUrl = "https://orbieter.netlify.app/radar/digest.json";
+  assert.equal(OE.url, orbitalUrl);
+  const orbital = await fetchFrontierFeed(OE, AT(OE_RAW), serve({ [orbitalUrl]: OE_RAW }, { type: "application/json" }));
+  assert.equal(orbital.status, "ok");
+  assert.equal(orbital.integrity, "verified");
+  assert.ok(orbital.items.length > 0);
+  const wrongPath = { ...OE, url: orbitalUrl.replace("/radar/", "/other/") };
+  assert.equal((await fetchFrontierFeed(wrongPath, AT(OE_RAW), serve({ [wrongPath.url]: OE_RAW }))).status, "invalid");
   const html = await fetchFrontierFeed(MPL, AT(MPL_RAW), serve({ [MPL.url]: MPL_RAW }, { type: "text/html" }));
   assert.equal(html.status, "invalid");
   const redirect = await fetchFrontierFeed(MPL, AT(MPL_RAW), serve({ [MPL.url]: "" }, { status: 302 }));
