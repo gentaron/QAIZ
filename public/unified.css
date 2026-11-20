@@ -4,6 +4,7 @@
 .u-head p{margin:0;font-size:12.5px;line-height:1.7}
 .u-head button{font-size:12px;min-height:36px;cursor:pointer}
 .u-statusgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.u-frontier{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .u-source{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
 .u-source-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:7px;font-size:13px}
 .u-status{display:inline-block;padding:3px 8px;border-radius:50px;font-size:10.5px;font-weight:650;white-space:nowrap}
@@ -35,7 +36,7 @@
 .u-empty{padding:13px 0;color:var(--muted);font-size:12px;line-height:1.7}
 .u-foot{border-top:1px solid var(--line);padding:18px 0 28px;color:var(--muted);font-size:11px;line-height:1.8}
 @media(max-width:800px){
-.u-statusgrid{grid-template-columns:1fr}
+.u-statusgrid{grid-template-columns:1fr}.u-frontier{grid-template-columns:1fr}
 .u-head{align-items:flex-start}
 .u-head .sec-title{font-size:17px}
 .u-source{padding:11px 13px}

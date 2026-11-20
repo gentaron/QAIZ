@@ -152,6 +152,31 @@ function unifiedPhysical(data) {
     (recent ? '<div class="u-minihead">観測イベント</div>' + recent : '') +
     '<div class="u-note">欠測は0ではありません。観測基準との乖離と、経済的な重要度は異なる概念です。</div></div></div>';
 }
+function unifiedFrontier(data) {
+  const feeds = Array.isArray(data?.frontier) ? data.frontier : [];
+  if (!feeds.length) return "";
+  const cols = feeds.map((f) => {
+    const items = Array.isArray(f.items) ? f.items : [];
+    const site = unifiedSafeUrl(f.site);
+    const rows = items.slice(0, 8).map((x) => {
+      const url = unifiedSafeUrl(x.url);
+      const title = url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer nofollow">' +
+        esc(x.title) + '</a>' : esc(x.title);
+      const topics = (x.topics || []).slice(0, 3).map((t) => '<span class="u-bubble">' + esc(t) + '</span>').join(" ");
+      return '<article class="u-event"><h4>' + title + '</h4><p class="u-date">' +
+        esc((x.sources || []).join(" / ") || "出典不明") + ' · 公開 ' + esc(when(x.date)) +
+        ' · 初出 ' + esc(when(x.firstSeenAt)) + '</p>' + (topics ? '<div>' + topics + '</div>' : '') +
+        (x.summary ? '<div class="u-note">' + esc(x.summary) + '</div>' : '') + '</article>';
+    }).join("");
+    const head = '<div class="u-minihead">' + esc(f.label) + ' · ' +
+      (site ? '<a class="u-link" href="' + esc(site) + '" target="_blank" rel="noopener noreferrer">' + esc(f.repo) + '</a>' : esc(f.repo)) +
+      ' ' + unifiedStatus(f) + '</div>';
+    return '<div>' + head + (rows || '<div class="u-empty">まだ取得できていません。接続状態を確認してください。</div>') + '</div>';
+  }).join("");
+  return '<div class="panel"><h3>研究フロンティア <span class="hint">Mathematical-Physics-Lab- · Orbital Eternity のレーダー</span></h3>' +
+    '<div class="pad"><div class="u-frontier">' + cols + '</div>' +
+    '<div class="u-note">論文・報道の見出しの写しです (ハッシュ検証済みのものだけ表示)。研究の正しさも、株価との関係も判定していません。株式スコア・見通しには入れていません。</div></div></div>';
+}
 function viewUnified() {
   if (!S.unified && !UNIFIED_UI.loading && !UNIFIED_UI.error) {
     void loadUnified();
@@ -160,7 +185,9 @@ function viewUnified() {
   const status = d ? '<div class="u-statusgrid">' +
     unifiedSource("市場", d.sources?.qaiz) +
     unifiedSource("世界", d.sources?.undercurrent) +
-    unifiedSource("物理", d.sources?.physical) + '</div>' : "";
+    unifiedSource("物理", d.sources?.physical) +
+    (d.sources?.mpl ? unifiedSource("数理物理", d.sources.mpl) : "") +
+    (d.sources?.orbital ? unifiedSource("ディープテック", d.sources.orbital) : "") + '</div>' : "";
   const heading = '<div class="u-head"><div><div class="sec-title">世界 × 市場 × 現実世界</div>' +
     '<p class="muted">UNDERCURRENTとQAIZの観測を同じ時間軸で確認する。異なるスコアを合算しない。</p></div>' +
     '<button type="button" class="act" id="unified-retry" ' +
@@ -172,5 +199,6 @@ function viewUnified() {
     '<div class="u-disclaimer">時刻は各データ源ごとに異なります。市場の総合スコアと世界の編集優先度は比較できません。世界の話題は真偽未検証です。</div>' +
     '<div class="grid cols-main-side-narrow"><div>' + unifiedTrends(d) + '<div class="gap"></div>' + unifiedWorld(d) +
     '</div><div>' + unifiedMarket(d) + '<div class="gap"></div>' + unifiedPhysical(d) +
-    '</div></div><div class="u-foot">統合は読み取り専用。株式ランキング、13の市場評価要素、予測検証には世界潮流と物理観測を混入させていません。</div>';
+    '</div></div><div class="gap"></div>' + unifiedFrontier(d) +
+    '<div class="u-foot">統合は読み取り専用。株式ランキング、13の市場評価要素、予測検証には世界潮流・物理観測・研究フロンティアを混入させていません。</div>';
 }
