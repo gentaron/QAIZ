@@ -129,6 +129,10 @@ jobs:
               throw new Error("Missing unified data contract");
             if (d.boundaries?.worldToMarketFactors !== "disabled" || d.boundaries?.physicalToMarketFactors !== "disabled")
               throw new Error("Federation bypassed the forecast evidence barrier");
+            const orbital = d.frontier?.find(f => f.key === "orbital");
+            if (d.boundaries?.researchToMarketFactors !== "disabled" ||
+                d.sources?.orbital?.status !== "ok" || orbital?.integrity !== "verified" || !orbital.items?.length)
+              throw new Error("Orbital Eternity digest unavailable, empty, or unverified: " + JSON.stringify(d.sources?.orbital));
             if (d.sources?.qaiz?.status !== "ok")
               throw new Error("QAIZ data missing or stale");
             if (d.sources?.undercurrent?.status !== "ok")
