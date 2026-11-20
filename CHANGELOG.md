@@ -1,5 +1,27 @@
 # CHANGELOG
 
+## 未リリース — 研究フロンティアの連携 (2026-11-20)
+
+Mathematical-Physics-Lab- (数学・数理物理) と orbital-eternity (ディープテック) のレーダーを、
+統合観測タブに読み取り専用で載せた。**見通しスコア・ファクター・予測には入れていない。**
+論文の話題と株価の関係は未検証で、トピックとセクターの対応表も作っていない。
+
+### 追加
+
+- `src/frontier.ts`: 両リポジトリの `digest.json` (`gentaron.radar-digest/1`) を取得・検証
+- `GET /api/frontier` (`qaiz.frontier/1`)、`GET /api/unified` に `frontier` と `sources.mpl` / `sources.orbital`
+- 統合観測タブに「研究フロンティア」パネル
+
+### セキュリティ
+
+- 接続先は `FRONTIER_SOURCES` に固定 (raw.githubusercontent.com の決まったパスだけ)。env・クエリで変えられない
+- リダイレクト不追従・HTTPS のみ・128 KB 上限・4.5 秒タイムアウト・HTML 応答拒否
+- `schema` と `radar` id の両方が一致しなければ拒否 (MPL の枠に OE の digest が来ても通さない)
+- `items_sha256` を再計算し、切れた・混ざった・書き換わった本文は全体を捨てる。
+  ハッシュ対象は整数だけ (浮動小数は言語で表記が割れるため。混ざっていれば拒否)
+- 不可視文字・双方向制御文字の除去、`javascript:` や認証情報入り URL の除去、生成時刻より未来の初出を除外
+- `/api/unified` と `/api/frontier` のキャッシュキーをパスだけにし、クエリ付与で上流を連打させない
+
 ## 未リリース — 期待の検証・予定・SNS・暦 (2026-11-15)
 
 「勝ちそうな企業を探すより、なぜ勝つと考えられているのかを疑う」への対応。

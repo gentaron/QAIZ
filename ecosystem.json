@@ -11,8 +11,25 @@
   "produces": [
     "market"
   ],
-  "consumes": [],
-  "upstream": [],
+  "consumes": [
+    "research"
+  ],
+  "upstream": [
+    {
+      "repo": "Mathematical-Physics-Lab-",
+      "flows": [
+        "research"
+      ],
+      "url": "https://github.com/gentaron/Mathematical-Physics-Lab-"
+    },
+    {
+      "repo": "orbital-eternity",
+      "flows": [
+        "research"
+      ],
+      "url": "https://github.com/gentaron/orbital-eternity"
+    }
+  ],
   "downstream": [
     {
       "repo": "genesisvault",

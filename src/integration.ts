@@ -11,6 +11,7 @@
  */
 import type { Snapshot } from "./types.ts";
 import type { PhysicalBoard } from "./physical/board.ts";
+import type { FrontierFeed } from "./frontier.ts";
 
 export const UNIFIED_SCHEMA = "qaiz.unified-observation/1";
 export const WORLD_SCHEMA = "gentaron.world-events/1";
@@ -220,14 +221,15 @@ export function buildUnifiedObservation(
   meta: MarketMeta,
   physical: PhysicalBoard | null,
   world: WorldFeed,
-  now: number = Date.now()
+  now: number = Date.now(),
+  frontier: FrontierFeed[] = []
 ) {
   const marketAt = iso(meta?.generatedAt);
   const marketAgeHours = marketAt ? Math.round(Math.max(0, now - Date.parse(marketAt)) / 36_000) / 100 : null;
   return {
     schema: UNIFIED_SCHEMA,
     generatedAt: new Date(now).toISOString(),
-    disclaimer: "市場・潮流・物理観測は別々の測定軸です。合成スコア・因果関係・売買推奨は作りません。",
+    disclaimer: "市場・潮流・物理観測・研究フロンティアは別々の測定軸です。合成スコア・因果関係・売買推奨は作りません。",
     sources: {
       qaiz: {
         status: !meta ? "unavailable" : marketAgeHours !== null && marketAgeHours > 30 ? "stale" : "ok",
@@ -248,6 +250,10 @@ export function buildUnifiedObservation(
         generatedAt: physical?.generatedAt ?? null,
         note: "物理観測は仮説であり、市場との関連は未検証です。",
       },
+      ...Object.fromEntries(frontier.map((f) => [f.key, {
+        status: f.status, generatedAt: f.generatedAt, ageHours: f.ageHours,
+        url: f.sourceUrl, integrity: f.integrity, health: f.health, note: f.note,
+      }])),
     },
     market: meta ? { regime: meta.regime, breadth: meta.breadth } : null,
     physical: physical ? {
@@ -263,7 +269,12 @@ export function buildUnifiedObservation(
       })),
     } : null,
     world: { events: world.events, trends: world.trends },
+    frontier: frontier.map((f) => ({
+      key: f.key, repo: f.repo, label: f.label, site: f.site, status: f.status,
+      topics: f.topics, items: f.items.slice(0, 12),
+    })),
     boundaries: {
+      researchToMarketFactors: "disabled",
       worldToMarketFactors: "disabled",
       physicalToMarketFactors: "disabled",
       scoreComparability: "none",
