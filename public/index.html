@@ -4,7 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d1626">
-<title>QAIZ — 地域×セクター株式分析ターミナル</title>
+<title>QAIZ WF — 地域×セクター株式分析ターミナル</title>
+<!-- ロゴ専用の書体。使う 6 文字だけを取りに行く (text=)。取れなければ本文の書体で表示される -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&amp;text=QAIZWF&amp;display=swap">
 <link rel="icon" type="image/png" sizes="64x64" href="/qaiz-favicon.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/qaiz-icon-192.png">
@@ -66,15 +70,22 @@ button,select,input{font-family:inherit;font-size:12px;color:inherit}
 /* ---------- ヘッダー ---------- */
 header{position:sticky;top:0;z-index:50;background:var(--glass);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);border-bottom:1px solid var(--line)}
 .hbar{display:flex;align-items:center;gap:14px;padding:10px 20px;flex-wrap:wrap;max-width:1900px;margin:0 auto}
-.brand{display:flex;align-items:center;gap:9px;font-weight:800;letter-spacing:.16em;font-size:16px;color:var(--text)}
+.brand{display:flex;align-items:center;gap:9px;font-family:"Orbitron",var(--sans);font-weight:900;letter-spacing:.14em;font-size:17px;color:var(--text);white-space:nowrap}
 .brand .logo{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;color:var(--accentInk);font-size:12px;letter-spacing:0;box-shadow:var(--shadow)}
 .brand span{color:var(--accent)}
+.brand .txt{display:inline-flex;align-items:baseline}
+/* WF = World Field。本体より細く、紺→ベージュのグラデーションで添える */
+.brand .wf{margin-left:.45em;font-weight:700;font-size:.78em;letter-spacing:.18em;color:var(--accent2);
+  background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 .tagline{color:var(--muted);font-size:11px;border-left:1px solid var(--line);padding-left:12px}
 .spacer{flex:1}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;font-size:11px;background:var(--panel2);white-space:nowrap}
 .chip b{font-weight:600}
 .dot{width:7px;height:7px;border-radius:50%;display:inline-block;box-shadow:0 0 0 3px color-mix(in srgb,currentColor 0%,transparent)}
 #regimechips{display:flex;gap:6px;flex-wrap:wrap}
+/* ヘッダーのレジーム表示は一目で読めることが最優先。本文のチップより大きく・明るく */
+#regimechips .chip{font-size:12.5px;font-weight:600;padding:5px 12px;color:var(--text);border-color:var(--line2);background:var(--panel3)}
+#regimechips .chip .dot{width:8px;height:8px}
 button.act{background:var(--panel);border:1px solid var(--line);color:var(--text);padding:6px 14px;border-radius:999px;cursor:pointer;transition:border-color .15s,color .15s,background .15s}
 button.act:hover{border-color:var(--accent);color:var(--accent)}
 button.act:disabled{opacity:.5;cursor:default}
@@ -325,7 +336,7 @@ tbody tr.click{cursor:pointer}
 @media (max-width:640px){
   :root{--navh:64px}
   body{font-size:14px}
-  html{scroll-padding-top:124px}
+  html{scroll-padding-top:164px}
 
   /* backdrop-filter を持つ要素は position:fixed の子孫の包含ブロックになる。
      付けたままだと下部固定のタブがヘッダーの中に閉じ込められる */
@@ -334,10 +345,13 @@ tbody tr.click{cursor:pointer}
   .brand{font-size:15px}
   .tagline{display:none}
   #stamp{display:none}
-  /* レジームのチップは 1 行で横に流す。折り返すとヘッダーが画面の 1/4 を占める */
-  #regimechips{flex-wrap:nowrap;overflow-x:auto;min-width:0;flex:1;scrollbar-width:none}
+  /* レジームのチップはロゴの横だと切れて読めないので、2 段目に横幅いっぱいで置く。
+     折り返しはしない (折り返すとヘッダーが画面の 1/4 を占める) */
+  .hbar{flex-wrap:wrap;row-gap:8px}
+  .brand .logo{display:none}
+  header .spacer{display:block;flex:1}
+  #regimechips{order:10;flex:0 0 100%;flex-wrap:nowrap;overflow-x:auto;min-width:0;scrollbar-width:none}
   #regimechips::-webkit-scrollbar{display:none}
-  header .spacer{display:none}
   #refresh{width:44px;height:44px;padding:0}
   #refresh .lbl{display:none}
 
@@ -357,7 +371,7 @@ tbody tr.click{cursor:pointer}
   .summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
   .kpi{padding:11px 12px;border-radius:12px}
   .kpi .v{font-size:15.5px}
-  .jump{position:sticky;top:56px;z-index:40;margin:0 -12px 10px;padding:8px 12px;background:var(--glass);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+  .jump{position:sticky;top:100px;z-index:40;margin:0 -12px 10px;padding:8px 12px;background:var(--glass);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
   .jump a{padding:8px 13px;font-size:12px}
   .sec-title{margin:18px 2px 8px}
   .seg{display:flex}
@@ -427,7 +441,6 @@ tbody tr.click{cursor:pointer}
 @media (max-width:380px){
   .hrow{grid-template-columns:1fr}
   .brand{font-size:14px}
-  .brand .txt{display:none}
   nav button{min-width:58px;font-size:10px}
   .kpi .v{font-size:14px}
 }
@@ -447,7 +460,7 @@ tbody tr.click{cursor:pointer}
 <body>
 <header>
   <div class="hbar">
-    <div class="brand"><span class="logo">Q</span><span class="txt">QA<span>I</span>Z</span></div>
+    <div class="brand" aria-label="QAIZ WF"><span class="logo">Q</span><span class="txt">QA<span>I</span>Z<span class="wf">WF</span></span></div>
     <div class="tagline">地域 × セクター 株式分析ターミナル</div>
     <div id="regimechips"></div>
     <div class="spacer"></div>
