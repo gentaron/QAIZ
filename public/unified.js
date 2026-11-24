@@ -189,7 +189,7 @@ function viewUnified() {
     (d.sources?.mpl ? unifiedSource("数理物理", d.sources.mpl) : "") +
     (d.sources?.orbital ? unifiedSource("ディープテック", d.sources.orbital) : "") + '</div>' : "";
   const heading = '<div class="u-head"><div><div class="sec-title">世界 × 市場 × 現実世界</div>' +
-    '<p class="muted">UNDERCURRENTとQAIZの観測を同じ時間軸で確認する。異なるスコアを合算しない。</p></div>' +
+    '<p class="muted">UNDERCURRENTとQAIZの観測を同じ時間軸で確認する。異なるスコアを合算しない。</p><p><a href="/worldfield.html">World Field：世界状態の観測・研究</a></p></div>' +
     '<button type="button" class="act" id="unified-retry" ' +
     (UNIFIED_UI.loading ? 'disabled' : '') + '>接続・データを再確認</button></div>';
   if (UNIFIED_UI.error) return heading + '<div class="panel"><div class="pad err">' +
