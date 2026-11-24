@@ -31,7 +31,8 @@ try { const t = localStorage.getItem("qaiz-theme"); if (t === "light" || t === "
   --pos:#5cbf8f; --neg:#e27463; --warn:#e3b45f;
   --shadow:0 1px 0 rgba(255,255,255,.03) inset, 0 8px 24px -12px rgba(0,0,0,.55);
   --glass:rgba(13,22,38,.82);
-  --r:14px; --r-sm:9px;
+  --r:22px; --r-sm:14px; --r-lg:28px;
+  --ease:cubic-bezier(.2,.8,.2,1); --spring:cubic-bezier(.34,1.56,.64,1);
   --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Roboto Mono",monospace;
   --sans:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Segoe UI",sans-serif;
   --navh:0px;
@@ -402,7 +403,7 @@ tbody tr.click{cursor:pointer}
   .frow button[data-role=del]{min-width:36px;min-height:36px}
 
   /* 入れ子の縦スクロールは指が表の上にあるとページが動かなくなるので外す */
-  .scroll{max-height:none;overflow-x:auto;overflow-y:visible}
+  .scroll{max-height:none;overflow:visible}
   th{position:static}
   td,th{padding:9px 10px}
   table{font-size:12.5px}
@@ -432,9 +433,6 @@ tbody tr.click{cursor:pointer}
   .sheet-h>.spacer{display:none}
   .sheet>div{padding:12px !important}
 
-  .chartwrap>svg{min-width:600px}
-  .rrgwrap{overflow-x:auto}
-  .rrgwrap>svg{min-width:560px}
 }
 
 /* ---- 小型スマートフォン ---- */
@@ -463,10 +461,6 @@ html{-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased;
 .scroll-x,.chartwrap,.rrgwrap,.heatgrid,nav,.jump,#regimechips,.hx{scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
 *::-webkit-scrollbar:horizontal{height:0;display:none}
 .scroll-x::-webkit-scrollbar,.chartwrap::-webkit-scrollbar,.rrgwrap::-webkit-scrollbar,.heatgrid::-webkit-scrollbar,.hx::-webkit-scrollbar{display:none}
-/* 端のフェード。--fl / --fr は JS が 0 か 1 を入れる (スクロールできる側だけ薄くする) */
-.fades{--fl:0;--fr:0;
-  -webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,calc(1 - var(--fl))) 0,#000 28px,#000 calc(100% - 56px),rgba(0,0,0,calc(1 - var(--fr))) 100%);
-          mask-image:linear-gradient(90deg,rgba(0,0,0,calc(1 - var(--fl))) 0,#000 28px,#000 calc(100% - 56px),rgba(0,0,0,calc(1 - var(--fr))) 100%)}
 /* チップの列は指を離した位置で 1 個ずつ揃う */
 nav,.jump,#regimechips{scroll-snap-type:x proximity}
 nav>*,.jump>*,#regimechips>*{scroll-snap-align:start}
@@ -476,19 +470,138 @@ nav>*,.jump>*,#regimechips>*{scroll-snap-align:start}
   button:active,.jump a:active,nav button:active{transform:scale(.96)}
   tr.click:active{transform:scale(.995)}
 }
-/* 見出しと値の 2 列 (相場レジームの根拠など)。表にすると値の列が潰れて縦書きになる */
-.kv{display:grid;grid-template-columns:minmax(9em,40%) 1fr;gap:8px 16px;font-size:12px;margin:0}
-.kv dt{color:var(--muted)}
-.kv dt,.kv dd{text-align:left;font-family:var(--sans)}
-.kv dd{margin:0;color:var(--text);line-height:1.5}
+/* 見出しと値の 2 列 (相場レジームの根拠など、値が文章のもの)。表にすると値の列が潰れて縦書きになる。
+   数値の .kv (右寄せ・等幅) とは別物 */
+.kvs{display:grid;grid-template-columns:minmax(9em,40%) 1fr;gap:8px 16px;font-size:12px;margin:0}
+.kvs dt{color:var(--muted)}
+.kvs dd{margin:0;color:var(--text);line-height:1.5}
 @media (max-width:640px){
-  .kv{grid-template-columns:1fr;gap:2px}
-  .kv dt{font-size:11.5px;margin-top:10px}
-  .kv dt:first-child{margin-top:0}
-  .kv dd{font-size:13.5px}
+  .kvs{grid-template-columns:1fr;gap:2px}
+  .kvs dt{font-size:11.5px;margin-top:10px}
+  .kvs dt:first-child{margin-top:0}
+  .kvs dd{font-size:13.5px}
   /* RRG はスマホ用の寸法で描き直すので、横に送らずに画面幅へ収める */
   .rrgwrap{overflow:visible}
   .rrgwrap>svg{min-width:0 !important}
+}
+/* ================================================================== *
+ * 形と動き — 横スクロールは無し。角は丸く。触ったものは必ず動いて応える。
+ * ================================================================== */
+/* --- 横に送る場所を作らない --- */
+nav{flex-wrap:wrap;overflow:visible;gap:2px}
+@media (min-width:641px){nav button{padding:7px 11px;gap:6px}}
+.jump{flex-wrap:wrap;overflow:visible}
+.jump a{flex:0 0 auto}
+#regimechips{flex-wrap:wrap !important;overflow:visible !important}
+.scroll-x{overflow:visible}
+.chartwrap{overflow:visible}
+.chartwrap>svg,.rrgwrap>svg{min-width:0 !important;max-width:100%}
+.heatgrid{overflow:visible}
+
+/* --- はみ出す表は 1 行 = 1 枚のカードに組み替える (JS が .cards を付ける) --- */
+table.cards,table.cards tbody{display:block;width:100%}
+table.cards thead{display:none}
+table.cards tbody{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px;padding:10px}
+table.cards tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;padding:14px 16px;
+  border:1px solid var(--line);border-radius:var(--r);background:var(--panel2);
+  animation:qzIn .45s var(--ease) both;animation-delay:calc(min(var(--i,0),14) * 28ms)}
+table.cards td{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:3px;padding:0;border:none;
+  text-align:left;white-space:normal;position:static !important;background:none !important;box-shadow:none !important;min-width:0;overflow-wrap:anywhere}
+table.cards td::before{content:attr(data-label);font-size:10.5px;color:var(--muted);font-family:var(--sans);letter-spacing:.03em;font-weight:500}
+table.cards td[data-label=""]::before{display:none}
+table.cards td[data-title]{grid-column:1/-1;order:-1;font-size:15px;font-weight:600;font-family:var(--sans)}
+table.cards td[data-title]::before{display:none}
+table.cards tr.click{cursor:pointer}
+table.cards tr.click:hover{border-color:var(--accent)}
+
+/* --- 丸み --- */
+.panel,.kpi,.ocard,.newsitem,.hcell,.sheet{border-radius:var(--r)}
+.hcell{border-radius:var(--r-sm)}
+input,select,textarea{border-radius:var(--r-sm) !important}
+button,.chip,.tag,.jump a,nav button{border-radius:999px}
+#refresh,.close,#theme{border-radius:999px}
+.sheet-h{border-radius:var(--r-lg) var(--r-lg) 0 0}
+.panel h3{border-radius:var(--r) var(--r) 0 0}
+.panel table tr:last-child td{border-bottom:none}
+
+/* --- 動き --- */
+@keyframes qzIn{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes qzFade{from{opacity:0}to{opacity:1}}
+@keyframes qzUp{from{transform:translateY(100%)}to{transform:none}}
+@keyframes qzPop{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes qzOut{to{opacity:0;transform:translateY(16px) scale(.98)}}
+@keyframes qzSpin{to{transform:rotate(360deg)}}
+@keyframes qzPulse{0%,100%{opacity:1}50%{opacity:.45}}
+
+/* 画面の切り替え: 中身が下から順に立ち上がる */
+#view.enter>*{animation:qzIn .5s var(--ease) both}
+#view.enter>*:nth-child(2){animation-delay:.04s}#view.enter>*:nth-child(3){animation-delay:.08s}
+#view.enter>*:nth-child(4){animation-delay:.12s}#view.enter>*:nth-child(5){animation-delay:.16s}
+#view.enter>*:nth-child(n+6){animation-delay:.2s}
+/* スクロールで現れるパネル */
+.reveal{opacity:0;transform:translateY(18px) scale(.99);transition:opacity .6s var(--ease),transform .6s var(--ease)}
+.reveal.in{opacity:1;transform:none}
+/* 触れたら浮く (指ではなくマウスのときだけ) */
+@media (hover:hover){
+  .panel,.kpi,.ocard,.hcell{transition:transform .35s var(--ease),box-shadow .35s var(--ease),border-color .2s}
+  .kpi:hover,.ocard:hover,.hcell:hover{transform:translateY(-3px);box-shadow:0 18px 40px -22px rgba(0,0,0,.7)}
+  button:hover,.jump a:hover,.chip:hover{transform:translateY(-1px)}
+}
+/* 押したら沈む */
+button,.chip,.jump a,nav button,tr.click,.kpi,.hcell,.ocard summary,select{transition:transform .25s var(--spring),background .2s,border-color .2s,color .2s,box-shadow .25s}
+button:active,.jump a:active,nav button:active,.kpi:active,.hcell:active{transform:scale(.95) !important}
+tr.click:active{transform:scale(.985)}
+/* 選んだタブはばねで膨らむ */
+nav button.on{animation:qzPop .45s var(--spring)}
+/* モーダル: 背景はふわっと、シートは下からせり上がる (PC は浮き上がる) */
+#modal.on{animation:qzFade .3s var(--ease) both}
+#modal.on .sheet{animation:qzPop .5s var(--spring) both}
+#modal.closing{animation:qzFade .25s var(--ease) reverse both}
+#modal.closing .sheet{animation:qzOut .25s var(--ease) both}
+/* 開閉 (details) */
+details>summary{transition:color .2s}
+details[open]>*:not(summary){animation:qzIn .35s var(--ease) both}
+details>summary::marker{content:""}
+/* 読み込み中 */
+.loading{animation:qzPulse 1.4s ease-in-out infinite}
+#refresh.busy .ico{animation:qzSpin .9s var(--ease) infinite}
+/* 値が変わったときの点滅 (JS が .flash を付ける) */
+.chip{transition:background .3s,border-color .3s,transform .25s var(--spring)}
+
+/* --- すべてのタブのシート (スマホ下部の「すべて」) --- */
+#tabsheet{position:fixed;inset:0;z-index:90;display:none;background:color-mix(in srgb,var(--bg) 55%,rgba(0,0,0,.55));
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#tabsheet.on{display:block;animation:qzFade .25s var(--ease) both}
+#tabsheet .ts{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));padding:18px 14px 14px;
+  background:var(--panel);border:1px solid var(--line2);border-radius:var(--r-lg);box-shadow:0 30px 80px -20px rgba(0,0,0,.7);
+  animation:qzUp .45s var(--spring) both}
+#tabsheet.closing{animation:qzFade .22s var(--ease) reverse both}
+#tabsheet.closing .ts{animation:qzOut .22s var(--ease) both}
+#tabsheet .grab{width:40px;height:5px;border-radius:999px;background:var(--line2);margin:-6px auto 14px}
+#tabsheet .tg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#tabsheet .tg button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 6px;border-radius:var(--r);
+  border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:12px;cursor:pointer;
+  animation:qzIn .4s var(--ease) both;animation-delay:calc(var(--i,0) * 22ms)}
+#tabsheet .tg button svg{width:24px;height:24px}
+#tabsheet .tg button.on{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--panel2))}
+
+@media (max-width:640px){
+  /* 下部のタブは 5 個だけ。残りは「すべて」から */
+  nav{flex-wrap:nowrap;justify-content:space-around;overflow:visible}
+  nav button{flex:1 1 0;min-width:0;border-radius:var(--r-sm)}
+  nav button{padding:6px 1px !important;font-size:10px !important;letter-spacing:-.04em}
+  nav button span{max-width:100%;white-space:nowrap}
+  .jump{position:static;margin:0 0 12px;padding:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+  .sheet{border-radius:var(--r-lg) var(--r-lg) 0 0;margin-top:24px;min-height:calc(100% - 24px)}
+  .sheet-h{border-radius:var(--r-lg) var(--r-lg) 0 0}
+  #modal.on .sheet{animation:qzUp .5s var(--spring) both}
+  .panel{border-radius:var(--r)}
+  .kpi{border-radius:var(--r-sm)}
+  table.cards tbody{padding:10px 8px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none !important;transition:none !important}
+  .reveal{opacity:1;transform:none}
 }
 </style>
 <link rel="stylesheet" href="/unified.css">
@@ -851,7 +964,7 @@ function panelRegime(r) {
         <span class="chip"><b class="${v[1]}">${v[0]}</b></span>
         <span class="chip"><b class="${a[1]}">${a[0]}</b></span>
       </div>
-      <dl class="kv">
+      <dl class="kvs">
         ${r.evidence.map((e) => `<dt>${esc(e.name)}</dt><dd>${esc(e.reading)}</dd>`).join("")}
       </dl>
       <div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px">
@@ -1524,6 +1637,7 @@ async function openSymbol(sym) {
       api(`/api/history/${encodeURIComponent(sym)}?points=300`).catch(() => null),
     ]);
     sheet.innerHTML = symbolSheet(d, hist);
+    polish(sheet);
     sheet.querySelectorAll("[data-close]").forEach((b) => b.onclick = closeModal);
     sheet.querySelectorAll("tr[data-sym]").forEach((tr) => tr.onclick = () => openSymbol(tr.dataset.sym));
   } catch (e) {
@@ -1532,9 +1646,9 @@ async function openSymbol(sym) {
   }
 }
 function closeModal() {
-  document.getElementById("modal").classList.remove("on");
+  const m = document.getElementById("modal");
   S.modalSym = null;
-  document.body.style.overflow = "";
+  animateOut(m, () => { m.classList.remove("on"); document.body.style.overflow = ""; });
 }
 
 function symbolSheet(d, hist) {
@@ -2512,18 +2626,53 @@ const ICON = {
 };
 const svgIcon = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k] || ""}</svg>`;
 
+/* スマホの下部タブは 4 つ + 「すべて」。11 個を横に送らせない */
+const PRIMARY_TABS = ["overview", "sectors", "screener", "rotation"];
+const PHONE = matchMedia("(max-width:640px)");
+const MORE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2.5"/><rect x="14" y="3" width="7" height="7" rx="2.5"/><rect x="3" y="14" width="7" height="7" rx="2.5"/><rect x="14" y="14" width="7" height="7" rx="2.5"/></svg>';
+function goTab(k) {
+  if (S.tab === k) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+  S.tab = k;
+  render();
+  window.scrollTo({ top: 0 });
+}
 function renderNav() {
-  document.getElementById("nav").innerHTML = TABS.map(([k, t]) =>
-    `<button data-tab="${k}" class="${S.tab === k ? "on" : ""}" ${S.tab === k ? 'aria-current="page"' : ""}>${svgIcon(k)}<span>${t}</span></button>`).join("");
-  document.querySelectorAll("nav button").forEach((b) => b.onclick = () => {
-    if (S.tab === b.dataset.tab) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
-    S.tab = b.dataset.tab;
-    render();
-    window.scrollTo({ top: 0 });
-  });
-  // 選択中のタブが下部バーの画面外にあれば見える位置まで寄せる
-  const on = document.querySelector("nav button.on");
-  if (on && on.scrollIntoView) on.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+  const btn = ([k, t]) =>
+    `<button data-tab="${k}" class="${S.tab === k ? "on" : ""}" ${S.tab === k ? 'aria-current="page"' : ""}>${svgIcon(k)}<span>${t}</span></button>`;
+  const nav = document.getElementById("nav");
+  if (PHONE.matches) {
+    const inPrimary = PRIMARY_TABS.includes(S.tab);
+    const cur = TABS.find(([k]) => k === S.tab);
+    nav.innerHTML = TABS.filter(([k]) => PRIMARY_TABS.includes(k)).map(btn).join("") +
+      `<button data-more class="${inPrimary ? "" : "on"}" aria-haspopup="dialog">${inPrimary ? MORE_ICON : svgIcon(S.tab)}<span>${inPrimary ? "すべて" : esc(cur ? cur[1] : "すべて")}</span></button>`;
+  } else {
+    nav.innerHTML = TABS.map(btn).join("");
+  }
+  nav.querySelectorAll("button[data-tab]").forEach((b) => b.onclick = () => goTab(b.dataset.tab));
+  const more = nav.querySelector("[data-more]");
+  if (more) more.onclick = openTabSheet;
+}
+PHONE.addEventListener("change", () => { renderNav(); polish(document); });
+
+function openTabSheet() {
+  let el = document.getElementById("tabsheet");
+  if (!el) { el = document.createElement("div"); el.id = "tabsheet"; document.body.appendChild(el); }
+  el.innerHTML = `<div class="ts" role="dialog" aria-label="すべてのタブ"><div class="grab"></div><div class="tg">${
+    TABS.map(([k, t], i) => `<button data-tab="${k}" class="${S.tab === k ? "on" : ""}" style="--i:${i}">${svgIcon(k)}<span>${t}</span></button>`).join("")}</div></div>`;
+  el.className = "on";
+  el.onclick = (e) => { if (e.target === el) closeTabSheet(); };
+  el.querySelectorAll("button[data-tab]").forEach((b) => b.onclick = () => { closeTabSheet(); goTab(b.dataset.tab); });
+}
+function closeTabSheet() {
+  const el = document.getElementById("tabsheet");
+  if (!el || !el.classList.contains("on")) return;
+  animateOut(el, () => { el.className = ""; });
+}
+/** 閉じるアニメーションを見せてから消す。動きを減らす設定なら即座に */
+function animateOut(el, done) {
+  if (matchMedia("(prefers-reduced-motion:reduce)").matches) { done(); return; }
+  el.classList.add("closing");
+  setTimeout(() => { el.classList.remove("closing"); done(); }, 230);
 }
 
 /* ---------- 配色の切り替え ---------- */
@@ -2538,14 +2687,19 @@ function renderThemeButton() {
   if (meta) meta.content = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
 }
 document.getElementById("theme").onclick = () => {
-  const next = currentTheme() === "light" ? "dark" : "light";
-  document.documentElement.dataset.theme = next;
-  try { localStorage.setItem("qaiz-theme", next); } catch (e) { /* 保存できなくても切替自体は効く */ }
-  loadPalette();
-  renderThemeButton();
-  renderChips();
-  render();
-  if (document.getElementById("modal").classList.contains("on") && S.modalSym) openSymbol(S.modalSym);
+  // 配色の切り替えは画面全体をクロスフェードさせる (対応ブラウザのみ。非対応なら即切替)
+  const flip = () => {
+    const next = currentTheme() === "light" ? "dark" : "light";
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem("qaiz-theme", next); } catch (e) { /* 保存できなくても切替自体は効く */ }
+    loadPalette();
+    renderThemeButton();
+    renderChips();
+    render();
+    if (document.getElementById("modal").classList.contains("on") && S.modalSym) openSymbol(S.modalSym);
+  };
+  if (document.startViewTransition && !matchMedia("(prefers-reduced-motion:reduce)").matches) document.startViewTransition(flip);
+  else flip();
 };
 renderThemeButton();
 
@@ -2572,27 +2726,57 @@ function render() {
     return;
   }
   attach();
-  watchEdges();
+  view.classList.remove("enter");
+  void view.offsetWidth; // アニメーションを毎回最初から再生させる
+  view.classList.add("enter");
+  polish(view);
 }
 
-/* ---------- 横に送れる場所の端のフェード ---------- *
- * スクロールバーを出さない代わりに、まだ続きがある側の端だけを薄くする。 */
-const HX = ".scroll-x,.chartwrap,.rrgwrap,.heatgrid,nav,.jump,#regimechips,.scroll";
-function edge(el) {
-  const max = el.scrollWidth - el.clientWidth;
-  if (max <= 2) { el.classList.remove("fades"); return; }
-  el.classList.add("fades");
-  // 表は先頭列 (銘柄名) が左に貼り付いているので、左端は薄くしない
-  el.style.setProperty("--fl", el.scrollLeft > 2 && !el.querySelector("table") ? "1" : "0");
-  el.style.setProperty("--fr", el.scrollLeft < max - 2 ? "1" : "0");
+/* ---------- 仕上げ: 表のカード化・出現アニメーション ---------- *
+ * はみ出す表は横に送らせず、1 行 = 1 枚のカードに組み替える。収まる表は表のまま。 */
+function cardify(table) {
+  const heads = [...table.querySelectorAll("thead th")].map((th) => th.textContent.replace(/[▲▼]/g, "").trim());
+  table.querySelectorAll("tbody tr").forEach((tr, ri) => {
+    const tds = [...tr.children];
+    let titled = false;
+    tds.forEach((td, i) => {
+      if (td.dataset.label === undefined) td.dataset.label = heads[i] ?? "";
+      if (!titled && td.classList.contains("l") && td.textContent.trim()) { td.dataset.title = ""; titled = true; }
+    });
+    tr.style.setProperty("--i", String(ri));
+  });
+  table.classList.remove("cards");
+  const box = table.parentElement;
+  if (box && table.scrollWidth > box.clientWidth + 2) table.classList.add("cards");
 }
-function watchEdges() {
-  requestAnimationFrame(() => document.querySelectorAll(HX).forEach((el) => {
-    edge(el);
-    if (!el.dataset.edge) { el.dataset.edge = "1"; el.addEventListener("scroll", () => edge(el), { passive: true }); }
-  }));
+let revealer = null;
+function polish(root) {
+  if (!root) return;
+  requestAnimationFrame(() => {
+    root.querySelectorAll("table").forEach(cardify);
+    if (!revealer && "IntersectionObserver" in window) {
+      revealer = new IntersectionObserver((es) => es.forEach((e) => {
+        if (e.isIntersecting) { e.target.classList.add("in"); revealer.unobserve(e.target); }
+      }), { rootMargin: "0px 0px -6% 0px" });
+    }
+    if (revealer) root.querySelectorAll(".panel:not(.reveal)").forEach((el) => {
+      // 最初から画面内にあるものは、画面切り替えのアニメーションに任せる
+      if (el.getBoundingClientRect().top < innerHeight) return;
+      el.classList.add("reveal");
+      revealer.observe(el);
+    });
+  });
 }
-addEventListener("resize", watchEdges, { passive: true });
+// 並べ替えや非同期の読み込みで表が描き直されたら、もう一度組み替える
+let polishQueued = false;
+new MutationObserver(() => {
+  if (polishQueued) return;
+  polishQueued = true;
+  requestAnimationFrame(() => { polishQueued = false; polish(document.getElementById("view")); polish(document.getElementById("sheet")); });
+}).observe(document.body, { childList: true, subtree: true });
+
+let resizeT = 0;
+addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(() => polish(document), 150); }, { passive: true });
 
 function attach() {
   const uRetry = document.getElementById("unified-retry");
