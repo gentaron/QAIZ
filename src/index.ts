@@ -44,6 +44,8 @@ import { SERIES_PREFIX, loadIndex, loadSeriesMany, physicalExportPage } from "./
 import type { StoredSeries } from "./physical/store.ts";
 import { kvGet } from "./storage.ts";
 
+import { WORLD_FIELD_CRON, capture as captureWorldField, current as currentWorldField, history as worldFieldHistory } from "./worldfield/archive.ts";
+
 export { AnalyticsStore };
 
 /** 物理データ収集の cron 式。wrangler.toml の [triggers] と一字一句同じにすること */
@@ -232,6 +234,16 @@ async function handleApi(
 ): Promise<Response> {
   const path = url.pathname;
 
+  if (path === "/api/worldfield" && request.method === "GET") {
+    return cached(new Request(url.origin + path), ctx, 300, async () => json(await currentWorldField(env), 200, 300));
+  }
+  if (path === "/api/worldfield/history" && request.method === "GET") {
+    const now = Date.now();
+    const end = url.searchParams.get("end") ?? new Date(now).toISOString().slice(0,10);
+    const days = Number(url.searchParams.get("days") ?? 30);
+    try { return json(await worldFieldHistory(env,end,days,now),200,300); }
+    catch(e) { if(e instanceof RangeError) return json({error:"invalid end date"},400); throw e; }
+  }
   if (path === "/api/unified") {
     // Market and physical boards stay independent. No news/physical data is
     // back-fed into sector scores or forecasts. Partial outages return 200
@@ -860,8 +872,12 @@ export default {
   },
 
   async scheduled(c: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
-    // cron は 2 本ある (wrangler.toml)。発火ごとにサブリクエストの上限は別勘定なので、
+    // cron は独立している (wrangler.toml)。発火ごとにサブリクエストの上限は別勘定なので、
     // 物理データの収集を分けておけば、価格の収集の予算を 1 本も食わない。
+    if (c.cron === WORLD_FIELD_CRON) {
+      ctx.waitUntil(captureWorldField(env, c.scheduledTime));
+      return;
+    }
     if (c.cron === PHYSICAL_CRON) {
       ctx.waitUntil(runPhysical(env).then(() => undefined));
       return;
