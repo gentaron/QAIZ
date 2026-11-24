@@ -377,12 +377,81 @@ def _run_r002(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_r003(args: argparse.Namespace) -> int:
+    """R003: World Field の日次観測 (事前登録・検出力・PR #87 ルールの偽陽性率)。"""
+    from .experiments import log as experiment_log
+    from .experiments import r003_worldfield
+
+    try:
+        res = r003_worldfield.run(DATA_DIR / "raw", DATA_DIR / "point_in_time" / "worldfield", quick=args.quick)
+    except FileNotFoundError as e:
+        print(str(e), file=sys.stderr)
+        return 3
+
+    main = res["main"]
+    pr87 = res["null_calibration"]["pr87_rule"]
+    pre = res["null_calibration"]["preregistered_rule"]
+    power = {p["ic"]: p for p in res["power"]["table"]}
+    pr87_txt = " / ".join(f"{d['rows']}行 {d['pr87_candidate_rate']:.0%}" for d in pr87)
+    pre_txt = " / ".join(f"{d['rows']}行 {d['preregistered_false_positive_rate']:.1%}" for d in pre)
+    conclusion = (
+        f"主仮説は未判定 ({main['reason']})。"
+        f"PR #87 の判定ルールは、リターンと無関係な特徴量でも 'candidate' を出す (偽陽性率 {pr87_txt})。"
+        f"事前登録した単変量・ボンフェローニの検定の偽陽性率は {pre_txt}。"
+        f"日次 1 本の時系列で IC 0.05 を検出力 80% で見分けるには {power[0.05]['trading_days']} 取引日 "
+        f"(約 {power[0.05]['years']} 年)、IC 0.10 でも {power[0.1]['trading_days']} 取引日 "
+        f"(約 {power[0.1]['years']} 年) が要る。"
+    )
+    result = experiment_log.ExperimentResult(
+        experiment_id="R003",
+        title=res["title"],
+        status="SUCCESS",
+        hypothesis="World Field の日次観測 (5 本の比率) のいずれかが、観測直後の米国セッション (^GSPC) の"
+                   "リターンと単調な関係を持つ。",
+        conclusion=conclusion,
+        evidence_level=main["evidence_level"],
+        data_is_synthetic=False,
+        dataset_version=f"yahoo-chart:^GSPC:{res['data']['first_session']}..{res['data']['last_session']}"
+                        f" + worldfield-archive:{res['data']['archive_observations']}obs",
+        feature_version="qaiz.worldfield/1@src/worldfield/state.ts",
+        model_version="単変量 rank IC (学習なし)",
+        training_period="なし (学習しない)",
+        test_period=f"{main['first_session']} 〜 {main['last_session']}" if main["rows"] else "観測なし",
+        parameters={"preregistration": res["preregistration"], "quick": bool(args.quick)},
+        transaction_costs={"note": "リターンの方向の検定のみ。売買はしないのでコストは未適用"},
+        metrics=res,
+        failure_reason=None,
+        n_tests_run=res["n_tests"],
+        run_context={"git_revision": git_revision(), "seed": r003_worldfield.SEED},
+    )
+    path = experiment_log.save(result)
+    print(f"\n== R003: {res['title']} ==")
+    print(f"  観測        : {res['data']['archive_observations']} 日 / ラベル付き {main['rows']} 行")
+    print(f"  証拠の強さ  : {main['evidence_level']}")
+    print(f"  結論        : {conclusion}")
+    print(f"  結果        : {path}")
+    return 0
+
+
+def cmd_worldfield_sync(args: argparse.Namespace) -> int:
+    """World Field の日次観測を data/point_in_time/worldfield/ に取り込む (上書きしない)。"""
+    from . import worldfield
+
+    out = Path(args.out or (DATA_DIR / "point_in_time" / "worldfield"))
+    res = worldfield.sync(args.url, out)
+    print(f"新規 {res['written']} 日 / 既存のため不変 {res['skipped_existing']} 日 → {res['dir']}")
+    print("先勝ち。既存の観測は書き換えない。消すと二度と取り直せないので commit すること。")
+    return 0
+
+
 def cmd_run(args: argparse.Namespace) -> int:
     """研究を実行する。"""
     if args.experiment.upper() == "R002":
         return _run_r002(args)
+    if args.experiment.upper() == "R003":
+        return _run_r003(args)
     if args.experiment.upper() != "R001":
-        print(f"未実装の実験: {args.experiment} (R001 / R002)", file=sys.stderr)
+        print(f"未実装の実験: {args.experiment} (R001 / R002 / R003)", file=sys.stderr)
         return 2
 
     from .experiments import r001_margin
@@ -481,6 +550,11 @@ def main(argv: list[str] | None = None) -> int:
     cr.add_argument("--raw", default=None, help="Yahoo の保存済み応答の置き場 (既定: data/raw/yahoo)")
     cr.add_argument("--out", default=None)
     cr.set_defaults(fn=cmd_correlation_report)
+
+    wf = sub.add_parser("worldfield-sync", help="World Field の日次観測を取り込む (上書きしない)")
+    wf.add_argument("--url", required=True, help="QAIZ Worker のベースURL")
+    wf.add_argument("--out", default=None, help="既定: data/point_in_time/worldfield")
+    wf.set_defaults(fn=cmd_worldfield_sync)
 
     pd_ = sub.add_parser("dictionary", help="DATA_DICTIONARY.md を再生成")
     pd_.add_argument("--check", action="store_true", help="更新せず差分の有無だけ検査 (CI用)")

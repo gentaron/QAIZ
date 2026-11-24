@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QAIZ World Field</title>
+<style>
+:root{color-scheme:dark; font-family:system-ui,sans-serif;background:#101722;color:#e3e9f1}body{max-width:1000px;margin:0 auto;padding:24px 16px}a{color:#a6c8ff}h1{font-size:1.7rem;margin-bottom:.35rem}p{line-height:1.6;color:#b9c5d5}section{border:1px solid #354258;border-radius:12px;padding:16px;margin:16px 0;background:#182233}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.metric{border:1px solid #3b4b63;border-radius:8px;padding:12px}.value{font-size:1.8rem;font-variant-numeric:tabular-nums}.small{font-size:.8rem;color:#aebace;overflow-wrap:anywhere}progress{width:100%;accent-color:#81a7de}button{font:inherit;padding:10px;border-radius:6px;cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere}table{width:100%;border-collapse:collapse;font-size:.85rem}td,th{text-align:left;padding:8px;border-bottom:1px solid #354258}.scroll{overflow-x:auto}
+</style></head><body><a href="/">QAIZ ダッシュボードへ</a><h1>World Field / 世界状態観測</h1>
+<p>市場・公開トレンド・物理系列の観測代理変数。内心の推定ではありません。モデルの外部検証前に予測確率を出しません。</p>
+<button id="refresh">再読込</button> <span id="status" role="status">読み込み中</span>
+<section><h2>観測状態</h2><div id="cards" class="cards"></div><p id="sources"></p></section>
+<section><h2>前日比</h2><p>前日の記録との比率の差（ポイント）。各軸は独立で、合算した総合スコアは作りません。</p><div id="distance"></div></section>
+<section><h2>予測研究</h2><p id="prediction"></p><p>検証対象は観測直後の米国セッション（S&amp;P 500）の終値→終値リターン。検証は研究ラボの R003 で行い、実観測が 250 取引日たまるまで判定しません。必要な観測日数の見積もりも R003 にあります。</p></section>
+<section><h2>実観測履歴・直近30日</h2><p id="coverage"></p><div class="scroll"><table><thead><tr><th>観測UTC</th><th>200日線</th><th>上昇比率</th><th>話題スコア</th><th>急上昇比率</th><th>物理異常比率</th></tr></thead><tbody id="history"></tbody></table></div><p><a href="/api/worldfield/history?days=30">研究用JSON</a></p></section>
+<script src="/worldfield.js" defer></script></body></html>
