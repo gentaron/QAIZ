@@ -454,6 +454,42 @@ tbody tr.click{cursor:pointer}
 @media (prefers-reduced-motion:reduce){
   *{transition:none !important;animation:none !important}
 }
+/* ------------------------------------------------------------------ *
+ * タッチの層 — 横スクロールバーを出さず、「続きがある」ことは端のフェードで伝える。
+ * バーは操作に使われない (指でなぞるのは中身) のに、表の下に灰色の線を残すだけだった。
+ * ------------------------------------------------------------------ */
+html{-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+.scroll-x,.chartwrap,.rrgwrap,.heatgrid,nav,.jump,#regimechips,.hx{scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+*::-webkit-scrollbar:horizontal{height:0;display:none}
+.scroll-x::-webkit-scrollbar,.chartwrap::-webkit-scrollbar,.rrgwrap::-webkit-scrollbar,.heatgrid::-webkit-scrollbar,.hx::-webkit-scrollbar{display:none}
+/* 端のフェード。--fl / --fr は JS が 0 か 1 を入れる (スクロールできる側だけ薄くする) */
+.fades{--fl:0;--fr:0;
+  -webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,calc(1 - var(--fl))) 0,#000 28px,#000 calc(100% - 56px),rgba(0,0,0,calc(1 - var(--fr))) 100%);
+          mask-image:linear-gradient(90deg,rgba(0,0,0,calc(1 - var(--fl))) 0,#000 28px,#000 calc(100% - 56px),rgba(0,0,0,calc(1 - var(--fr))) 100%)}
+/* チップの列は指を離した位置で 1 個ずつ揃う */
+nav,.jump,#regimechips{scroll-snap-type:x proximity}
+nav>*,.jump>*,#regimechips>*{scroll-snap-align:start}
+/* 押した感触。押下中だけわずかに沈む */
+@media (prefers-reduced-motion:no-preference){
+  button,.chip,.jump a,nav button,tr.click{transition:transform .18s cubic-bezier(.2,.8,.2,1),background .15s,border-color .15s,color .15s}
+  button:active,.jump a:active,nav button:active{transform:scale(.96)}
+  tr.click:active{transform:scale(.995)}
+}
+/* 見出しと値の 2 列 (相場レジームの根拠など)。表にすると値の列が潰れて縦書きになる */
+.kv{display:grid;grid-template-columns:minmax(9em,40%) 1fr;gap:8px 16px;font-size:12px;margin:0}
+.kv dt{color:var(--muted)}
+.kv dt,.kv dd{text-align:left;font-family:var(--sans)}
+.kv dd{margin:0;color:var(--text);line-height:1.5}
+@media (max-width:640px){
+  .kv{grid-template-columns:1fr;gap:2px}
+  .kv dt{font-size:11.5px;margin-top:10px}
+  .kv dt:first-child{margin-top:0}
+  .kv dd{font-size:13.5px}
+  /* RRG はスマホ用の寸法で描き直すので、横に送らずに画面幅へ収める */
+  .rrgwrap{overflow:visible}
+  .rrgwrap>svg{min-width:0 !important}
+}
 </style>
 <link rel="stylesheet" href="/unified.css">
 </head>
@@ -815,10 +851,9 @@ function panelRegime(r) {
         <span class="chip"><b class="${v[1]}">${v[0]}</b></span>
         <span class="chip"><b class="${a[1]}">${a[0]}</b></span>
       </div>
-      <table style="font-size:11.5px">
-        ${r.evidence.map((e) => `<tr><td class="l" style="color:var(--muted);border:none;padding:3px 0;font-family:var(--sans)">${esc(e.name)}</td>
-          <td class="l" style="border:none;padding:3px 0 3px 10px;font-family:var(--sans);white-space:normal">${esc(e.reading)}</td></tr>`).join("")}
-      </table>
+      <dl class="kv">
+        ${r.evidence.map((e) => `<dt>${esc(e.name)}</dt><dd>${esc(e.reading)}</dd>`).join("")}
+      </dl>
       <div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px">
         ${r.playbook.map((p) => `<div class="small" style="color:var(--muted);margin-bottom:4px">▸ ${esc(p)}</div>`).join("")}
       </div>
@@ -1294,7 +1329,11 @@ function quadTag(q) {
 
 function rrgSvg(pts) {
   if (!pts.length) return `<div class="muted">ローテーション座標を計算できる銘柄がまだありません (126営業日以上の履歴が必要)。</div>`;
-  const W = 720, H = 520, P = 44;
+  // スマホは画面幅の寸法で描く。720 幅を縮めると文字が 5px 相当になり、横に送ると全体が見えない
+  const compact = window.innerWidth <= 640;
+  const W = compact ? Math.max(300, Math.min(window.innerWidth - 40, 480)) : 720;
+  const H = compact ? Math.round(W * 1.05) : 520, P = compact ? 26 : 44;
+  const fs = compact ? 11 : 10.5;
   const xs = pts.flatMap((p) => [p.rsRatio, ...p.trail.map((t) => t.rsRatio)]);
   const ys = pts.flatMap((p) => [p.rsMomentum, ...p.trail.map((t) => t.rsMomentum)]);
   const pad = 3;
@@ -1314,6 +1353,20 @@ function rrgSvg(pts) {
     <text x="${P + 6}" y="${H - P - 6}" fill="${K.neg}" font-size="11">劣後 Lagging</text>
     <text x="${P + 6}" y="${P + 16}" fill="${K.accent}" font-size="11">改善 Improving</text>`;
 
+  // ラベルが重ならないよう、上から順に置いて、前のラベルとぶつかれば下へずらす
+  const placed = [];
+  const labelY = new Map();
+  [...pts.keys()].sort((a, b) => Y(pts[a].rsMomentum) - Y(pts[b].rsMomentum)).forEach((i) => {
+    const x = X(pts[i].rsRatio), w = pts[i].name.length * fs * 0.95;
+    let y = Y(pts[i].rsMomentum) + 4;
+    for (let k = 0; k < 8; k++) {
+      const hit = placed.find((q) => Math.abs(q.y - y) < fs + 2 && x + 9 < q.x + q.w && q.x < x + 9 + w);
+      if (!hit) break;
+      y = hit.y + fs + 3;
+    }
+    placed.push({ x: x + 9, y, w });
+    labelY.set(i, y);
+  });
   const marks = pts.map((p, i) => {
     const hue = (i * 47) % 360;
     const col = `hsl(${hue},68%,62%)`;
@@ -1321,7 +1374,7 @@ function rrgSvg(pts) {
     return `<polyline points="${trail}" fill="none" stroke="${col}" stroke-width="1.1" opacity=".45"/>
       ${p.trail.slice(0, -1).map((t) => `<circle cx="${X(t.rsRatio)}" cy="${Y(t.rsMomentum)}" r="1.8" fill="${col}" opacity=".4"/>`).join("")}
       <circle cx="${X(p.rsRatio)}" cy="${Y(p.rsMomentum)}" r="6" fill="${col}" stroke="${K.bg}" stroke-width="1.5"/>
-      <text x="${X(p.rsRatio) + 9}" y="${Y(p.rsMomentum) + 4}" fill="${K.text}" font-size="10.5">${esc(p.name.replace(/^(米国|日本|欧州)\s*/, ""))}</text>`;
+      <text x="${X(p.rsRatio) + 9}" y="${labelY.get(i)}" fill="${K.text}" font-size="${fs}" paint-order="stroke" stroke="${K.panel2}" stroke-width="3">${esc(p.name.replace(/^(米国|日本|欧州)\s*/, ""))}</text>`;
   }).join("");
 
   return `<div class="rrgwrap"><svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px;height:auto">
@@ -2470,7 +2523,7 @@ function renderNav() {
   });
   // 選択中のタブが下部バーの画面外にあれば見える位置まで寄せる
   const on = document.querySelector("nav button.on");
-  if (on && on.scrollIntoView) on.scrollIntoView({ block: "nearest", inline: "nearest" });
+  if (on && on.scrollIntoView) on.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
 }
 
 /* ---------- 配色の切り替え ---------- */
@@ -2519,7 +2572,27 @@ function render() {
     return;
   }
   attach();
+  watchEdges();
 }
+
+/* ---------- 横に送れる場所の端のフェード ---------- *
+ * スクロールバーを出さない代わりに、まだ続きがある側の端だけを薄くする。 */
+const HX = ".scroll-x,.chartwrap,.rrgwrap,.heatgrid,nav,.jump,#regimechips,.scroll";
+function edge(el) {
+  const max = el.scrollWidth - el.clientWidth;
+  if (max <= 2) { el.classList.remove("fades"); return; }
+  el.classList.add("fades");
+  // 表は先頭列 (銘柄名) が左に貼り付いているので、左端は薄くしない
+  el.style.setProperty("--fl", el.scrollLeft > 2 && !el.querySelector("table") ? "1" : "0");
+  el.style.setProperty("--fr", el.scrollLeft < max - 2 ? "1" : "0");
+}
+function watchEdges() {
+  requestAnimationFrame(() => document.querySelectorAll(HX).forEach((el) => {
+    edge(el);
+    if (!el.dataset.edge) { el.dataset.edge = "1"; el.addEventListener("scroll", () => edge(el), { passive: true }); }
+  }));
+}
+addEventListener("resize", watchEdges, { passive: true });
 
 function attach() {
   const uRetry = document.getElementById("unified-retry");
