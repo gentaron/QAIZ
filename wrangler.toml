@@ -46,8 +46,7 @@ new_sqlite_classes = ["AnalyticsStore"]
 # 元のデータが日次で数日遅れなので、これ以上の頻度に意味は無い。
 # 式を変えるときは src/index.ts の PHYSICAL_CRON も同じ文字列に直すこと (テストが見ている)。
 [triggers]
-# Worldfield: separate daily observation, never backfills or affects outlook.
-crons = ["*/15 * * * *", "23 */3 * * *", "35 0 * * *"]
+crons = ["*/15 * * * *", "23 */3 * * *"]
 
 [vars]
 # センチメント分析に使うモデル (Workers AI / Meta Llama)

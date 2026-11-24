@@ -158,7 +158,8 @@ API料金が発生しないか？
 - 1 実行あたりサブリクエスト 50 本 (`FETCH_BUDGET=44` で内側に置いている)
 - CPU 時間も有限。シャード分割で 1 回を軽く保つ
 - Durable Object の 1 値あたり 128 KiB
-- cron は 2 本。価格 (15 分ごと) と物理データ (3 時間ごと) は別の発火で、予算も別勘定
+- cron は 2 本。価格 (15 分ごと) と物理データ (3 時間ごと) は別の発火で、予算も別勘定。
+  World Field の日次記録 (`src/worldfield/`) は物理データの cron に相乗りする。cron を増やさない
 
 ---
 
@@ -233,6 +234,8 @@ python -m qaiz_lab.cli log                            # 実験ログ
 python -m qaiz_lab.cli run --experiment R002          # セクター見通しの検証 (先に backtest-outlook.ts の再生が要る)
 python -m qaiz_lab.cli physical-baseline              # configs/physical_baselines.json を再生成
 python -m qaiz_lab.cli correlation-report             # public/research/correlation.json を再生成
+python -m qaiz_lab.cli worldfield-sync --url <worker-url>  # World Field の日次観測を退避 (上書きしない・commit する)
+python -m qaiz_lab.cli run --experiment R003          # World Field の検証 (data/raw/yahoo/%5EGSPC.json が要る)
 ```
 
 ## Git

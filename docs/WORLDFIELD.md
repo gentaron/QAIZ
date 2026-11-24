@@ -1,46 +1,74 @@
-# World Field / research v1
+# World Field — 日次の世界状態の記録と、その検証 (R003)
 
-Physics-inspired classical statistical research. No claim of actual quantum-gravity,
-mind reading, causal identification, or market outperformance. No orders, no change to
-existing outlook/forecasts. The existing read-only federation remains unchanged.
+物理学の比喩で飾った予測エンジンではない。**後から二度と取り直せない観測を毎日 1 回残し、
+それに予測力があるかを、事前に決めたやり方で、十分なデータがたまってから判定する**ための仕組み。
 
-## Observation
-- GET /api/worldfield: bounded snapshot, five independently interpreted features;
-  missing or stale observations remain null. The news/trend extraction is NOT
-  representative of global sentiment; it is a biased public attention sample.
-- GET /api/worldfield/history?end=2026-11-24&days=30: UTC archive, bounded to 30
-  calendar days per page. previousEnd for older pages, missingDates explicitly shown.
-- /worldfield.html: reader UI linked from unified observation.
-- Daily scheduled capture 00:35 UTC; no fabricated backfill. Retry outside 30 minutes
-  is rejected. One intended writer per day; storage read/put is not strict CAS.
-- Current metrics are descriptive; market snapshot timestamps are not individual
-  trading timestamps. Asynchronous prices, weekends, and overlapping coverage matter.
-- Fisher–Rao distance applies only to the two market proportions separately.
-  This is information geometry, not amplitude geometry. Do not interpret scores
-  or features as probability of an individual's state.
+## 何を残すか (Worker: `src/worldfield/`)
 
-## Research
-Save successive history pages as JSON files. Run:
+| 特徴量 | 中身 | なぜライブで残すしかないか |
+|---|---|---|
+| `breadth200` | 世界株ユニバースの 200 日線超え比率 | 今のユニバースを過去に当てはめると生存者バイアス (R002 が「参加の幅」を外した理由と同じ) |
+| `upShare` | 騰落のあった銘柄のうち上昇の割合 | 同上 |
+| `attention` | UNDERCURRENT 抽出トレンドの相対スコア平均 | 過去の時点のトレンド一覧はどこからも取り直せない |
+| `trendSurge` | トレンドのうち速度が正のものの割合 | 同上 |
+| `physicalAnomaly` | 基準のある物理系列のうち \|z\|≥3 の割合 | その時点で使えた系列と基準の組み合わせは残さないと再現できない |
+
+集計値に加えて **トレンドの生の行 (最大 50 行)** も残す。集計は情報を捨てる。
+半年後に別の特徴量を思いついたとき、生の行が無ければまた半年待つことになる。
+
+規律は PIT ジャーナル (`src/pit.ts`) と同じ:
+
+- 1 UTC 日 1 観測・先勝ち。上書きしない。`observedAt` は実際に観測した時刻
+- 欠けた値は `null`。中立値で埋めない。欠損日を合成で埋めない
+- 観測時刻より後に「使えるようになった」行は、特徴量にも生の記録にも入れない
+- **専用の cron は足さない。** 物理データの cron (3 時間ごと) に相乗りし、その UTC 日で
+  まだ記録が無ければ書く。通常は 00:23 UTC の回、落ちても次の回が拾う
+- 見通し (13 本の柱)・ファクター合成・ランキングには入れない
+
+API: `GET /api/worldfield` (今の観測と前日比), `GET /api/worldfield/history?end=YYYY-MM-DD&days=30`。
+画面: `/worldfield.html`。前日比は比率のポイント差。意味の違う比率を合算した「総合距離」は作らない。
+
+## 退避
+
+DO は消えうる。週 1 回はローカルに吸い出して commit する。既存のファイルは上書きしない。
+
 ```sh
-node scripts/worldfield-evaluate.ts page1.json page2.json page3.json page4.json
+cd lab && python -m qaiz_lab.cli worldfield-sync --url <worker-url>   # → data/point_in_time/worldfield/
 ```
-Next-calendar-day target: global 200DMA breadth strictly increases. Missing days,
-future/stale source clocks and non-updated source snapshots are excluded. No target
-imputation. Daily market snapshots may reuse old individual closes; this target
-is observational, not a trade return.
-Fixed L2 logistic regression, expanding window, labels resolved strictly before
-test time, at least 60 training rows with at least 10 of each outcome, 30 OOS
-predictions for candidate status. Compare smoothed prevalence, market-only and
-full features with pairwise and cubic interaction terms; missingness masks are
-separate. Brier, log loss and five-bin calibration diagnostics. This is an
-initial hypothesis test, not evidence of profitability. Even if both losses
-improve, production remains disabled pending independent time period, source
-outage / calendar sensitivity, uncertainty intervals, and transaction cost testing
-for any eventual return target.
 
-Next stages: archive event-level aggregate time series for marked Hawkes models;
-dynamic state-space filtering with identifiability tests; coarse-graining by
-region with non-overlapping populations; point-in-time asset returns and
-pre-registered ablations. These are not implemented by v1. Positive geometry
-and celestial holography motivate constrained inference, not a proven financial
-duality. No individual profiles or inferred private traits are collected.
+## 検証 (lab: R003, 事前登録)
+
+```sh
+cd lab && python -m qaiz_lab.cli run --experiment R003
+```
+
+| 項目 | 固定した内容 |
+|---|---|
+| ラベル | 観測の直後に始まる米国セッションの ^GSPC 終値→終値の対数リターン。観測が寄り付き (13:00 UTC) 以降なら捨てる。週末の観測は月曜の寄り付き前で最新の 1 つだけ |
+| 検定 | 特徴量ごとの単変量 rank IC・Newey-West t (ラグ 5)・5 本でボンフェローニ (\|t\| > 2.58) |
+| 判定の条件 | ラベル付き 250 行以上。満たすまでは `insufficient evidence` |
+| やらない | 合成スコア、相互作用、ロジスティック回帰、ハイパーパラメータ探索 |
+
+変えるなら新しい実験 ID にする (同じ仮説を形を変えて何度も試すのは過適合)。
+
+## PR #87 の初版から変えたこと
+
+| 初版 | 問題 | いま |
+|---|---|---|
+| 予測ターゲット = 翌日に 200 日線超え比率が上がるか | 週末は値が動かないので暦だけでラベルが 0 に偏る。取引できるリターンでもない | 直後の米国セッションのリターン |
+| 60 行に 14 パラメータ (三次相互作用) のロジスティック、30 点の点推定で「candidate」 | 有意性の検定が無い。帰無でも頻繁に candidate が出る (R003 の実測を参照) | 単変量・ボンフェローニ・最小 250 行 |
+| 研究コードが `src/` (Worker) にある | 実験ログ・試行回数の外。CLAUDE.md の層の分担に反する | `lab/qaiz_lab/worldfield.py` + R003 |
+| 3 本目の cron | CLAUDE.md の「2 本」に反する。アカウント全体の上限は UNKNOWN | 物理データの cron に相乗り |
+| Fisher–Rao 距離 | 1 本の比率では arcsin 変換の差にすぎず、ポイント差より読みにくい | ポイント差 |
+| 集計値 5 本だけを保存 | 新しい特徴量を後から作れない | トレンドの生の行も保存 |
+| `npm run typecheck` が失敗 | CI が赤 | 緑 |
+
+## 現実的な見通し
+
+R003 の検出力の表が示すとおり、**日次 1 本の時系列では N が 1 日に 1 しか増えない**。
+IC 0.05 (マクロ系のシグナルとしては良いほう) を見分けるには十数年分の観測が要る。
+数か月でこの観測から「予測できる」と言える見込みはない。
+
+それでも記録を続ける理由は、記録しなかった日が永久に埋まらないから。予測力を早く確かめるには、
+N を増やす設計が要る。例えば生のトレンド行をカテゴリ別に集計し、対応するセクター ETF の
+**横断面** (1 日に十数点) に当てる。これは R004 として別に事前登録する (未実装)。

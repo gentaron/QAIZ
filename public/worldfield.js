@@ -17,10 +17,10 @@ async function load(){
       card.append(el("p",f.reason,"small"),el("p","n="+f.n+" / 出所時刻 "+(f.sourceAt||"なし"),"small"));return card;
     }));
     $("sources").textContent="市場: "+s.sources.market+" / 世界: "+s.sources.world+" / 物理: "+s.sources.physical;
-    $("distance").replaceChildren(...(s.change?.axes||[]).map(x=>el("p",names[x.key]+": "+(x.radians===null?"—":x.radians.toFixed(4)+" rad"))));
+    $("distance").replaceChildren(...(s.change?.deltas||[]).map(x=>el("p",names[x.key]+": "+(x.points===null?"—":(x.points>0?"+":"")+x.points.toFixed(2)+" pt"))));
     if(!s.change)$("distance").textContent="前日の実観測がありません。";
     $("prediction").textContent=s.prediction.reason+"（"+s.prediction.status+"）";
-    $("coverage").textContent=h.count+" / "+h.days+" 日。欠損日を補完しません。";
+    $("coverage").textContent=h.count+" / "+h.days+" 日。欠損日を補完しません。生のトレンド行も日ごとに保存しています。";
     $("history").replaceChildren(...h.states.slice().reverse().map(x=>{const row=el("tr");row.append(el("td",x.observedAt),...keys.map(k=>el("td",fmt(x.features[k].value))));return row;}));
     $("status").textContent="観測UTC "+s.observedAt;
   }catch(e){$("status").textContent="観測失敗: "+(e instanceof Error?e.message:String(e));}

@@ -7,7 +7,7 @@
 <p>市場・公開トレンド・物理系列の観測代理変数。内心の推定ではありません。モデルの外部検証前に予測確率を出しません。</p>
 <button id="refresh">再読込</button> <span id="status" role="status">読み込み中</span>
 <section><h2>観測状態</h2><div id="cards" class="cards"></div><p id="sources"></p></section>
-<section><h2>状態変化（Fisher–Rao距離）</h2><p>前日UTC定時観測との比較。0からπラジアン。総合スコアではありません。</p><div id="distance"></div></section>
-<section><h2>予測研究</h2><p id="prediction"></p><p>対象は翌日観測の世界株200日線超え比率の増加。株価上昇確率とは異なります。</p></section>
+<section><h2>前日比</h2><p>前日の記録との比率の差（ポイント）。各軸は独立で、合算した総合スコアは作りません。</p><div id="distance"></div></section>
+<section><h2>予測研究</h2><p id="prediction"></p><p>検証対象は観測直後の米国セッション（S&amp;P 500）の終値→終値リターン。検証は研究ラボの R003 で行い、実観測が 250 取引日たまるまで判定しません。必要な観測日数の見積もりも R003 にあります。</p></section>
 <section><h2>実観測履歴・直近30日</h2><p id="coverage"></p><div class="scroll"><table><thead><tr><th>観測UTC</th><th>200日線</th><th>上昇比率</th><th>話題スコア</th><th>急上昇比率</th><th>物理異常比率</th></tr></thead><tbody id="history"></tbody></table></div><p><a href="/api/worldfield/history?days=30">研究用JSON</a></p></section>
 <script src="/worldfield.js" defer></script></body></html>

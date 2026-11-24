@@ -44,7 +44,7 @@ import { SERIES_PREFIX, loadIndex, loadSeriesMany, physicalExportPage } from "./
 import type { StoredSeries } from "./physical/store.ts";
 import { kvGet } from "./storage.ts";
 
-import { WORLD_FIELD_CRON, capture as captureWorldField, current as currentWorldField, history as worldFieldHistory } from "./worldfield/archive.ts";
+import { capture as captureWorldField, current as currentWorldField, history as worldFieldHistory } from "./worldfield/archive.ts";
 
 export { AnalyticsStore };
 
@@ -872,14 +872,12 @@ export default {
   },
 
   async scheduled(c: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
-    // cron は独立している (wrangler.toml)。発火ごとにサブリクエストの上限は別勘定なので、
+    // cron は 2 本ある (wrangler.toml)。発火ごとにサブリクエストの上限は別勘定なので、
     // 物理データの収集を分けておけば、価格の収集の予算を 1 本も食わない。
-    if (c.cron === WORLD_FIELD_CRON) {
-      ctx.waitUntil(captureWorldField(env, c.scheduledTime));
-      return;
-    }
     if (c.cron === PHYSICAL_CRON) {
+      // World Field の日次記録はここに相乗りする (その UTC 日の初回だけ書く。cron を増やさない)
       ctx.waitUntil(runPhysical(env).then(() => undefined));
+      ctx.waitUntil(captureWorldField(env).then(() => undefined, () => undefined));
       return;
     }
     ctx.waitUntil(runPipeline(env));
