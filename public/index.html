@@ -504,7 +504,8 @@ table.cards thead{display:none}
 table.cards tbody{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px;padding:10px}
 table.cards tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;padding:14px 16px;
   border:1px solid var(--line);border-radius:var(--r);background:var(--panel2);
-  animation:qzIn .45s var(--ease) both;animation-delay:calc(min(var(--i,0),14) * 28ms)}
+  content-visibility:auto;contain-intrinsic-size:auto 180px}
+#view.enter table.cards tr:nth-child(-n+20),#modal.on table.cards tr:nth-child(-n+20){animation:qzIn .45s var(--ease) both;animation-delay:calc(min(var(--i,0),14) * 28ms)}
 table.cards td{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:3px;padding:0;border:none;
   text-align:left;white-space:normal;position:static !important;background:none !important;box-shadow:none !important;min-width:0;overflow-wrap:anywhere}
 table.cards td::before{content:attr(data-label);font-size:10.5px;color:var(--muted);font-family:var(--sans);letter-spacing:.03em;font-weight:500}
@@ -552,7 +553,7 @@ button,.chip,.jump a,nav button,tr.click,.kpi,.hcell,.ocard summary,select{trans
 button:active,.jump a:active,nav button:active,.kpi:active,.hcell:active{transform:scale(.95) !important}
 tr.click:active{transform:scale(.985)}
 /* 選んだタブはばねで膨らむ */
-nav button.on{animation:qzPop .45s var(--spring)}
+nav button.on.just{animation:qzPop .45s var(--spring)}
 /* モーダル: 背景はふわっと、シートは下からせり上がる (PC は浮き上がる) */
 #modal.on{animation:qzFade .3s var(--ease) both}
 #modal.on .sheet{animation:qzPop .5s var(--spring) both}
@@ -599,6 +600,21 @@ details>summary::marker{content:""}
   .kpi{border-radius:var(--r-sm)}
   table.cards tbody{padding:10px 8px}
 }
+/* --- 全部コピー --- */
+.copyhost{position:fixed;left:-20000px;top:0;width:1200px;opacity:0;pointer-events:none;contain:layout paint}
+.copybtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:64px;border:none;cursor:pointer;
+  border-radius:var(--r);font-size:18px;font-weight:700;letter-spacing:.04em;color:var(--accentInk);
+  background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 14px 36px -16px color-mix(in srgb,var(--accent) 70%,transparent)}
+.copybtn:disabled{opacity:.55;cursor:default}
+.copybtn.done{background:var(--pos);animation:qzPop .45s var(--spring)}
+.copystat{margin:12px 2px 14px;color:var(--muted);font-size:12px}
+.copytext{margin:0;padding:16px;border-radius:var(--r-sm);background:var(--panel2);border:1px solid var(--line);
+  white-space:pre-wrap;overflow-wrap:anywhere;font-size:11.5px;line-height:1.6;color:var(--muted);max-height:60vh;overflow-y:auto;overflow-x:hidden}
+@media (max-width:640px){.copytext{max-height:none;overflow:visible}}
+#toast{position:fixed;left:50%;bottom:calc(var(--navh,0px) + 24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;
+  z-index:120;padding:12px 18px;border-radius:999px;background:var(--text);color:var(--bg);font-size:13px;font-weight:600;
+  box-shadow:0 18px 40px -16px rgba(0,0,0,.6);pointer-events:none;transition:opacity .25s var(--ease),transform .35s var(--spring);max-width:calc(100% - 32px);text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none !important;transition:none !important}
   .reveal{opacity:1;transform:none}
@@ -614,6 +630,7 @@ details>summary::marker{content:""}
     <div id="regimechips"></div>
     <div class="spacer"></div>
     <div id="stamp" class="small muted"></div>
+    <button class="act icon" id="copyjump" title="全ページの情報をまとめてコピー" aria-label="全部コピーのページを開く"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button>
     <button class="act icon" id="theme" title="明るい配色 / 暗い配色を切り替える" aria-label="配色を切り替える"></button>
     <button type="button" id="refresh" title="最新の集計を読み直す" aria-label="最新データを更新">
       <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1625,6 +1642,7 @@ async function openSymbol(sym) {
   S.modalSym = sym;
   const modal = document.getElementById("modal");
   const sheet = document.getElementById("sheet");
+  cancelOut(modal);
   modal.classList.add("on");
   // 背面のページをスクロールさせない。これをやらないと、スマホでシートを
   // 送ったつもりが後ろの一覧だけが動き、閉じたときに全く違う位置にいる
@@ -2608,6 +2626,7 @@ const TABS = [
   ["physical", "現実世界", viewPhysical],
   ["validation", "予測検証", viewValidation],
   ["quality", "データ品質", viewQuality],
+  ["copy", "全部コピー", viewCopy],
 ];
 
 /* タブのアイコン (24x24 の線画)。スマホの下部タブでは文字より先に形で探すので必須 */
@@ -2623,10 +2642,12 @@ const ICON = {
   physical: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>',
   validation: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   quality: '<path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
 };
 const svgIcon = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k] || ""}</svg>`;
 
 /* スマホの下部タブは 4 つ + 「すべて」。11 個を横に送らせない */
+let NAV_TAB = null;
 const PRIMARY_TABS = ["overview", "sectors", "screener", "rotation"];
 const PHONE = matchMedia("(max-width:640px)");
 const MORE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2.5"/><rect x="14" y="3" width="7" height="7" rx="2.5"/><rect x="3" y="14" width="7" height="7" rx="2.5"/><rect x="14" y="14" width="7" height="7" rx="2.5"/></svg>';
@@ -2634,7 +2655,8 @@ function goTab(k) {
   if (S.tab === k) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
   S.tab = k;
   render();
-  window.scrollTo({ top: 0 });
+  // 新しいページは一番上から。滑らかにすると前のページの中身を逆走して見せることになる
+  window.scrollTo({ top: 0, behavior: "instant" });
 }
 function renderNav() {
   const btn = ([k, t]) =>
@@ -2651,14 +2673,16 @@ function renderNav() {
   nav.querySelectorAll("button[data-tab]").forEach((b) => b.onclick = () => goTab(b.dataset.tab));
   const more = nav.querySelector("[data-more]");
   if (more) more.onclick = openTabSheet;
+  if (S.tab !== NAV_TAB) { const on = nav.querySelector("button.on"); if (on) on.classList.add("just"); NAV_TAB = S.tab; }
 }
-PHONE.addEventListener("change", () => { renderNav(); polish(document); });
+PHONE.addEventListener("change", () => { renderNav(); REMEASURE = true; polish(document.getElementById("view")); });
 
 function openTabSheet() {
   let el = document.getElementById("tabsheet");
   if (!el) { el = document.createElement("div"); el.id = "tabsheet"; document.body.appendChild(el); }
   el.innerHTML = `<div class="ts" role="dialog" aria-label="すべてのタブ"><div class="grab"></div><div class="tg">${
     TABS.map(([k, t], i) => `<button data-tab="${k}" class="${S.tab === k ? "on" : ""}" style="--i:${i}">${svgIcon(k)}<span>${t}</span></button>`).join("")}</div></div>`;
+  cancelOut(el);
   el.className = "on";
   el.onclick = (e) => { if (e.target === el) closeTabSheet(); };
   el.querySelectorAll("button[data-tab]").forEach((b) => b.onclick = () => { closeTabSheet(); goTab(b.dataset.tab); });
@@ -2670,10 +2694,137 @@ function closeTabSheet() {
 }
 /** 閉じるアニメーションを見せてから消す。動きを減らす設定なら即座に */
 function animateOut(el, done) {
+  clearTimeout(el._outT);
   if (matchMedia("(prefers-reduced-motion:reduce)").matches) { done(); return; }
   el.classList.add("closing");
-  setTimeout(() => { el.classList.remove("closing"); done(); }, 230);
+  el._outT = setTimeout(() => { el.classList.remove("closing"); done(); }, 230);
 }
+/** 閉じている途中に開き直されたら、閉じる処理を取り消す */
+function cancelOut(el) { clearTimeout(el._outT); el.classList.remove("closing"); }
+
+/* ================================================================== *
+ * タブ: 全部コピー — 全ページの表示内容を 1 本のテキストにまとめ、ボタン 1 回でコピーする
+ * ================================================================== *
+ * 各ページを画面外に本物と同じコードで描き、表は「 | 」区切りの行に直して文字にする。
+ * 一部のページは開いたときにデータを取りに行くので、内容が落ち着くまで数回描き直す。 */
+const COPY = { text: "", gen: 0, state: "idle", at: null };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function viewCopy() {
+  setTimeout(() => { if (COPY.state !== "busy") collectAll(); }, 0);
+  return `<div class="panel copyp">
+    <h3>全部コピー <span class="hint">全ページの表示内容をまとめて 1 回でコピー</span></h3>
+    <div class="pad">
+      <button type="button" id="copyall" class="copybtn" ${COPY.text ? "" : "disabled"}>${copyBtnLabel()}</button>
+      <div id="copystat" class="copystat">${copyStat()}</div>
+      <pre id="copypreview" class="copytext">${esc(copyPreview())}</pre>
+    </div>
+  </div>`;
+}
+function copyBtnLabel() {
+  return COPY.state === "busy" && !COPY.text ? "集めています…" : "すべてコピー";
+}
+function copyStat() {
+  if (!COPY.text) return "各ページの情報を集めています…";
+  const n = COPY.text.length.toLocaleString("ja-JP");
+  return (COPY.state === "busy" ? "更新中… " : "") + `${n} 文字 · ${TABS.length - 1} ページ · ${COPY.at ? when(COPY.at) : ""} 時点`;
+}
+function copyPreview() {
+  if (!COPY.text) return "";
+  const lines = COPY.text.split("\n");
+  return lines.slice(0, 80).join("\n") + (lines.length > 80 ? `\n\n… ほか ${lines.length - 80} 行 (コピーには全部入ります)` : "");
+}
+function updateCopyUI() {
+  const b = document.getElementById("copyall");
+  if (!b) return;
+  if (!b.classList.contains("done")) b.textContent = copyBtnLabel();
+  b.disabled = !COPY.text;
+  document.getElementById("copystat").textContent = copyStat();
+  document.getElementById("copypreview").textContent = copyPreview();
+}
+function tableToText(t) {
+  return [...t.rows].map((tr) => [...tr.cells].map((c) => c.innerText.replace(/\s+/g, " ").trim()).join(" | ")).join("\n");
+}
+function sectionText(el) {
+  el.querySelectorAll("details").forEach((d) => { d.open = true; });
+  el.querySelectorAll("svg").forEach((g) => g.remove());
+  el.querySelectorAll("button.act,button.close,#copyjump,select,input,textarea,.jump,script,style").forEach((x) => x.remove());
+  el.querySelectorAll("h3").forEach((h) => h.insertAdjacentText("afterbegin", "■ "));
+  el.querySelectorAll("table").forEach((t) => {
+    const pre = document.createElement("pre");
+    pre.textContent = tableToText(t);
+    t.replaceWith(pre);
+  });
+  return el.innerText.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+async function collectAll() {
+  const gen = ++COPY.gen;
+  COPY.state = "busy";
+  updateCopyUI();
+  // スクリーナーは「実行」するまで結果が無い。既定の条件 (上位 300 件) で一度だけ走らせる
+  if (!SCREEN.result && !SCREEN.running) runScreen().catch(() => null);
+  const host = document.createElement("div");
+  host.className = "copyhost";
+  host.setAttribute("aria-hidden", "true");
+  document.body.appendChild(host);
+  let prev = "";
+  try {
+    for (let round = 0; round < 8; round++) {
+      const pages = TABS.filter(([k]) => k !== "copy");
+      host.innerHTML = pages.map(([k]) => `<section data-k="${k}"></section>`).join("");
+      pages.forEach(([k, , fn]) => {
+        const sec = host.querySelector(`section[data-k="${k}"]`);
+        try { sec.innerHTML = fn(); } catch (e) { sec.textContent = `描画エラー: ${e.message}`; }
+      });
+      await sleep(60); // table() は次のタイミングで中身を入れる
+      if (gen !== COPY.gen) return;
+      const body = pages.map(([k, t]) => `==================== ${t} ====================\n\n` +
+        sectionText(host.querySelector(`section[data-k="${k}"]`))).join("\n\n\n");
+      const head = `QAIZ WF — 全ページの情報\n作成: ${new Date().toLocaleString("ja-JP")}\n` +
+        (S.meta && S.meta.generatedAt ? `データ時点: ${S.meta.generatedAt}\n` : "") +
+        `注意: 投資助言ではありません。数値は各ページの表示そのままです。\n`;
+      COPY.text = head + "\n" + body + "\n";
+      COPY.at = new Date().toISOString();
+      updateCopyUI();
+      // 2 回続けて同じ内容なら、非同期の読み込みは落ち着いた
+      if (round >= 2 && COPY.text === prev && !/読み込み中|検索中/.test(body)) break;
+      prev = COPY.text;
+      await sleep(800);
+      if (gen !== COPY.gen) return;
+    }
+  } finally {
+    host.remove();
+    if (gen === COPY.gen) { COPY.state = "ready"; updateCopyUI(); }
+  }
+}
+async function copyToClipboard(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (e) {
+    // http や古いブラウザ: 選択してコピーする昔の方法に落とす
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch (e2) { ok = false; }
+    ta.remove();
+    return ok;
+  }
+}
+function toast(msg) {
+  let t = document.getElementById("toast");
+  if (!t) { t = document.createElement("div"); t.id = "toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
+  t.textContent = msg;
+  t.classList.remove("on");
+  void t.offsetWidth;
+  t.classList.add("on");
+  clearTimeout(t._h);
+  t._h = setTimeout(() => t.classList.remove("on"), 2200);
+}
+document.getElementById("copyjump").onclick = () => goTab("copy");
 
 /* ---------- 配色の切り替え ---------- */
 function currentTheme() { return document.documentElement.dataset.theme === "light" ? "light" : "dark"; }
@@ -2726,11 +2877,19 @@ function render() {
     return;
   }
   attach();
-  view.classList.remove("enter");
-  void view.offsetWidth; // アニメーションを毎回最初から再生させる
-  view.classList.add("enter");
-  polish(view);
+  // 入場の動きはページを切り替えたときだけ。並べ替えや絞り込みのたびに全体が揺れると操作の邪魔になる
+  const fresh = S.tab !== LAST_TAB;
+  LAST_TAB = S.tab;
+  if (fresh) {
+    view.classList.remove("enter");
+    void view.offsetWidth;
+    view.classList.add("enter");
+    clearTimeout(view._enterT);
+    view._enterT = setTimeout(() => view.classList.remove("enter"), 900);
+  }
+  polish(view, fresh);
 }
+let LAST_TAB = null;
 
 /* ---------- 仕上げ: 表のカード化・出現アニメーション ---------- *
  * はみ出す表は横に送らせず、1 行 = 1 枚のカードに組み替える。収まる表は表のまま。 */
@@ -2745,15 +2904,26 @@ function cardify(table) {
     });
     tr.style.setProperty("--i", String(ri));
   });
-  table.classList.remove("cards");
   const box = table.parentElement;
-  if (box && table.scrollWidth > box.clientWidth + 2) table.classList.add("cards");
+  if (!box) return;
+  // カードのまま表の幅は測れないので、表だったときに測った幅を覚えておく。
+  // 毎回いったん表に戻して測ると、そのたびに行が組み替わってちらつく
+  const was = table.classList.contains("cards");
+  if (!was || table.dataset.nw === undefined || REMEASURE) {
+    if (was) table.classList.remove("cards");
+    table.dataset.nw = String(table.scrollWidth);
+  }
+  const fits = Number(table.dataset.nw) <= box.clientWidth + 2;
+  table.classList.toggle("cards", !fits);
 }
+let REMEASURE = false;
 let revealer = null;
-function polish(root) {
+function polish(root, fresh = false) {
   if (!root) return;
   requestAnimationFrame(() => {
     root.querySelectorAll("table").forEach(cardify);
+    REMEASURE = false;
+    if (!fresh) return;
     if (!revealer && "IntersectionObserver" in window) {
       revealer = new IntersectionObserver((es) => es.forEach((e) => {
         if (e.isIntersecting) { e.target.classList.add("in"); revealer.unobserve(e.target); }
@@ -2776,9 +2946,29 @@ new MutationObserver(() => {
 }).observe(document.body, { childList: true, subtree: true });
 
 let resizeT = 0;
-addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(() => polish(document), 150); }, { passive: true });
+let lastW = innerWidth;
+addEventListener("resize", () => {
+  clearTimeout(resizeT);
+  resizeT = setTimeout(() => {
+    // スマホはスクロールでアドレスバーが出入りして高さだけ変わる。幅が変わったときだけ測り直す
+    if (innerWidth === lastW) return;
+    lastW = innerWidth;
+    REMEASURE = true;
+    polish(document.getElementById("view"));
+    polish(document.getElementById("sheet"));
+  }, 150);
+}, { passive: true });
 
 function attach() {
+  const cb = document.getElementById("copyall");
+  if (cb) cb.onclick = async () => {
+    if (!COPY.text) return;
+    const ok = await copyToClipboard(COPY.text);
+    cb.classList.add("done");
+    cb.textContent = ok ? "コピーしました" : "コピーできませんでした";
+    toast(ok ? `全ページをコピーしました (${COPY.text.length.toLocaleString("ja-JP")} 文字)` : "コピーできませんでした。下のテキストを長押しして選択してください");
+    setTimeout(() => { cb.classList.remove("done"); cb.textContent = copyBtnLabel(); }, 2000);
+  };
   const uRetry = document.getElementById("unified-retry");
   if (uRetry) uRetry.onclick = () => void loadUnified(true);
   const uCategory = document.getElementById("unified-category");
@@ -2868,7 +3058,7 @@ function attach() {
 }
 
 document.getElementById("modal").onclick = (e) => { if (e.target.id === "modal") closeModal(); };
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeTabSheet(); if (S.modalSym) closeModal(); } });
 
 document.getElementById("refresh").onclick = async () => {
   const b = document.getElementById("refresh");
