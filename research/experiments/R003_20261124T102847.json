@@ -1,0 +1,178 @@
+{
+  "experiment_id": "R003",
+  "title": "World Field 日次観測 × 直後の米国セッション (事前登録・検出力・PR #87 ルールの偽陽性率)",
+  "status": "SUCCESS",
+  "hypothesis": "World Field の日次観測 (5 本の比率) のいずれかが、観測直後の米国セッション (^GSPC) のリターンと単調な関係を持つ。",
+  "conclusion": "主仮説は未判定 (ラベル付きの観測 0 行 < 事前登録の最小 250 行。数字を見ても判断しない)。PR #87 の判定ルールは、リターンと無関係な特徴量でも 'candidate' を出す (偽陽性率 90行 0% / 120行 27% / 180行 22% / 365行 18%)。事前登録した単変量・ボンフェローニの検定の偽陽性率は 250行 3.6% / 500行 3.3% / 1000行 2.5%。日次 1 本の時系列で IC 0.05 を検出力 80% で見分けるには 4672 取引日 (約 18.5 年)、IC 0.10 でも 1168 取引日 (約 4.6 年) が要る。",
+  "evidence_level": "insufficient evidence",
+  "data_is_synthetic": false,
+  "dataset_version": "yahoo-chart:^GSPC:2000-01-03..2026-11-23 + worldfield-archive:0obs",
+  "feature_version": "qaiz.worldfield/1@src/worldfield/state.ts",
+  "model_version": "単変量 rank IC (学習なし)",
+  "training_period": "なし (学習しない)",
+  "validation_period": null,
+  "test_period": "観測なし",
+  "parameters": {
+    "preregistration": {
+      "label": "観測直後の米国セッションの終値→終値の対数リターン (寄り付き 13:00 UTC 以降の観測は捨てる)",
+      "test": "特徴量ごとの単変量 rank IC・Newey-West t (ラグ 5)・ボンフェローニ 5 本 (|t| > 2.58)",
+      "min_rows": 250,
+      "not_done": [
+        "合成スコア",
+        "相互作用",
+        "ロジスティック回帰",
+        "ハイパーパラメータ探索"
+      ]
+    },
+    "quick": false
+  },
+  "transaction_costs": {
+    "note": "リターンの方向の検定のみ。売買はしないのでコストは未適用"
+  },
+  "metrics": {
+    "experiment_id": "R003",
+    "title": "World Field 日次観測 × 直後の米国セッション (事前登録・検出力・PR #87 ルールの偽陽性率)",
+    "data": {
+      "index": "^GSPC",
+      "source": "Yahoo Finance chart API (調整後終値)",
+      "first_session": "2000-01-03",
+      "last_session": "2026-11-23",
+      "sessions": 6764,
+      "archive_dir": "/home/user/QAIZ/data/point_in_time/worldfield",
+      "archive_observations": 0
+    },
+    "preregistration": {
+      "label": "観測直後の米国セッションの終値→終値の対数リターン (寄り付き 13:00 UTC 以降の観測は捨てる)",
+      "test": "特徴量ごとの単変量 rank IC・Newey-West t (ラグ 5)・ボンフェローニ 5 本 (|t| > 2.58)",
+      "min_rows": 250,
+      "not_done": [
+        "合成スコア",
+        "相互作用",
+        "ロジスティック回帰",
+        "ハイパーパラメータ探索"
+      ]
+    },
+    "main": {
+      "rows": 0,
+      "per_feature": {
+        "breadth200": {
+          "n": 0,
+          "ic": null,
+          "t_nw": null
+        },
+        "upShare": {
+          "n": 0,
+          "ic": null,
+          "t_nw": null
+        },
+        "attention": {
+          "n": 0,
+          "ic": null,
+          "t_nw": null
+        },
+        "trendSurge": {
+          "n": 0,
+          "ic": null,
+          "t_nw": null
+        },
+        "physicalAnomaly": {
+          "n": 0,
+          "ic": null,
+          "t_nw": null
+        }
+      },
+      "evidence_level": "insufficient evidence",
+      "reason": "ラベル付きの観測 0 行 < 事前登録の最小 250 行。数字を見ても判断しない",
+      "first_session": null,
+      "last_session": null
+    },
+    "null_calibration": {
+      "note": "特徴量はリターンと独立 (持続性のある AR(1) を [0,1] に写したもの)。出た 'candidate' / 有意 はすべて偽陽性。リターンは ^GSPC の実際の日次の連続区間",
+      "pr87_rule": [
+        {
+          "rows": 90,
+          "sims": 400,
+          "pr87_candidate_rate": 0.0,
+          "preregistered_false_positive_rate": 0.062
+        },
+        {
+          "rows": 120,
+          "sims": 400,
+          "pr87_candidate_rate": 0.268,
+          "preregistered_false_positive_rate": 0.083
+        },
+        {
+          "rows": 180,
+          "sims": 300,
+          "pr87_candidate_rate": 0.223,
+          "preregistered_false_positive_rate": 0.03
+        },
+        {
+          "rows": 365,
+          "sims": 150,
+          "pr87_candidate_rate": 0.18,
+          "preregistered_false_positive_rate": 0.013
+        }
+      ],
+      "preregistered_rule": [
+        {
+          "rows": 250,
+          "sims": 2000,
+          "preregistered_false_positive_rate": 0.036
+        },
+        {
+          "rows": 500,
+          "sims": 2000,
+          "preregistered_false_positive_rate": 0.033
+        },
+        {
+          "rows": 1000,
+          "sims": 1000,
+          "preregistered_false_positive_rate": 0.025
+        }
+      ]
+    },
+    "power": {
+      "z_alpha": 2.576,
+      "power": 0.8,
+      "table": [
+        {
+          "ic": 0.02,
+          "trading_days": 29198,
+          "years": 115.9
+        },
+        {
+          "ic": 0.03,
+          "trading_days": 12977,
+          "years": 51.5
+        },
+        {
+          "ic": 0.05,
+          "trading_days": 4672,
+          "years": 18.5
+        },
+        {
+          "ic": 0.1,
+          "trading_days": 1168,
+          "years": 4.6
+        }
+      ],
+      "note": "自己相関で有効 N が減るので下限。日次 1 本の時系列では N が 1 日 1 しか増えない"
+    },
+    "n_tests": 5,
+    "limits": [
+      "観測は Worker のデプロイ後からしか無い。過去に遡って作らない",
+      "米国の休場日は Yahoo の日足から取る。臨時休場で 1 セッション飛ぶとラベルが 2 日分になる",
+      "breadth200 / upShare は銘柄ごとに引けの時刻が違う日次バーの集計。アジアの引けは観測より前、米国の引けは前日",
+      "UNDERCURRENT の抽出は世論の標本ではない (偏った公開注目の標本)"
+    ]
+  },
+  "failure_reason": null,
+  "n_tests_run": 5,
+  "run_context": {
+    "git_revision": "f3b6e41",
+    "seed": 20261124
+  },
+  "created_at": "2026-11-24T10:28:47.122079+00:00",
+  "artifacts": []
+}
