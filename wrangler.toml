@@ -7,6 +7,8 @@
 name = "qaiz"
 main = "src/index.ts"
 compatibility_date = "2025-06-01"
+workers_dev = true
+routes = [{ pattern = "minaeureka.fyi", custom_domain = true }]
 
 # 静的ダッシュボード (public/) を Worker と同一オリジンで配信 (無料)
 [assets]
