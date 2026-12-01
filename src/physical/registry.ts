@@ -25,7 +25,7 @@ export interface PhysicalSource {
   domain:
     | "海運・港湾" | "航空" | "日射・太陽光" | "気象・大気" | "衛星・産業活動" | "電力・エネルギー"
     | "農業・水" | "陸上物流" | "建設・不動産" | "消費・人流" | "通信・計算資源" | "公衆衛生"
-    | "災害・自然リスク" | "雇用・研究開発";
+    | "災害・自然リスク" | "雇用・研究開発" | "財政・政府債務";
   status: SourceStatus;
   /** 何を測っているか */
   measures: string;
@@ -87,6 +87,14 @@ export const PHYSICAL_SOURCES: PhysicalSource[] = [
     terms: "米国政府のパブリックドメイン。キー不要",
     url: "https://www.swpc.noaa.gov/",
   },
+
+  { id:"neso-carbon",name:"NESO Carbon Intensity API — 英国電力炭素強度",domain:"電力・エネルギー",status:"live",measures:"実績推定炭素強度 gCO₂/kWh",doesNotMeasure:"電力需要、個別設備の排出量",cadence:"30分間隔の公開値を巡回時にサンプル",terms:"キー不要。NESO Carbon Intensity API, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)。2026-12-01 応答確認、Worker実行未確認",url:"https://carbonintensity.org.uk/"},
+  { id:"neso-generation",name:"NESO Carbon Intensity API — 英国電源構成",domain:"電力・エネルギー",status:"live",measures:"9電源の構成比",doesNotMeasure:"絶対発電量・需要",cadence:"30分間隔の公開値を巡回時にサンプル",terms:"キー不要。NESO Carbon Intensity API, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)。2026-12-01 応答確認、Worker実行未確認",url:"https://carbonintensity.org.uk/"},
+  { id:"swpc-wind",name:"NOAA SWPC — 太陽風",domain:"災害・自然リスク",status:"live",measures:"太陽風の陽子速度",doesNotMeasure:"地上の障害や経済被害",cadence:"速報の巡回サンプル",terms:"キー不要。NOAA SWPC。2026-12-01 応答確認、Worker実行未確認",url:"https://www.swpc.noaa.gov/products/solar-wind"},
+  { id:"swpc-imf",name:"NOAA SWPC — 惑星間磁場",domain:"災害・自然リスク",status:"live",measures:"磁場強度 Bt と符号付き Bz GSM",doesNotMeasure:"地上の障害や経済被害",cadence:"速報の巡回サンプル",terms:"キー不要。NOAA SWPC。2026-12-01 応答確認、Worker実行未確認",url:"https://www.swpc.noaa.gov/products/solar-wind"},
+  { id:"treasury-debt",name:"U.S. Treasury Fiscal Data — Debt to the Penny",domain:"財政・政府債務",status:"live",measures:"米国政府債務総額・民間等保有・政府内保有",doesNotMeasure:"財政赤字そのもの、債券利回り、売買方向",cadence:"営業日ごとの公表値",terms:"キー不要。米国財務省公開データ。2026-12-01 応答確認、Worker実行未確認",url:"https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/"},
+  { id:"wikimedia-attention",name:"Wikimedia Analytics — ページ閲覧数",domain:"消費・人流",status:"candidate",measures:"言語別・記事別の閲覧数",doesNotMeasure:"購買、世論の賛否",cadence:"日次",terms:"公式仕様確認済み、実応答は今回取得不可",url:"https://doc.wikimedia.org/generated-data-platform/aqs/analytics-api/"},
+  { id:"mempool-activity",name:"Bitcoin mempool — 未承認取引・手数料",domain:"通信・計算資源",status:"candidate",measures:"ノード視点の未承認取引、手数料推定",doesNotMeasure:"全世界の取引意図や価格予測",cadence:"速報",terms:"公開API、応答形式と利用条件の追加検証待ち",url:"https://mempool.space/docs/api/rest"},
 
   /* ---------------- 候補: キー不要に見えるが未実測 ---------------- */
   { id: "usgs-water", name: "USGS Water Data API", domain: "農業・水", status: "candidate",

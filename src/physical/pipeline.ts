@@ -1,5 +1,6 @@
 import { kvGetLarge, kvPut, kvPutLarge, loadMeta, loadOutlook } from "../storage.ts";
 import type { Env } from "../types.ts";
+import { collectFluctuations, FLUCTUATION_METRICS, FLUCTUATION_SOURCES } from "./fluctuations.ts";
 import { buildBoard, compareItems } from "./board.ts";
 import type { PhysicalBoard } from "./board.ts";
 import { CHOKEPOINTS, PORTS, SOLAR_SITES } from "./catalog.ts";
@@ -24,13 +25,13 @@ import type { PhysicalIndex } from "./store.ts";
  *  - cron の発火ごとにサブリクエストの上限は別勘定なので、分ければ無料枠のまま足せる。
  *
  * 1 回の実行では 1 グループだけ回す (巡回)。3 時間ごとの cron で、各グループは
- * 1 日 2 回。元のデータが日次で数日遅れなので、これ以上の頻度に意味は無い。
+ * おおむね 15 時間に 1 回 (5 グループ巡回)。元のデータが日次で数日遅れなので、これ以上の頻度に意味は無い。
  *
  * 失敗の扱い: あるデータ源が落ちても、他の系列とボードは壊さない。失敗は
  * index.groups に理由つきで残し、/api/physical/status から見える。
  */
 
-export const PHYSICAL_GROUPS = ["chokepoints", "ports", "solar", "events"] as const;
+export const PHYSICAL_GROUPS = ["chokepoints", "ports", "solar", "events", "fluctuations"] as const;
 export type PhysicalGroup = (typeof PHYSICAL_GROUPS)[number];
 
 const BOARD_KEY = "physboard:v1";
@@ -184,6 +185,8 @@ export function groupSeries(group: PhysicalGroup): { ids: string[]; sources: str
         ids: SOLAR_SITES.flatMap((s) => ["ALLSKY_SFC_SW_DWN", "CLRSKY_SFC_SW_DWN"].map((m) => `power.${s.id}.${m}`)),
         sources: ["nasa-power"],
       };
+    case "fluctuations":
+      return { ids: FLUCTUATION_METRICS.map(m=>m.id), sources: FLUCTUATION_SOURCES.map(s=>s.id) };
     case "events":
       return { ids: ["swpc.kp.daily_max"], sources: ["swpc-kp"] };
   }
@@ -267,8 +270,12 @@ export async function runPhysical(
           ? await collectPortWatch("Daily_Ports_Data", "pw.port", PORTS.map((p) => p.id), PORT_METRICS, index, nowMs)
           : group === "solar"
             ? await collectSolar(index, nowMs)
-            : await collectEvents(env, nowMs, nowIso);
-    const w = await writeBatches(env, res.batches, index, nowIso);
+            : group === "events"
+              ? await collectEvents(env, nowMs, nowIso)
+              : await collectFluctuations(env, index);
+    // The new providers are fetched after run start. Never backdate first availability.
+    const writeAt = group === "fluctuations" ? new Date().toISOString() : nowIso;
+    const w = await writeBatches(env, res.batches, index, writeAt);
     seriesWritten = w.written;
     note = `${res.note} / 更新 ${w.written} 系列`;
   } catch (e) {

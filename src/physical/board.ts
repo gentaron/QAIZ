@@ -1,3 +1,4 @@
+import { FLUCTUATION_METRICS } from "./fluctuations.ts";
 import { REGION_META, SECTOR_META } from "../config/index.ts";
 import type { OutlookBoard, RegionId, SectorAggregate, SectorId } from "../types.ts";
 import {
@@ -336,6 +337,11 @@ export function buildBoard(
     [{ region: "US", sector: "communication" }, { region: "US", sector: "utilities" }],
     ctx
   ));
+
+  // Daily projection of timestamped source snapshots, not a full-day aggregate.
+  for (const m of FLUCTUATION_METRICS) {
+    push(item({...m,basis:"公開元の観測日ごとの最初の取得サンプル。日平均ではない。原時刻は /api/physical/fluctuations に保存。出典はデータ源台帳参照。"},get(m.id),nowMs,null,[],ctx));
+  }
 
   items.sort(compareItems);
 
