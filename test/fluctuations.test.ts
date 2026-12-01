@@ -1,12 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import path from "node:path";
 import { parseFluctuation, appendSample, dailySamples, FLUCTUATION_METRICS } from "../src/physical/fluctuations.ts";
 import type { FluctuationSource } from "../src/physical/fluctuations.ts";
 import { emptyIndex } from "../src/physical/store.ts";
 import { groupSeries } from "../src/physical/pipeline.ts";
 import { buildBoard } from "../src/physical/board.ts";
-const fx=(name:string):unknown=>JSON.parse(fs.readFileSync(new URL("./fixtures/physical/"+name,import.meta.url),"utf8"));
+const fx=(name:string):unknown=>JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "fixtures", "physical", name),"utf8"));
 const at="2026-12-01T11:36:00Z";
 test("real provider samples and units",()=>{
  const cases: [FluctuationSource,string,string,number][]=[
