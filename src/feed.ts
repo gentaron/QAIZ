@@ -14,6 +14,7 @@
  */
 
 import type { Regime } from "./types.ts";
+import { canonicalJson, sha256Hex } from "./frontier.ts";
 
 export const FEED_SCHEMA = "gentaron.feed/1";
 export const REPO = "QAIZ";
@@ -37,6 +38,8 @@ export interface Feed {
   repo: string;
   generatedAt: string;
   items: FeedItem[];
+  /** gentaron.interchange/1 L4: items の正準 JSON (radar-digest と同じ規則) の sha256。加算のみで既存の読み手は無視できる */
+  items_sha256?: string;
 }
 
 /** lab/qaiz_lab/experiments/log.py の ExperimentResult.to_dict() のうち、feed が読む部分 */
@@ -89,4 +92,12 @@ export function experimentItem(r: ExperimentRecord): FeedItem {
 
 export function buildFeed(items: FeedItem[], generatedAt: string): Feed {
   return { schema: FEED_SCHEMA, repo: REPO, generatedAt, items: items.filter((i) => i.url.startsWith("https://")) };
+}
+
+/**
+ * 受け手 (OneQuest1on 等) が途中で切れた・書き換わった本文を検出できるよう、items のハッシュを付ける。
+ * items は文字列だけなので正準化は言語間で一致する (浮動小数を入れない約束は frontier.ts と同じ)。
+ */
+export async function withItemsSha256(feed: Feed): Promise<Feed> {
+  return { ...feed, items_sha256: await sha256Hex(canonicalJson(feed.items)) };
 }

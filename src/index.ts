@@ -31,7 +31,7 @@ import { buildCalendar } from "./calendar.ts";
 import { fetchSocial } from "./datasources/social.ts";
 import type { Filter, Operator, ScreenerQuery } from "./analytics/screener.ts";
 import type { Env, InstrumentRecord, RegionId, SectorId } from "./types.ts";
-import { buildFeed, regimeItem } from "./feed.ts";
+import { buildFeed, regimeItem, withItemsSha256 } from "./feed.ts";
 import { buildAtlas } from "./atlas.ts";
 import { buildUnifiedObservation, fetchWorldFeed } from "./integration.ts";
 import { buildFrontierPayload, fetchFrontier } from "./frontier.ts";
@@ -590,7 +590,7 @@ async function handleApi(
     case path === "/api/feed": {
       // gentaron.feed/1: ネットワーク (ハブのナレッジベース等) 向けの出口。地形の記述だけを出す
       const items = meta.regime ? [regimeItem(meta.regime, url.origin)] : [];
-      return json(buildFeed(items, meta.generatedAt ?? new Date().toISOString()));
+      return json(await withItemsSha256(buildFeed(items, meta.generatedAt ?? new Date().toISOString())));
     }
 
     case path === "/api/correlation":
