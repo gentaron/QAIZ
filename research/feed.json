@@ -1,8 +1,23 @@
 {
   "schema": "gentaron.feed/1",
   "repo": "QAIZ",
-  "generatedAt": "2026-11-13T00:00:00Z",
+  "generatedAt": "2026-11-24T00:00:00Z",
   "items": [
+    {
+      "id": "experiment-R003-2026-11-24",
+      "title": "R003 World Field 日次観測 × 直後の米国セッション (事前登録・検出力・PR #87 ルールの偽陽性率): insufficient evidence",
+      "url": "https://github.com/gentaron/QAIZ/blob/HEAD/EXPERIMENT_LOG.md",
+      "date": "2026-11-24",
+      "kind": "research",
+      "summary": "SUCCESS。主仮説は未判定 (ラベル付きの観測 0 行 < 事前登録の最小 250 行。数字を見ても判断しない)。PR #87 の判定ルールは、リターンと無関係な特徴量でも 'candidate' を出す (偽陽性率 90行 0% / 120行 27% / 180行 22% / 365行 18%)。事前登録した単変量・ボンフェローニの検定の偽陽性率は 250行 3.6% / 500行 3.3% / 1000行 2.5%。日次 1 本の時系列で IC 0.05 を検出力 80% で見分けるには 4672 取引日 (約 18.5 年)、IC 0.10 でも 1168 取引日 (約 4.6 年) が要る。（試行 5 回）",
+      "tags": [
+        "quant",
+        "experiment",
+        "insufficient evidence",
+        "real-data"
+      ],
+      "evidence": "observed"
+    },
     {
       "id": "experiment-R002-2026-11-13",
       "title": "R002 セクター見通し (価格系 8 本) の実データ検証: no evidence",
@@ -18,5 +33,6 @@
       ],
       "evidence": "observed"
     }
-  ]
+  ],
+  "items_sha256": "9e967d97e0923bf336fc2f3b28e838564459e2b2d8f7c4a12306118962a4f939"
 }

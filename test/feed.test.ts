@@ -4,7 +4,8 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { buildFeed, experimentItem, regimeItem, FEED_SCHEMA } from "../src/feed.ts";
+import { buildFeed, experimentItem, regimeItem, withItemsSha256, FEED_SCHEMA } from "../src/feed.ts";
+import { canonicalJson, sha256Hex } from "../src/frontier.ts";
 import type { Regime } from "../src/types.ts";
 
 /*
@@ -51,4 +52,13 @@ test("feed envelope and the committed research/feed.json have the network shape"
   assert.equal(committed.schema, FEED_SCHEMA);
   assert.equal(committed.repo, "QAIZ");
   assert.ok(Array.isArray(committed.items));
+});
+
+test("feed carries items_sha256 that detects any change to items (gentaron.interchange/1 L4)", async () => {
+  const committed = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "research", "feed.json"), "utf8"));
+  assert.equal(committed.items_sha256, await sha256Hex(canonicalJson(committed.items)));
+  const feed = await withItemsSha256(buildFeed([regimeItem(regime, "https://minaeureka.fyi")], "2026-11-11T00:00:00Z"));
+  assert.equal(feed.items_sha256, await sha256Hex(canonicalJson(feed.items)));
+  const tampered = { ...feed.items[0], title: feed.items[0].title + "。" };
+  assert.notEqual(feed.items_sha256, await sha256Hex(canonicalJson([tampered])));
 });

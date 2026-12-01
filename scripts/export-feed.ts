@@ -12,7 +12,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { buildFeed, experimentItem } from "../src/feed.ts";
+import { buildFeed, experimentItem, withItemsSha256 } from "../src/feed.ts";
 import type { ExperimentRecord } from "../src/feed.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -26,5 +26,6 @@ const records: ExperimentRecord[] = (existsSync(DIR) ? readdirSync(DIR) : [])
 const items = records.map(experimentItem).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 50);
 // 生成時刻は「最新の実験の日付」。実行するたびに差分が出ないようにする
 const generatedAt = items[0] ? `${items[0].date}T00:00:00Z` : "1970-01-01T00:00:00Z";
-writeFileSync(join(ROOT, "research", "feed.json"), `${JSON.stringify(buildFeed(items, generatedAt), null, 2)}\n`);
+const feed = await withItemsSha256(buildFeed(items, generatedAt));
+writeFileSync(join(ROOT, "research", "feed.json"), `${JSON.stringify(feed, null, 2)}\n`);
 console.log(`research/feed.json: ${items.length} items`);
