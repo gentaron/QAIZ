@@ -37,6 +37,7 @@ import { buildUnifiedObservation, fetchWorldFeed } from "./integration.ts";
 import { buildFrontierPayload, fetchFrontier } from "./frontier.ts";
 import { loadLedger, loadScorecardSummary } from "./forecast.ts";
 import { acquireRunSlot, authorizeRefresh } from "./guard.ts";
+import { loadFluctuations } from "./physical/fluctuations.ts";
 import { PHYSICAL_GROUPS, loadBoard, runPhysical } from "./physical/pipeline.ts";
 import type { PhysicalGroup } from "./physical/pipeline.ts";
 import { PHYSICAL_SOURCES, sourcesSummary } from "./physical/registry.ts";
@@ -343,6 +344,9 @@ async function handleApi(
       return json({ error: "観測ボードはまだ無い (物理データの cron が 1 回も回っていない)" }, 404);
     }
     return json(board, 200, 600);
+  }
+  if (path === "/api/physical/fluctuations" && request.method === "GET") {
+    return json(await loadFluctuations(env), 200, 300);
   }
   if (path === "/api/physical/sources") {
     return json(
