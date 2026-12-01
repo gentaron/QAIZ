@@ -40,7 +40,7 @@ function row(over: Partial<SectorOutlookRow> = {}): SectorOutlookRow {
   return {
     region: "US", sector: "tech", nameJa: "米国 情報技術", proxySymbol: "XLK", memberCount: 10,
     z: 0.8, score: 82, direction: "up", conviction: 60, coverage: 0.9, agreement: 0.8,
-    rank: 1, topDriver: null, topRisk: null, ...over,
+    rank: 1, topDriver: null, topRisk: null, invalidated: false, ...over,
   };
 }
 

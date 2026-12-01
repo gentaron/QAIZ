@@ -137,9 +137,110 @@ export function buildScorecards(
  * 決算通貨と取引通貨が食い違うか。どちらかが不明なら false (判定できない)。
  * 大文字小文字も区別する: Yahoo はペンス建てを "GBp"、ポンドを "GBP" と書き分ける (100 倍違う)。
  */
-export function currencyMismatch(f: Pick<Fundamentals, "currency" | "priceCurrency">, fallbackPriceCurrency?: string | null): boolean {
-  const price = f.priceCurrency ?? fallbackPriceCurrency ?? null;
+export function currencyMismatch(
+  f: Pick<Fundamentals, "currency" | "priceCurrency" | "valueCurrency">,
+  fallbackPriceCurrency?: string | null
+): boolean {
+  const price = f.valueCurrency ?? f.priceCurrency ?? fallbackPriceCurrency ?? null;
   return !!f.currency && !!price && f.currency !== price;
+}
+
+/**
+ * 補助単位で取引される通貨。Yahoo は LSE の株価をペンス ("GBp") で返す。
+ * 実物で確認できたのは GBp だけなので、他 (ZAc 等) は足さない (CLAUDE.md: 推測で実装しない)。
+ */
+export const MINOR_UNITS: Record<string, { major: string; factor: number }> = {
+  GBp: { major: "GBP", factor: 100 },
+};
+
+/** a が b の ±15% 以内か */
+const near = (a: number, b: number) => b > 0 && Math.abs(a / b - 1) <= 0.15;
+
+/**
+ * 株価が補助単位 (ペンス) の銘柄の、単位ずれを直す。
+ *
+ * Yahoo の priceToBook は LSE 銘柄で「ペンスの株価 ÷ 主単位の 1 株純資産」になっており、
+ * 本来の約 100 倍になる (シェル 142 倍、RELX 4,333 倍を観測)。時価総額の単位は銘柄で
+ * 確かめようがないので **仮定せず検算する**:
+ *   時価総額 ÷ 発行済株数 が 株価/100 に近い → 時価総額は主単位 (GBP)
+ *   時価総額 ÷ 発行済株数 が 株価     に近い → 時価総額は補助単位 → 100 で割る
+ *   どちらでもない・材料が無い          → 単位不明のまま (通貨不一致として派生指標を止める)
+ * PBR は Yahoo の値を使わず、決算通貨が主単位と同じときだけ 株価/100 ÷ 1 株純資産 で作り直す。
+ * PER は自前の再計算と比べて約 100 倍ずれていたときだけ置き換える。
+ *
+ * @param priceMinor 補助単位の株価 (Yahoo price.regularMarketPrice)
+ */
+export function normalizeMinorUnit(f: Fundamentals, priceMinor: number | null): Fundamentals {
+  const unit = f.priceCurrency ? MINOR_UNITS[f.priceCurrency] : undefined;
+  if (!unit) return f;
+  const out: Fundamentals = { ...f };
+  const src = { ...f.fieldSources };
+  const px = isNum(priceMinor) && priceMinor > 0 ? priceMinor / unit.factor : null;
+  const tag = `${f.priceCurrency}→${unit.major}`;
+
+  // 1. 時価総額の単位を検算する
+  let scale: number | null = null;
+  if (px !== null && isNum(f.marketCap) && f.marketCap > 0 && isNum(f.sharesOutstanding) && f.sharesOutstanding > 0) {
+    const perShare = f.marketCap / f.sharesOutstanding;
+    if (near(perShare, px)) scale = 1;
+    else if (near(perShare, px * unit.factor)) scale = 1 / unit.factor;
+  }
+  if (scale === null) {
+    src.marketCap = `${src.marketCap ?? "?"} / 単位未検算 (${tag})`;
+  } else {
+    out.valueCurrency = unit.major;
+    if (scale !== 1) {
+      out.marketCap = f.marketCap! * scale;
+      src.marketCap = `${src.marketCap ?? "yahoo"} ×1/${unit.factor} (${tag}、株数×株価で検算)`;
+      // EV は時価総額と同じ単位で来る前提を、桁で確かめてから同じ倍率を掛ける
+      if (isNum(f.enterpriseValue) && f.enterpriseValue / f.marketCap! > 0.2 && f.enterpriseValue / f.marketCap! < 5) {
+        out.enterpriseValue = f.enterpriseValue * scale;
+        src.enterpriseValue = `${src.enterpriseValue ?? "yahoo"} ×1/${unit.factor} (${tag})`;
+      } else if (isNum(f.enterpriseValue)) {
+        out.enterpriseValue = null;
+        src.enterpriseValue = `skipped:単位を確かめられない (${tag})`;
+      }
+      // Yahoo が補助単位の EV から作った倍率は 100 倍ずれている可能性があるので使わない
+      for (const k of ["evToEbitda", "evToSales"] as const) {
+        if (isNum(out[k])) {
+          out[k] = null;
+          src[k] = `skipped:EV が補助単位 (${tag})`;
+        }
+      }
+    }
+  }
+
+  // 2. PBR を作り直す
+  const bv = f.bookValuePerShare;
+  if (px !== null && f.currency === unit.major && isNum(bv) && bv > 0) {
+    out.priceToBook = px / bv;
+    src.priceToBook = `derived:株価(${tag})/1株純資産`;
+  } else if (isNum(f.priceToBook)) {
+    out.priceToBook = null;
+    src.priceToBook = `skipped:Yahoo の PBR は${f.priceCurrency}建てで約${unit.factor}倍ずれる。決算通貨 ${f.currency ?? "不明"} では作り直せない`;
+  }
+
+  // 3. PER: 再計算できて、Yahoo の値がちょうど factor 倍ずれていたときだけ直す
+  for (const [k, eps] of [["trailingPE", f.trailingEps], ["forwardPE", f.forwardEps]] as const) {
+    const yv = f[k];
+    if (px === null || f.currency !== unit.major || !isNum(eps) || eps <= 0 || !isNum(yv)) continue;
+    const mine = px / eps;
+    if (near(yv, mine * unit.factor)) {
+      out[k] = mine;
+      src[k] = `derived:株価(${tag})/EPS (Yahoo 値が${unit.factor}倍ずれていた)`;
+    }
+  }
+
+  // 4. 自己資本 = 時価総額 / PBR は、直した値で作り直す
+  out.totalEquityValue =
+    isNum(out.marketCap) && isNum(out.priceToBook) && out.priceToBook > 0 && out.valueCurrency
+      ? out.marketCap / out.priceToBook
+      : null;
+  if (out.totalEquityValue === null) delete src.totalEquityValue;
+  else src.totalEquityValue = "derived:時価総額/PBR";
+
+  out.fieldSources = src;
+  return out;
 }
 
 export function deriveFundamentals(f: Fundamentals): Fundamentals {

@@ -367,6 +367,10 @@ export interface Fundamentals {
    *  ペンス建ての英国株など) では、両者を割り算した指標の単位がずれる。
    *  この項目が無い古いレコードは instrument.currency で代用する */
   priceCurrency?: string | null;
+  /** 時価総額・企業価値の単位。取引通貨が補助単位 (GBp = ペンス) の銘柄で、
+   *  時価総額が主単位 (GBP) であることを 時価総額÷株数≒株価 で検算できたときだけ入る。
+   *  無ければ priceCurrency と同じ単位とみなす */
+  valueCurrency?: string | null;
 
   marketCap: number | null;
   enterpriseValue: number | null;
@@ -818,6 +822,13 @@ export interface SectorOutlook {
   thesis: string;
   /** これが起きたら見立ては外れ、と事前に決めておく条件 */
   invalidation: string;
+  /**
+   * 否定条件が **いまの値で既に成立しているか**。文章だけ出して照合しないと、
+   * 自分の条件で無効になった見立てが TOP5 に残る (AGG が 200 日線割れのまま「割ったら無効」と表示されていた)
+   */
+  invalidated: boolean;
+  /** 成立している条件 (画面に出す) */
+  invalidatedBy: string[];
   /** ATR から見た 1 ヶ月の想定変動幅 (±, 小数)。方向の予測ではない */
   /**
    * ATR 由来の参考レンジ (ATR% × √21)。ATR はリターンの標準偏差ではないので、
@@ -854,6 +865,8 @@ export interface SectorOutlookRow {
   /** 最も効いている柱と、最も逆風の柱 (ラベルのみ) */
   topDriver: string | null;
   topRisk: string | null;
+  /** 否定条件が既に成立している */
+  invalidated: boolean;
 }
 
 export interface OutlookBoard {

@@ -78,7 +78,14 @@ async function collectPortWatch(
   let before = index.series[probe]?.first ?? recent.oldest;
   let pages = 0;
   while (before && before > target && pages < (BACKFILL_PAGES[prefix] ?? 2)) {
-    const older = await fetchPortWatch({ layer, ids, metrics, before, newestFirst: true }, prefix);
+    // 遡りの失敗で、取れている直近ぶんまで捨てない (次の実行で続きから遡る)
+    let older: Awaited<ReturnType<typeof fetchPortWatch>>;
+    try {
+      older = await fetchPortWatch({ layer, ids, metrics, before, newestFirst: true }, prefix);
+    } catch (e) {
+      note += ` / 遡り失敗: ${labelError(e)}`;
+      break;
+    }
     pages++;
     if (older.rows === 0 || !older.oldest || older.oldest >= before) break;
     batches.push(...older.series);

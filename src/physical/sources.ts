@@ -143,8 +143,22 @@ export function portWatchUrl(q: PortWatchQuery): string {
   return `${PW_BASE}/${q.layer}/FeatureServer/0/query?${p.toString()}`;
 }
 
+/**
+ * ArcGIS が一時的に返す {"error":{"code":400,"message":"Invalid URL"}} か。
+ * 2026-12-01 の実測で、同じ URL に 6 回問い合わせて 1 回だけこれが返った (URL は変わっていない)。
+ * サービスの日次更新中に出ると見ている。URL の誤りなら毎回返るので、1 回だけ取り直せば区別できる。
+ */
+export function isTransientArcgisError(body: unknown): boolean {
+  if (!isObj(body) || !isObj(body.error)) return false;
+  return body.error.code === 400 && String(body.error.message ?? "") === "Invalid URL";
+}
+
 export async function fetchPortWatch(q: PortWatchQuery, prefix: string) {
-  return parsePortWatch(await getJson(`portwatch(${prefix})`, portWatchUrl(q), 25000), prefix, q.metrics);
+  const source = `portwatch(${prefix})`;
+  const url = portWatchUrl(q);
+  let body = await getJson(source, url, 25000);
+  if (isTransientArcgisError(body)) body = await getJson(source, url, 25000);
+  return parsePortWatch(body, prefix, q.metrics);
 }
 
 /* ================================================================== */

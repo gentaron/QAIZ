@@ -917,7 +917,7 @@ function outlookCard(r, kind) {
       <summary>判断の内訳 (13本の柱)</summary>
       <div style="margin-top:5px">${pillars}</div>
       ${r.risks && r.risks.length ? `<div class="ohint"><b>${kind === "up" ? "この見立てを壊しうる材料" : "下振れを打ち消しうる材料"}</b>: ${esc((kind === "up" ? r.risks : r.drivers).map((x) => x.split(":")[0]).join(" / "))}</div>` : ""}
-      <div class="ohint"><b>否定条件</b>: ${esc(r.invalidation)}</div>
+      <div class="ohint"><b>否定条件</b>: ${esc(r.invalidation)}${r.invalidated ? `<br><span class="neg"><b>既に成立</b>: ${esc((r.invalidatedBy || []).join(" / "))}</span>` : ""}</div>
       ${r.headlines && r.headlines.length ? `<div class="ohint"><b>関連する見出し</b><br>${r.headlines.map((h) => `・${esc(h)}`).join("<br>")}</div>` : ""}
       <div class="ohint muted">* が付いた柱は横断標準化していない (地形や過熱度から絶対水準で決まる)。</div>
     </details>
@@ -1230,7 +1230,7 @@ function panelOutlookTable(o, regionSel) {
     { k: "region", t: "地域", l: true, f: (v) => `<span class="tag">${esc(v)}</span>` },
     { k: "score", t: "見通し", f: score, title: "0-100。50 が中立。上昇確率ではなく相対順位" },
     { k: "z", t: "合成Z", f: (v) => (isN(v) ? `<span class="${v > 0 ? "pos" : v < 0 ? "neg" : ""}">${v >= 0 ? "+" : ""}${v.toFixed(2)}</span>` : DASH) },
-    { k: "direction", t: "向き", l: true, f: dirTag },
+    { k: "direction", t: "向き", l: true, f: (v, r) => `${dirTag(v)}${r.invalidated ? ' <span class="tag s" title="否定条件がいまの値で既に成立している。TOP5 には出さない">否定条件成立</span>' : ""}` },
     { k: "conviction", t: "材料一致度", f: (v) => `${score(v)} ${convictionBar(v)}` },
     { k: "agreement", t: "柱の一致", f: (v) => (isN(v) ? `${(v * 100).toFixed(0)}%` : DASH) },
     { k: "coverage", t: "材料充足", f: (v) => (isN(v) ? `${(v * 100).toFixed(0)}%` : DASH) },
@@ -1241,7 +1241,7 @@ function panelOutlookTable(o, regionSel) {
   return `<div class="panel">
     <h3>セクター見通しランキング <span class="hint">${esc(o.horizon)} / 全${o.all.length}セクター</span></h3>
     ${table(rows, cols, { sortKey: "score", sortDir: "desc" })}
-    <div class="note">概況タブの TOP5 は、<b>材料充足 45% 以上</b>かつ<b>代表セクター ETF がある、または構成銘柄が 5 以上</b>のセルに限定。少数銘柄セルは順位表に残るが、代表性に限界がある。柱ごとの内訳は概況タブのカードで開ける。</div>
+    <div class="note">概況タブの TOP5 は、<b>材料充足 45% 以上</b>かつ<b>代表セクター ETF がある、または構成銘柄が 5 以上</b>のセルに限定し、<b>否定条件がいまの値で既に成立しているセル</b>も外す (表では「否定条件成立」の印)。少数銘柄セルは順位表に残るが、代表性に限界がある。柱ごとの内訳は概況タブのカードで開ける。</div>
   </div>`;
 }
 
@@ -2553,7 +2553,8 @@ function viewExpectations() {
     { k: "g10", t: "要求成長", f: (v, r) => { const x = r.implied.find((i) => i.r === 0.1); return x ? gText(x.g, x.beyond) : DASH; }, title: "割引率 10% で、いまの時価総額と釣り合う FCF の年成長率" },
     { k: "revenueGrowth", t: "売上成長(直近)", f: (v) => pct(v, 1) },
     { k: "revenue3yCagr", t: "売上3年平均", f: (v) => pct(v, 1) },
-    { k: "expectationGap", t: "期待ギャップ", f: (v) => (isN(v) ? `<b>${signedPlain(v)}</b>` : DASH), title: "要求成長 − 観測された売上成長の高い方。正 = 実績より速い成長を前提にしている" },
+    { k: "gapVsRecent", t: "差(直近比)", f: (v) => (isN(v) ? signedPlain(v) : DASH), title: "要求成長 − 直近 1 年の売上成長" },
+    { k: "expectationGap", t: "期待ギャップ", f: (v, r) => (isN(v) ? `<b>${signedPlain(v)}</b>${r.gapBasis === "recent" ? ' <span class="muted small" title="3 年平均が無いので直近 1 年と比べた">直近</span>' : ""}` : DASH), title: "要求成長 − 売上の 3 年平均成長 (無ければ直近 1 年)。正 = 実績より速い成長を前提にしている。以前は直近と 3 年平均の高い方を引いていた (楽観側に偏る)" },
     { k: "flagCount", t: "否定材料", f: (v, r) => `${v}/${r.knownCount}`, title: "反証チェックで引っかかった数 / 判定できた数" },
   ];
   const rows = (xs) => xs.map((r) => ({ ...r, g10: (r.implied.find((i) => i.r === 0.1) || {}).g ?? null }));
@@ -2566,13 +2567,18 @@ function viewExpectations() {
       それを実際の売上成長と並べ、差 (期待ギャップ) が大きい順に出す。
       <div class="ohint"><b>読み方</b>: 上位は「実績より速い成長を値段が前提にしている」銘柄。割高の証明でも売り候補でもない — 利益率が上がる局面では FCF は売上より速く伸びるし、仮定 (特に割引率) を変えれば数字は大きく動く。下位も同様に割安の証明ではない。</div>
     </div>
-    <div class="note">対象 ${d.counts.stocks} 銘柄のうち逆算できたのは ${d.counts.ranked} 銘柄。除外: ${excluded || "なし"}。FCF が 0 以下の会社は成長率を逆算できない (値段が黒字化そのものを前提にしている) ので、別表にした。決算通貨と取引通貨が違う銘柄 (外国企業の ADR など) は単位が揃わないので計算しない。</div>
+    <div class="note">対象 ${d.counts.stocks} 銘柄のうち逆算できたのは ${d.counts.ranked} 銘柄。除外: ${excluded || "なし"}。FCF が 0 以下の会社は成長率を逆算できない (値段が黒字化そのものを前提にしている) ので、別表にした。決算通貨と取引通貨が違う銘柄 (外国企業の ADR など) は単位が揃わないので計算しない。FCF 利回りが ${(a.minFcfYieldForRanking * 100).toFixed(1)}% 未満の ${d.counts.fragile ?? 0} 銘柄は、FCF が少し動くだけで要求成長が大きく振れるので順位に入れていない (下の別表)。</div>
   </div>
   <div class="gap"></div>
   <div class="grid cols-main-side-narrow">
     <div class="panel"><h3>期待が実績を最も上回る <span class="hint">期待ギャップの大きい順</span></h3>${table(rows(d.highest), cols, { sortKey: "expectationGap", sortDir: "desc" })}</div>
     <div class="panel"><h3>期待が実績を下回る <span class="hint">期待ギャップの小さい順</span></h3>${table(rows(d.lowest), cols, { sortKey: "expectationGap", sortDir: "asc" })}</div>
   </div>
+  ${d.fragile && d.fragile.length ? `<div class="gap"></div>
+  <div class="panel"><h3>分母が小さすぎて順位を付けない銘柄 <span class="hint">FCF 利回り ${(a.minFcfYieldForRanking * 100).toFixed(1)}% 未満 / 利回りの小さい順</span></h3>
+    ${table(rows(d.fragile), cols, { sortKey: "fcfYield", sortDir: "asc" })}
+    <div class="note">値段が FCF の 200 倍を超えると、FCF の小さな変動で要求成長が数十ポイント動く (利回り 0.05% と 0.2% で 78% と 54%)。数字は参考に残すが、ギャップの大小で並べる意味が薄い。</div>
+  </div>` : ""}
   <div class="gap"></div>
   <div class="panel"><h3>FCF がマイナスの大型株 <span class="hint">値段が「いずれ現金を生む」ことを前提にしている / 時価総額順</span></h3>
     ${table(d.unprofitable, [

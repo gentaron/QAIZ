@@ -764,12 +764,17 @@ async function handleApi(
         revenueGrowth: e.observedGrowth.revenueGrowth,
         revenue3yCagr: e.observedGrowth.revenue3yCagr,
         expectationGap: e.expectationGap,
+        gapVsRecent: e.gaps.vsRecent,
+        gapVs3y: e.gaps.vs3y,
+        gapBasis: e.gapBasis,
         flagCount: e.flagCount,
         knownCount: e.knownCount,
         flags: e.checks.filter((c) => c.status === "flag").map((c) => c.label),
         reason: e.reason,
       });
-      const ranked = rows.filter(({ e }) => e.expectationGap !== null)
+      // FCF 利回りが小さすぎる銘柄は逆算が不安定なので順位に入れず、別枠で数だけ出す
+      const fragile = rows.filter(({ e }) => e.expectationGap !== null && e.fragile);
+      const ranked = rows.filter(({ e }) => e.expectationGap !== null && !e.fragile)
         .sort((a, b) => (b.e.expectationGap as number) - (a.e.expectationGap as number));
       const unprofitable = rows
         .filter(({ e }) => e.fcf !== null && e.fcf <= 0 && e.marketCap !== null)
@@ -777,7 +782,8 @@ async function handleApi(
       return json({
         generatedAt: meta.generatedAt,
         assumptions: DCF_ASSUMPTIONS,
-        counts: { stocks: rows.length, ranked: ranked.length, excluded: reasons },
+        counts: { stocks: rows.length, ranked: ranked.length, fragile: fragile.length, excluded: reasons },
+        fragile: fragile.sort((a, b) => (a.e.fcfYield as number) - (b.e.fcfYield as number)).slice(0, 20).map(brief),
         highest: ranked.slice(0, 30).map(brief),
         lowest: ranked.slice(-30).reverse().map(brief),
         unprofitable: unprofitable.slice(0, 20).map(brief),

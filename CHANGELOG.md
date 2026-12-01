@@ -1,5 +1,26 @@
 # CHANGELOG
 
+## 未リリース — ダッシュボード点検の修正 (2026-12-01)
+
+### 修正
+
+- 英国株 (GBp) の PBR が約 100 倍になっていた。時価総額の単位を株数×株価で検算し、PBR を作り直す。
+  検算できた GBP 決算の銘柄は FCF 利回り・EV 系が計算されるようになる
+- 売上 3 年 CAGR に検査を追加 (並び順・期間・隣接年の比)。日本株で +205% などが出ていた
+- 期待ギャップを max(直近, 3 年) ではなく 3 年平均基準に。直近との差も出す。FCF 利回り 0.5% 未満は順位から外す
+- 否定条件をいまの値で照合し、成立したセルは見通し TOP5 から外す (表では「否定条件成立」)
+- 相対力の加速・リスクの柱の文言を、表示している値から決めるように (地域内順位は括弧で別記)
+- PortWatch: ArcGIS の一時的な "Invalid URL" で 1 回だけ再試行。遡り取得の失敗で直近ぶんを捨てない
+
+### API の形の変化 (下流: genesisvault, VAIZ)
+
+追加のみ。既存のフィールドは消していない。
+
+- `/api/expectations`: 各行に `gapVsRecent` / `gapVs3y` / `gapBasis`、トップに `fragile` と `counts.fragile`。
+  `expectationGap` の定義が変わった (上記)
+- `/api/outlook` など: `SectorOutlook.invalidated` / `invalidatedBy`、`SectorOutlookRow.invalidated`
+- `fundamentals.valueCurrency` (GBp 銘柄で検算できたときだけ)
+
 ## 未リリース — 研究フロンティアの連携 (2026-11-20)
 
 Mathematical-Physics-Lab- (数学・数理物理) と orbital-eternity (ディープテック) のレーダーを、
