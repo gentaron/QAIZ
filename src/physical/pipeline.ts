@@ -273,7 +273,9 @@ export async function runPhysical(
             : group === "events"
               ? await collectEvents(env, nowMs, nowIso)
               : await collectFluctuations(env, index);
-    const w = await writeBatches(env, res.batches, index, nowIso);
+    // The new providers are fetched after run start. Never backdate first availability.
+    const writeAt = group === "fluctuations" ? new Date().toISOString() : nowIso;
+    const w = await writeBatches(env, res.batches, index, writeAt);
     seriesWritten = w.written;
     note = `${res.note} / 更新 ${w.written} 系列`;
   } catch (e) {
