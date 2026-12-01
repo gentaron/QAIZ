@@ -1,0 +1,29 @@
+/* Eureka identity: six-digit tokens also consumed by dashboard SVG charts. */
+:root{
+ --bg:#0b142f;--bg2:#101c43;--panel:#14244e;--panel2:#101d3e;--panel3:#20366b;
+ --line:#344c81;--line2:#4c67a4;--grid:#2b3e68;--hover:#23386b;
+ --text:#f7f9ff;--muted:#c2d0ee;--dim:#a5b7db;
+ --accent:#9ac5ff;--accent2:#ffda70;--accentInk:#101c43;
+ --pos:#78e0ae;--neg:#ff9b9b;--warn:#ffda70;--glass:rgba(11,20,47,.96);
+ --shadow:0 8px 24px -15px rgba(0,0,0,.55);
+ color-scheme:dark;
+}
+:root[data-theme="light"]{
+ --bg:#f0f4ff;--bg2:#e6edfc;--panel:#ffffff;--panel2:#f3f6ff;--panel3:#e0e9fb;
+ --line:#c3cfea;--line2:#8da4d0;--grid:#dce5f7;--hover:#e6eeff;
+ --text:#111c38;--muted:#3e5275;--dim:#52668a;
+ --accent:#234baf;--accent2:#795400;--accentInk:#ffffff;
+ --pos:#17643c;--neg:#a32635;--warn:#795400;--glass:rgba(240,244,255,.97);
+ --shadow:0 8px 24px -16px rgba(34,64,120,.28);
+ color-scheme:light;
+}
+.eureka-links{display:flex;gap:8px;flex-wrap:wrap;max-width:1900px;margin:auto;padding:0 20px 8px}
+.eureka-links a{display:inline-flex;align-items:center;gap:4px;padding:7px 12px;border:1px solid var(--line2);border-radius:8px;font-size:13px;font-weight:650;color:var(--text);background:var(--panel2)}
+.eureka-links a:last-child{border-color:var(--accent2);color:var(--accent2)}
+.eureka-links a:hover{background:var(--hover)}
+body{font-size:14px;line-height:1.65}
+.panel>h3{font-size:14px}.panel>h3 .hint{font-size:12px}
+table{font-size:13px}th{font-size:12px}.small,.u-source-date,.u-source-note,.u-note,.u-date,.u-foot{font-size:12px}
+nav button{font-size:13px}
+a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+@media(max-width:600px){.eureka-links{padding:0 14px 7px}.eureka-links a{font-size:12px;min-height:38px;align-items:center}}
