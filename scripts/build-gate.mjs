@@ -73,7 +73,11 @@ export function workingTreeChanges(run) {
   // 置けば公開されるので数える (再検証の 3 回目: 無視されたファイルが「clean」のまま公開されていた)
   const ignored = run("git", ["status", "--porcelain", "--ignored=matching", "--untracked-files=all", "--", "public"]);
   for (const line of ignored.split("\n")) {
-    if (line.startsWith("!!")) untracked.push(line.slice(3).trim());
+    if (!line.startsWith("!!")) continue;
+    const p = line.slice(3).trim();
+    // macOS の Finder が作る .DS_Store は中身を持たないので止めない (4 回目の検証の指摘)
+    if (/(^|\/)\.DS_Store$/.test(p)) continue;
+    untracked.push(p);
   }
   return { tracked, untracked };
 }

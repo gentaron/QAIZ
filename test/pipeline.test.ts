@@ -561,6 +561,10 @@ test("API: レコードを読めなくても品質ページは 500 にせず、�
   assert.equal(res.headers.get("Cache-Control"), "no-store", "読めなかった応答をキャッシュさせない");
   const body = await res.json() as { recordsError: string | null };
   assert.match(body.recordsError ?? "", /分割片/);
+  // 既存の銘柄を「存在しない (404)」と答えない
+  const sym = await worker.fetch(new Request("https://qaiz.test/api/symbol/%5EGSPC"), env, ctx);
+  assert.equal(sym.status, 503);
+  assert.match(((await sym.json()) as { recordsError: string }).recordsError, /分割片/);
   const health = await worker.fetch(new Request("https://qaiz.test/api/health"), env, ctx);
   assert.equal(health.headers.get("X-QAIZ-Records-Error"), null, "レコードを読まない応答に印を付けた");
 });

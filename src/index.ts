@@ -841,6 +841,8 @@ async function handleApi(
     case path.startsWith("/api/symbol/"): {
       const symbol = decodeURIComponent(path.slice("/api/symbol/".length));
       const rec = records[symbol];
+      // 銘柄データを読めなかったときに「存在しない (404)」と答えない (4 回目の検証の指摘)
+      if (!rec && recordsError) return json({ error: "銘柄データを読み込めなかった", symbol, recordsError }, 503);
       if (!rec) {
         const known = getInstrument(symbol);
         return json(

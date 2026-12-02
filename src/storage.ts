@@ -175,6 +175,9 @@ async function rpc<T>(env: Env, body: RpcRequest): Promise<T> {
     method: "POST",
     body: JSON.stringify(body),
   });
+  // エラー応答 ({error} の 400 等) を値として読まない。読むと mget の values が空になり、
+  // 全分割片が「欠けた」ように見えて CorruptValueError → 破壊的な作り直し、に化けうる (4 回目の検証の指摘)
+  if (!res.ok) throw new Error(`store rpc ${body.op}: HTTP ${res.status}`);
   return res.json<T>();
 }
 

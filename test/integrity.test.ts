@@ -160,3 +160,26 @@ test("ZERO-022: FetchBudget は 40 件の標本を超えた予算切れも総数
   assert.equal(b.skippedCount, 100, "標本の上限で総数が切れた");
   assert.deepEqual(b.skippedByKind, { chart: 70, fundamentals: 30 });
 });
+
+/* ---------------- ストアのエラー応答を「壊れている」と誤読しない ---------------- */
+
+import { CorruptValueError, kvGetLarge } from "../src/storage.ts";
+import type { Env } from "../src/types.ts";
+
+test("storage: DO のエラー応答は一時的な失敗として例外にし、CorruptValueError (作り直し) にしない", async () => {
+  let call = 0;
+  const stub = {
+    fetch: async () => {
+      call++;
+      // 1 回目 (ヘッダの get) は正常、2 回目 (分割片の mget) はエラー応答
+      if (call === 1) return new Response(JSON.stringify({ value: { __large: 2, parts: 2, chars: 10 } }));
+      return new Response(JSON.stringify({ error: "bad request" }), { status: 400 });
+    },
+  };
+  const env = { STORE: { idFromName: () => ({}), get: () => stub } } as unknown as Env;
+  await assert.rejects(kvGetLarge(env, "records:v2", { strict: true }), (e: unknown) => {
+    assert.ok(!(e instanceof CorruptValueError), "エラー応答を『壊れている』と誤読した (破壊的な作り直しに化ける)");
+    assert.match(String(e), /HTTP 400/);
+    return true;
+  });
+});

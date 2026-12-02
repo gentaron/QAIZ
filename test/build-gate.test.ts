@@ -49,6 +49,7 @@ test("gate: 生成ファイル自身の変更は無視し、それ以外の追�
   assert.equal(isDirty(st("?? configs/extra.json\n")), true, "configs/ は src から import される");
   // .gitignore 済みでも public/ に置けば公開される
   assert.equal(isDirty(st("", "!! public/.env.local\n!! public/debug.log\n")), true);
+  assert.equal(isDirty(st("", "!! public/.DS_Store\n!! public/img/.DS_Store\n")), false, ".DS_Store だけでは止めない");
   assert.equal(isDirty(gitOk({})), null, "確認できなければ null (clean と見なさない)");
 });
 
