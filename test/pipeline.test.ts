@@ -278,3 +278,41 @@ test("品質: 市場に追いついていない銘柄と、怪しい値を見つ
   // 見つけるだけで、値は直さない
   assert.equal(odd.price.r1d, -0.62);
 });
+
+
+test("品質: 古い銘柄はピア集団と再利用されたスコアカードから除外する", async () => {
+  const { analyzeInstrument, applyCrossSection } = await import("../src/pipeline.ts");
+  const now = Date.parse("2026-12-02T08:00:00Z");
+  const make = (symbol: string, lastDay: string, pe: number) => {
+    const end = Date.parse(lastDay + "T00:00:00Z") / 1000;
+    const bars = walk(300, 3).map((c, i) => ({
+      t: end - (299 - i) * 86400, o: c, h: c, l: c, c, v: 1,
+    }));
+    const inst = { symbol, name: symbol, nameJa: symbol, region: "US",
+      sector: "broad", role: "constituent", assetClass: "equity", currency: "USD" } as never;
+    const rec = analyzeInstrument(inst, { symbol, name: symbol, currency: "USD",
+      bars, source: "yahoo", fetchedAt: "2026-12-02T07:00:00Z" }, null);
+    rec.fundamentals = { forwardPE: pe, trailingPE: pe, priceToBook: pe / 10 } as never;
+    return rec;
+  };
+  const fresh = Object.fromEntries(Array.from({ length: 6 }, (_, i) => [
+    "F" + i, make("F" + i, "2026-12-01", 10 + i),
+  ]));
+  applyCrossSection(fresh, undefined, { now });
+  const before = fresh.F0.valuation;
+  assert.ok(before, "比較対象のスコアカードがない");
+  const stale = make("OLD", "2026-10-01", 190);
+  stale.valuation = before;
+  stale.quality = fresh.F0.quality;
+  stale.growth = fresh.F0.growth;
+  const records = { ...fresh, OLD: stale };
+  applyCrossSection(records, undefined, { now });
+  assert.equal(stale.valuation, null);
+  assert.equal(stale.quality, null);
+  assert.equal(stale.growth, null);
+  assert.equal(stale.factors, null);
+  assert.deepEqual(records.F0.valuation, before);
+  stale.dataQuality.lastBarDate = "2026-12-01";
+  applyCrossSection(records, undefined, { now });
+  assert.ok(stale.valuation, "新しいバーを取得した銘柄が評価に復帰しない");
+});
