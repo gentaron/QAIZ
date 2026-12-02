@@ -1,6 +1,6 @@
 {
   "schema": "qaiz.zero-defect-ledger/1",
-  "updatedAt": "2026-12-02 (7b10ca8 のデプロイ後)",
+  "updatedAt": "2026-12-02 (5e1e5c5 の本番照合の失敗を受けて)",
   "statuses": [
     "OPEN",
     "REPRODUCED",
@@ -38,7 +38,7 @@
         "dcb1348"
       ],
       "ci": "PR #105 (d7b96f5): 全チェック成功 (Workers Builds 含む)。マージ 7b10ca8",
-      "production": "deploy.yml run 46901017467 (7b10ca8): 'Verify the live Worker runs the verified commit' 成功 2026-12-02T14:19:42Z (本番の /api/health の build.commit = 7b10ca8 かつ verified = true)。前回 e203e08 では同じ検査が commit=null で失敗していた",
+      "production": "deploy.yml run 46901017467 (7b10ca8): 'Verify the live Worker runs the verified commit' 成功 2026-12-02T14:19:42Z (本番の /api/health の build.commit = 7b10ca8 かつ verified = true)。前回 e203e08 では同じ検査が commit=null で失敗していた。5e1e5c5 (#111) のデプロイでは照合が失敗し、本番がマージ前の PR ブランチの 44678cc を返したことを正しく識別した (ZERO-036 を発見)",
       "residualRisk": "Workers Builds の完了 (14:19:46Z) は照合の 4 秒後で、上書き後の本番は観測していない。設計上は同じコミットを埋め込む (隔離環境で WORKERS_CI=1 で実証済み)",
       "independentVerification": "独立検証 (1〜4 回目): ゲート・埋め込み・由来の判定を攻撃。指摘はすべて修正済み"
     },
@@ -932,6 +932,32 @@
       "fix": "未着手",
       "prevention": "—",
       "tests": []
+    },
+    {
+      "id": "ZERO-036",
+      "title": "Workers Builds が PR ブランチを本番にデプロイする",
+      "component": "release/deploy-path",
+      "severity": "critical",
+      "status": "FIXED",
+      "discoveredAt": "2026-12-02",
+      "condition": "PR ブランチへの push",
+      "reproduction": "deploy.yml run 46902430664 (5e1e5c5) の本番照合: 'Live Worker commit 44678cc… != verified 5e1e5c5…'。44678cc は PR #111 のブランチの先頭で、既定ブランチに存在しない",
+      "expected": "本番は既定ブランチのコミットだけ",
+      "actual": "マージ前のブランチのコミットが本番で配信されていた (14:27:06Z 時点)",
+      "impact": "レビュー・マージを経ないコードが本番に出る (型検査とテストのゲートは通る)",
+      "rootCause": "Cloudflare Workers Builds が既定ブランチ以外の push でも本番デプロイしている (ダッシュボードの設定と推定。設定画面は見られない)",
+      "relatedData": "ZERO-001 の本番照合で発見",
+      "fix": "ビルドゲートで、wrangler deploy は既定ブランチ (WORKERS_CI_BRANCH / GITHUB_REF) のときだけ許す。versions upload はブランチを問わない (cc91a8d)",
+      "prevention": "単体テスト + 隔離環境の dry-run 4 ケース",
+      "tests": [
+        "test/build-gate.test.ts 本番デプロイは既定ブランチからだけ"
+      ],
+      "commits": [
+        "cc91a8d"
+      ],
+      "ci": "未実行",
+      "production": "未確認",
+      "residualRisk": "この修正以降、PR ブランチの Workers Builds は (本番デプロイを試みる設定なら) 失敗として表示される。根本的にはダッシュボードで既定ブランチ以外のビルドを versions upload (プレビュー) にする設定が要る。今回の CI で、PR ブランチの Workers Builds が失敗するかどうかが、推定の裏付けになる"
     }
   ]
 }
