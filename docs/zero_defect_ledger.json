@@ -64,7 +64,8 @@
       "commits": [
         "ff9e623",
         "7be98e1",
-        "dcb1348"
+        "dcb1348",
+        "8060b8e"
       ],
       "ci": "PR #105: Workers Builds もゲートを通って Version を発行",
       "production": "未確認",
@@ -113,7 +114,8 @@
       ],
       "commits": [
         "f90a612",
-        "7be98e1"
+        "7be98e1",
+        "8060b8e"
       ],
       "ci": "未実行",
       "production": "未確認",
@@ -291,7 +293,8 @@
       ],
       "commits": [
         "f90a612",
-        "7be98e1"
+        "7be98e1",
+        "8060b8e"
       ],
       "ci": "未実行",
       "production": "未確認",
@@ -569,7 +572,8 @@
       ],
       "commits": [
         "f90a612",
-        "7be98e1"
+        "7be98e1",
+        "8060b8e"
       ],
       "ci": "未実行",
       "production": "未確認",
@@ -614,17 +618,19 @@
       "impact": "保存済みのファンダメンタルズが失われる",
       "rootCause": "読み込みの失敗と、空のストアを区別していなかった",
       "relatedData": "",
-      "fix": "失敗したら中断し、run:last-failure:v1 に記録。品質タブで、最後の正常な生成より新しい中断を警告",
+      "fix": "失敗したら中断し、run:last-failure:v1 に記録。品質タブで、最後の正常な生成より新しい中断を警告。再検証で、分割片の欠けたストアは例外にならず空として扱われ中断が発動しないと分かり、レコードの読み込みを strict にした (8060b8e)",
       "prevention": "読み込み失敗の注入テスト (元の形で落ちることを確認)",
       "tests": [
-        "test/pipeline.test.ts 何も上書きせずに中断"
+        "test/pipeline.test.ts 何も上書きせずに中断",
+        "test/pipeline.test.ts 分割片が欠けたストア (strict を外すと落ちることを確認)"
       ],
       "commits": [
-        "7be98e1"
+        "7be98e1",
+        "8060b8e"
       ],
       "ci": "未実行",
       "production": "未確認",
-      "residualRisk": "中断した回のシャードは次の一巡まで取り直されない",
+      "residualRisk": "中断した回のシャードは次の一巡まで取り直されない。中断の記録は失敗した DO に書くので失われうる (ログには必ず出す)",
       "discoveredAt": "2026-12-02"
     },
     {
@@ -703,6 +709,58 @@
       "ci": "未実行",
       "production": "未確認",
       "residualRisk": "meta 自体の保存失敗時は前回の meta が残る",
+      "discoveredAt": "2026-12-02"
+    },
+    {
+      "id": "ZERO-028",
+      "title": "移行が直した PER を消し、再試行で出所の文字列が伸びる (修正が持ち込んだ欠陥)",
+      "component": "analytics/fundamentals",
+      "severity": "high",
+      "status": "FIXED",
+      "condition": "7be98e1 の migrateStoredFundamentals",
+      "reproduction": "#97 以降・目印前に取得した GBp 銘柄 (PER の出所が derived:) を移行すると PER が null。株数の無い記録を 4 回移行すると marketCap の出所が 19→37→55→73 文字",
+      "expected": "直した PER は残り、出所は増えない",
+      "actual": "PER が null、出所が毎回伸びる (1 銘柄 1 日あたり約 1.7 KB)",
+      "impact": "英国株の PER が失われ、保存量が際限なく増える",
+      "rootCause": "derived: の項目を一律に消したが、PER は作り直す材料 (Yahoo の値) が無い。注記の付け足しが冪等でなかった",
+      "relatedData": "独立検証 (再検証) の指摘",
+      "fix": "消す項目を許可リストに限定し、注記を冪等にした (8060b8e)",
+      "prevention": "2 ケースのテスト (一律に消す形・注記を付け足す形に戻すと落ちることを確認)",
+      "tests": [
+        "test/dashboard-fixes.test.ts ZERO-011 (再検証) 2 件"
+      ],
+      "commits": [
+        "8060b8e"
+      ],
+      "ci": "未実行",
+      "production": "—",
+      "residualRisk": "7be98e1 は既定ブランチ未マージ (本番には出ていない)",
+      "discoveredAt": "2026-12-02"
+    },
+    {
+      "id": "ZERO-029",
+      "title": "保存失敗の黙殺 (価格系列・カーソル・PIT 剪定)",
+      "component": "pipeline",
+      "severity": "medium",
+      "status": "FIXED",
+      "condition": "saveSeries / kvPut(HOT_CURSOR) / prunePit が失敗",
+      "reproduction": ".catch(() => {}) で握りつぶしていた",
+      "expected": "失敗を数える",
+      "actual": "記録が残らない",
+      "impact": "系列が古いまま使われても気づけない",
+      "rootCause": "例外を握りつぶしていた",
+      "relatedData": "独立検証の指摘",
+      "fix": "errors に save-series / save-hot-cursor / pit-prune として数える (8060b8e)",
+      "prevention": "保存失敗の注入テスト (変異で検出を確認)",
+      "tests": [
+        "test/pipeline.test.ts 価格系列の保存失敗"
+      ],
+      "commits": [
+        "8060b8e"
+      ],
+      "ci": "未実行",
+      "production": "未確認",
+      "residualRisk": "—",
       "discoveredAt": "2026-12-02"
     }
   ]
