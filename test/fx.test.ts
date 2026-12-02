@@ -105,10 +105,10 @@ test("news reaction crosses the ECB fixing in the correct European timezone with
 
 test("the main dashboard and World Field link to the independent FX screen", () => {
   for (const source of ["index.html", "worldfield.html"]) {
-    const page = readFileSync(new URL("../public/" + source, import.meta.url), "utf8");
+    const page = readFileSync(`${import.meta.dirname}/../public/${source}`, "utf8");
     assert.match(page, /href="\/fx\.html">FX分析/);
   }
-  const fx = readFileSync(new URL("../public/fx.html", import.meta.url), "utf8");
+  const fx = readFileSync(`${import.meta.dirname}/../public/fx.html`, "utf8");
   assert.match(fx, /id="fx-date"/);
   assert.match(fx, /src="\/fx\.js"/);
 });
