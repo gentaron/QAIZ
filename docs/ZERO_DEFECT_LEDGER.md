@@ -8,33 +8,33 @@
 
 | 項目 | 件数 |
 |---|---|
-| 欠陥の総数 | 22 |
+| 欠陥の総数 | 27 |
 | 解消済み (VERIFIED + PRODUCTION_VERIFIED) | 1 |
 | うち本番で確認済み (PRODUCTION_VERIFIED) | 0 |
-| 未解決 (それ以外すべて。FIXED = コード変更済みだが未検証、を含む) | 21 |
+| 未解決 (それ以外すべて。FIXED = コード変更済みだが未検証、を含む) | 26 |
 | うち権限・外部制約で保留 (BLOCKED) | 2 |
 
-総数 22 = 解消済み 1 + 未解決 21
+総数 27 = 解消済み 1 + 未解決 26
 
-状態別: BLOCKED 2 / FIXED 12 / OPEN 7 / VERIFIED 1
+状態別: BLOCKED 2 / FIXED 16 / OPEN 7 / ROOT_CAUSE_IDENTIFIED 1 / VERIFIED 1
 
-深刻度別: critical 2 / high 7 / low 2 / medium 11
+深刻度別: critical 3 / high 8 / low 2 / medium 14
 
 ## 一覧
 
 | ID | 深刻度 | 状態 | 欠陥 | 根本原因 | 修正コミット |
 |---|---|---|---|---|---|
-| ZERO-001 | critical | FIXED | 本番コードの識別不能 | 由来をデプロイ時の実行時変数に置いていた。Workers Builds はその変数を持たない | ff9e623 |
-| ZERO-002 | critical | FIXED | CI を迂回できるデプロイ経路 | 検証は GitHub Actions にしか無く、Workers Builds の経路に同等のゲートが無かった | ff9e623 |
+| ZERO-001 | critical | FIXED | 本番コードの識別不能 | 由来をデプロイ時の実行時変数に置いていた。Workers Builds はその変数を持たない | ff9e623<br>7be98e1<br>dcb1348 |
+| ZERO-002 | critical | FIXED | CI を迂回できるデプロイ経路 | 検証は GitHub Actions にしか無く、Workers Builds の経路に同等のゲートが無かった | ff9e623<br>7be98e1<br>dcb1348 |
 | ZERO-003 | high | BLOCKED | CI 失敗状態でのマージ | 非公開リポジトリ + GitHub Free ではブランチ保護・Rulesets が使えない (API: 403 'Upgrade to GitHub Pro') | — |
-| ZERO-004 | high | FIXED | スナップショット時点不明 | 存在しない状態変数を参照していた (以前から) | f90a612 |
+| ZERO-004 | high | FIXED | スナップショット時点不明 | 存在しない状態変数を参照していた (以前から) | f90a612<br>7be98e1 |
 | ZERO-005 | high | FIXED | 新旧スキーマの混在 | キャッシュの鍵にコードの版が無い。保存データに形式の目印が無い | ff9e623<br>f90a612 |
 | ZERO-006 | high | OPEN | 価格取得鮮度の不足 (追従率 28.1%) | 未特定。公式市場カレンダー (確定バーの基準) を持っていない | — |
 | ZERO-007 | medium | OPEN | 過度に緩い古さの判定 (10 日) | 営業日カレンダーが無い (ZERO-006 と同じ根) | — |
 | ZERO-008 | medium | OPEN | 取得周期の長期化 (最大 61.2 時間 > 一巡 23.75 時間) | 未特定。シャードの設計ではない。候補は取得失敗・予算切れ・cron の取りこぼし | f90a612 |
 | ZERO-009 | medium | OPEN | 処理時間の不安定性 (3.4〜12.1 秒) | 計測が無かった | f90a612 |
 | ZERO-010 | high | VERIFIED | 通貨・単位不整合 (125/1141 銘柄) | 為替換算はしない設計 (換算時点の問題を持ち込まない) | 912be82 |
-| ZERO-011 | high | FIXED | 英国株の PBR 100 倍が残存 | 修正は取得時にしか当たらず、保存データの移行が無かった。ファンダはシャードの番と予算があるときしか取り直さない | f90a612 |
+| ZERO-011 | high | FIXED | 英国株の PBR 100 倍が残存 | 修正は取得時にしか当たらず、保存データの移行が無かった。ファンダはシャードの番と予算があるときしか取り直さない | f90a612<br>7be98e1 |
 | ZERO-012 | medium | BLOCKED | BRK-B の PBR 0.0011 倍 | 未確定。A 株基準の 1 株純資産の可能性があるが、Yahoo の生データにこの環境から到達できない | f90a612 |
 | ZERO-013 | medium | FIXED | 異常値表示の不完全性 | DO の 1 値 128 KiB の上限 | 6f90b35<br>f90a612 |
 | ZERO-014 | medium | FIXED | ファンダ被覆率の誤認 | 定義が粗かった | 6f90b35<br>f90a612 |
@@ -45,7 +45,12 @@
 | ZERO-019 | low | OPEN | 正常水準を作れない物理系列 | 未調査 | — |
 | ZERO-020 | medium | OPEN | 予測モデルの優位性が未確認 | 欠陥ではなく統計的な結果。数字は修正対象にしない | — |
 | ZERO-021 | high | FIXED | レコード保存の失敗の黙殺 | 並行保存の順序 | f90a612 |
-| ZERO-022 | medium | FIXED | エラー・予算切れの件数の切り捨て | 保存量を抑えるための切り捨てが総数ごと消していた | f90a612 |
+| ZERO-022 | medium | FIXED | エラー・予算切れの件数の切り捨て | 保存量を抑えるための切り捨てが総数ごと消していた | f90a612<br>7be98e1 |
+| ZERO-023 | medium | ROOT_CAUSE_IDENTIFIED | 決算通貨を取引通貨で代用している | 欠損を別の値で代用していた (以前から) | 7be98e1 |
+| ZERO-024 | critical | FIXED | 前回レコードの読み込み失敗で保存データを上書き | 読み込みの失敗と、空のストアを区別していなかった | 7be98e1 |
+| ZERO-025 | high | FIXED | [build] の挿入で本番ドメインの routes が消えた (修正が持ち込んだ欠陥) | TOML では表の後の最上位キーがその表に入る。挿入位置の誤り | 7be98e1 |
+| ZERO-026 | medium | FIXED | wrangler dev が起動しない・再ビルドが止まらない | エントリモジュールの文字列 export (PHYSICAL_CRON は以前から)。dev でも時刻入りの生成物を毎回書いていた | 7be98e1 |
+| ZERO-027 | medium | FIXED | 見通しの保存失敗の黙殺 | 並行保存 | 7be98e1 |
 
 ## 詳細
 
@@ -65,7 +70,7 @@
 - **修正**: wrangler.toml [build] の scripts/build-gate.mjs がコミットを成果物 (src/build-info.ts) に埋め込む。/api/health・X-QAIZ-Commit・X-QAIZ-Served-By で読める
 - **再発防止**: deploy.yml が本番の build.commit と verified を照合し、不一致なら失敗。既定値の build-info.ts をコミットするとテストが落ちる
 - **テスト**: test/integrity.test.ts 由来 6 件<br>test/build-gate.test.ts 6 件
-- **修正コミット**: ff9e623
+- **修正コミット**: ff9e623<br>7be98e1<br>dcb1348
 - **CI**: PR #105: 全チェック成功
 - **本番検証**: 未確認 (マージ後のデプロイで照合)
 - **残存リスク**: Workers Builds のビルドログは Cloudflare ダッシュボードにしか無く、この環境から読めない
@@ -84,9 +89,9 @@
 - **根本原因**: 検証は GitHub Actions にしか無く、Workers Builds の経路に同等のゲートが無かった
 - **関連データ**: —
 - **修正**: [build] のゲートが dev/types 以外で 型検査・テスト・コミット特定・未変更 を必須にする。wrangler は全経路で [build] を実行し失敗で中断 (4.149.0 ソースで確認)
-- **再発防止**: 隔離環境 (git worktree + wrangler deploy --dry-run, WORKERS_CI=1) で、失敗テスト・型エラー・未コミット変更のコミットから成果物が作られないことを実証。手順は docs/RELEASE_VERIFICATION.md
+- **再発防止**: 隔離環境 (git worktree + wrangler deploy --dry-run, WORKERS_CI=1) で、失敗テスト・型エラー・未コミット変更のコミットから成果物が作られないことを実証。手順は docs/RELEASE_VERIFICATION.md。独立検証の指摘で、未追跡のファイルも dirty とし、再検査の省略を GitHub Actions の中に限定 (7be98e1)。2 回続けたビルド・未追跡ファイル・失敗テストを worktree で再実証 (dcb1348)
 - **テスト**: test/build-gate.test.ts<br>隔離実証 4 ケース
-- **修正コミット**: ff9e623
+- **修正コミット**: ff9e623<br>7be98e1<br>dcb1348
 - **CI**: PR #105: Workers Builds もゲートを通って Version を発行
 - **本番検証**: 未確認
 - **残存リスク**: 経路の一本化 (Workers Builds の自動デプロイ停止) はダッシュボード操作が要り未実施。ゲート自体を外す変更 (wrangler.toml から [build] を消す) は test/build-gate.test.ts で検出するが、そのテストごと消されれば防げない
@@ -125,10 +130,10 @@
 - **影響範囲**: 出力の時点が分からない
 - **根本原因**: 存在しない状態変数を参照していた (以前から)
 - **関連データ**: —
-- **修正**: /api/meta から generatedAt を取る。全ページ共通の時刻は作らず、データセットごとの時刻の目録 (読込済 / 時刻なし / 未読込 / 取得失敗) を出す
+- **修正**: /api/meta から generatedAt を取る。全ページ共通の時刻は作らず、データセットごとの時刻の目録 (読込済 / 時刻なし / 未読込 / 取得失敗) を出す。独立検証の指摘で、失敗 (null) を未読込と区別、予測検証を r002 / fc に分割、スクリーナーを追加 (7be98e1)
 - **再発防止**: S.meta を読む書き方を検出する静的テスト
 - **テスト**: test/copy-download.test.ts 2 件
-- **修正コミット**: f90a612
+- **修正コミット**: f90a612<br>7be98e1
 - **CI**: 未実行
 - **本番検証**: 未確認
 - **残存リスク**: 各ページの基準時刻は、ページが読み込んだデータセット単位。ページ内の個々の数値の時刻までは追っていない
@@ -272,10 +277,10 @@
 - **影響範囲**: 割安度の順位が壊れる
 - **根本原因**: 修正は取得時にしか当たらず、保存データの移行が無かった。ファンダはシャードの番と予算があるときしか取り直さない
 - **関連データ**: —
-- **修正**: migrateStoredFundamentals: unitNormalization の目印が無い記録に一度だけ当てる。PBR は作り直し (冪等)。EUR/USD 決算は null
+- **修正**: migrateStoredFundamentals: unitNormalization の目印が無い記録に一度だけ当てる。PBR は作り直し (冪等)。EUR/USD 決算は null。独立検証で、引き継いだ記録には移行が一度も走らないこと ({ ...prev } でファンダが既に入り ?? の右側が評価されない) と、古い式の派生値が残ることが分かり、7be98e1 で全レコードに当てる形と派生値の作り直しに変えた
 - **再発防止**: 目印で二重適用を防ぐ。2 回当てても値が変わらないことをテスト
-- **テスト**: test/dashboard-fixes.test.ts ZERO-011 6 件
-- **修正コミット**: f90a612
+- **テスト**: test/dashboard-fixes.test.ts ZERO-011 7 件<br>test/pipeline.test.ts 別シャードの回で移行される (元の形で落ちることを確認)
+- **修正コミット**: f90a612<br>7be98e1
 - **CI**: 未実行
 - **本番検証**: 未確認
 - **残存リスク**: 株価が保存時から 15% 超動いた銘柄は時価総額の単位を検算できず、派生指標を止める (安全側)
@@ -505,8 +510,113 @@
 - **関連データ**: —
 - **修正**: errorTotal / errorByKind / budgetSkippedTotal / budgetSkippedByKind
 - **再発防止**: 予算 2 本の注入テスト (変異で検出を確認)
-- **テスト**: test/pipeline.test.ts
-- **修正コミット**: f90a612
+- **テスト**: test/pipeline.test.ts<br>test/integrity.test.ts FetchBudget 100 件 (40 件の標本を超える条件。変異で検出を確認)
+- **修正コミット**: f90a612<br>7be98e1
 - **CI**: 未実行
 - **本番検証**: 未確認
 - **残存リスク**: —
+
+### ZERO-023 決算通貨を取引通貨で代用している
+
+- **対象**: datasources/yahoo
+- **深刻度**: medium
+- **状態**: ROOT_CAUSE_IDENTIFIED
+- **発見**: 2026-12-02
+- **発生条件**: Yahoo の financialData.financialCurrency が無い
+- **再現手順**: src/datasources/yahoo.ts: currency = fd.financialCurrency ?? price.currency
+- **期待される結果**: 決算通貨が分からなければ不明として扱う
+- **実際の結果**: 取引通貨で埋めるので、通貨不一致の判定が『一致』に寄る
+- **影響範囲**: 単位の異なる値の割り算が検出されない可能性
+- **根本原因**: 欠損を別の値で代用していた (以前から)
+- **関連データ**: —
+- **修正**: 代用したことを fieldSources.currency に記録し、決算通貨の被覆から除き、代用の割合を出す (7be98e1)。挙動 (代用そのもの) は変えていない
+- **再発防止**: 被覆のテスト
+- **テスト**: test/pipeline.test.ts ZERO-023
+- **修正コミット**: 7be98e1
+- **CI**: 未実行
+- **本番検証**: 未確認
+- **残存リスク**: 代用をやめると決算通貨の無い銘柄の派生指標が止まる。件数は本番で代用の割合を見てから決める
+
+### ZERO-024 前回レコードの読み込み失敗で保存データを上書き
+
+- **対象**: pipeline/storage
+- **深刻度**: critical
+- **状態**: FIXED
+- **発見**: 2026-12-02
+- **発生条件**: DO から前回のレコードを読めない
+- **再現手順**: loadRecordsWithSource(...).catch(() => ({records:{}}))
+- **期待される結果**: 何も上書きせずに中断する
+- **実際の結果**: 空のストアとして進み、このシャード以外の全銘柄をファンダなしで作り直して保存
+- **影響範囲**: 保存済みのファンダメンタルズが失われる
+- **根本原因**: 読み込みの失敗と、空のストアを区別していなかった
+- **関連データ**: —
+- **修正**: 失敗したら中断し、run:last-failure:v1 に記録。品質タブで、最後の正常な生成より新しい中断を警告
+- **再発防止**: 読み込み失敗の注入テスト (元の形で落ちることを確認)
+- **テスト**: test/pipeline.test.ts 何も上書きせずに中断
+- **修正コミット**: 7be98e1
+- **CI**: 未実行
+- **本番検証**: 未確認
+- **残存リスク**: 中断した回のシャードは次の一巡まで取り直されない
+
+### ZERO-025 [build] の挿入で本番ドメインの routes が消えた (修正が持ち込んだ欠陥)
+
+- **対象**: release/config
+- **深刻度**: high
+- **状態**: FIXED
+- **発見**: 2026-12-02
+- **発生条件**: ff9e623 の wrangler.toml
+- **再現手順**: npx wrangler deploy --dry-run が 'Unexpected fields found in build field: "routes"' を出す
+- **期待される結果**: routes は最上位の設定
+- **実際の結果**: build.routes として読まれ、本番ドメインの宣言が消える
+- **影響範囲**: 新しい環境では本番ドメインが付かない (既存の割り当ては残る見込み)
+- **根本原因**: TOML では表の後の最上位キーがその表に入る。挿入位置の誤り
+- **関連データ**: 独立検証 (別エージェント) の指摘
+- **修正**: routes を最上位に戻す
+- **再発防止**: wrangler 自身のパーサー (unstable_readConfig) で build のキーと routes を検査 (変異で検出を確認)
+- **テスト**: test/build-gate.test.ts wrangler 自身が読んだ設定
+- **修正コミット**: 7be98e1
+- **CI**: 未実行
+- **本番検証**: —
+- **残存リスク**: ff9e623 はまだ既定ブランチにマージしていない (本番には出ていない)
+
+### ZERO-026 wrangler dev が起動しない・再ビルドが止まらない
+
+- **対象**: release/dev
+- **深刻度**: medium
+- **状態**: FIXED
+- **発見**: 2026-12-02
+- **発生条件**: 手元の wrangler dev
+- **再現手順**: workerd が 'Incorrect type for map entry COMMIT_HEADER' で起動を拒む。起動しても src/build-info.ts の書き込みで 15 秒に 96 回再ビルド
+- **期待される結果**: 起動し、編集 1 回で再ビルド 1 回
+- **実際の結果**: 起動しない / 再ビルドが止まらない
+- **影響範囲**: 開発者がゲート付きの手元確認をできない
+- **根本原因**: エントリモジュールの文字列 export (PHYSICAL_CRON は以前から)。dev でも時刻入りの生成物を毎回書いていた
+- **関連データ**: 独立検証 (別エージェント) の指摘
+- **修正**: provenance.ts / crons.ts に分離。dev/types は時刻を入れず、内容が同じなら書かない
+- **再発防止**: エントリの export を検査するテスト
+- **テスト**: test/integrity.test.ts エントリの export
+- **修正コミット**: 7be98e1
+- **CI**: 未実行
+- **本番検証**: —
+- **残存リスク**: dev の確認は AI バインディングを外した隔離環境で実施 (リモート接続が要るため)。起動と、編集 1 回で再ビルド 1 回を確認
+
+### ZERO-027 見通しの保存失敗の黙殺
+
+- **対象**: pipeline/storage
+- **深刻度**: medium
+- **状態**: FIXED
+- **発見**: 2026-12-02
+- **発生条件**: saveOutlook が失敗
+- **再現手順**: meta と並行に保存し、失敗は例外として落ちるだけ
+- **期待される結果**: 失敗が meta に残る
+- **実際の結果**: meta は正常として保存されうる
+- **影響範囲**: 古い見通しを新しいと誤認
+- **根本原因**: 並行保存
+- **関連データ**: 独立検証 (別エージェント) の指摘
+- **修正**: 保存順を レコード → 見通し → meta (確定) に。outlookSaved と save-outlook エラーを meta に書く
+- **再発防止**: 保存失敗の注入テスト
+- **テスト**: test/pipeline.test.ts 見通しの保存
+- **修正コミット**: 7be98e1
+- **CI**: 未実行
+- **本番検証**: 未確認
+- **残存リスク**: meta 自体の保存失敗時は前回の meta が残る

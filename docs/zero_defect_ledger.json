@@ -33,7 +33,9 @@
         "test/build-gate.test.ts 6 件"
       ],
       "commits": [
-        "ff9e623"
+        "ff9e623",
+        "7be98e1",
+        "dcb1348"
       ],
       "ci": "PR #105: 全チェック成功",
       "production": "未確認 (マージ後のデプロイで照合)",
@@ -54,13 +56,15 @@
       "rootCause": "検証は GitHub Actions にしか無く、Workers Builds の経路に同等のゲートが無かった",
       "relatedData": "",
       "fix": "[build] のゲートが dev/types 以外で 型検査・テスト・コミット特定・未変更 を必須にする。wrangler は全経路で [build] を実行し失敗で中断 (4.149.0 ソースで確認)",
-      "prevention": "隔離環境 (git worktree + wrangler deploy --dry-run, WORKERS_CI=1) で、失敗テスト・型エラー・未コミット変更のコミットから成果物が作られないことを実証。手順は docs/RELEASE_VERIFICATION.md",
+      "prevention": "隔離環境 (git worktree + wrangler deploy --dry-run, WORKERS_CI=1) で、失敗テスト・型エラー・未コミット変更のコミットから成果物が作られないことを実証。手順は docs/RELEASE_VERIFICATION.md。独立検証の指摘で、未追跡のファイルも dirty とし、再検査の省略を GitHub Actions の中に限定 (7be98e1)。2 回続けたビルド・未追跡ファイル・失敗テストを worktree で再実証 (dcb1348)",
       "tests": [
         "test/build-gate.test.ts",
         "隔離実証 4 ケース"
       ],
       "commits": [
-        "ff9e623"
+        "ff9e623",
+        "7be98e1",
+        "dcb1348"
       ],
       "ci": "PR #105: Workers Builds もゲートを通って Version を発行",
       "production": "未確認",
@@ -102,13 +106,14 @@
       "impact": "出力の時点が分からない",
       "rootCause": "存在しない状態変数を参照していた (以前から)",
       "relatedData": "",
-      "fix": "/api/meta から generatedAt を取る。全ページ共通の時刻は作らず、データセットごとの時刻の目録 (読込済 / 時刻なし / 未読込 / 取得失敗) を出す",
+      "fix": "/api/meta から generatedAt を取る。全ページ共通の時刻は作らず、データセットごとの時刻の目録 (読込済 / 時刻なし / 未読込 / 取得失敗) を出す。独立検証の指摘で、失敗 (null) を未読込と区別、予測検証を r002 / fc に分割、スクリーナーを追加 (7be98e1)",
       "prevention": "S.meta を読む書き方を検出する静的テスト",
       "tests": [
         "test/copy-download.test.ts 2 件"
       ],
       "commits": [
-        "f90a612"
+        "f90a612",
+        "7be98e1"
       ],
       "ci": "未実行",
       "production": "未確認",
@@ -278,13 +283,15 @@
       "impact": "割安度の順位が壊れる",
       "rootCause": "修正は取得時にしか当たらず、保存データの移行が無かった。ファンダはシャードの番と予算があるときしか取り直さない",
       "relatedData": "",
-      "fix": "migrateStoredFundamentals: unitNormalization の目印が無い記録に一度だけ当てる。PBR は作り直し (冪等)。EUR/USD 決算は null",
+      "fix": "migrateStoredFundamentals: unitNormalization の目印が無い記録に一度だけ当てる。PBR は作り直し (冪等)。EUR/USD 決算は null。独立検証で、引き継いだ記録には移行が一度も走らないこと ({ ...prev } でファンダが既に入り ?? の右側が評価されない) と、古い式の派生値が残ることが分かり、7be98e1 で全レコードに当てる形と派生値の作り直しに変えた",
       "prevention": "目印で二重適用を防ぐ。2 回当てても値が変わらないことをテスト",
       "tests": [
-        "test/dashboard-fixes.test.ts ZERO-011 6 件"
+        "test/dashboard-fixes.test.ts ZERO-011 7 件",
+        "test/pipeline.test.ts 別シャードの回で移行される (元の形で落ちることを確認)"
       ],
       "commits": [
-        "f90a612"
+        "f90a612",
+        "7be98e1"
       ],
       "ci": "未実行",
       "production": "未確認",
@@ -557,14 +564,146 @@
       "fix": "errorTotal / errorByKind / budgetSkippedTotal / budgetSkippedByKind",
       "prevention": "予算 2 本の注入テスト (変異で検出を確認)",
       "tests": [
-        "test/pipeline.test.ts"
+        "test/pipeline.test.ts",
+        "test/integrity.test.ts FetchBudget 100 件 (40 件の標本を超える条件。変異で検出を確認)"
       ],
       "commits": [
-        "f90a612"
+        "f90a612",
+        "7be98e1"
       ],
       "ci": "未実行",
       "production": "未確認",
       "residualRisk": "—"
+    },
+    {
+      "id": "ZERO-023",
+      "title": "決算通貨を取引通貨で代用している",
+      "component": "datasources/yahoo",
+      "severity": "medium",
+      "status": "ROOT_CAUSE_IDENTIFIED",
+      "condition": "Yahoo の financialData.financialCurrency が無い",
+      "reproduction": "src/datasources/yahoo.ts: currency = fd.financialCurrency ?? price.currency",
+      "expected": "決算通貨が分からなければ不明として扱う",
+      "actual": "取引通貨で埋めるので、通貨不一致の判定が『一致』に寄る",
+      "impact": "単位の異なる値の割り算が検出されない可能性",
+      "rootCause": "欠損を別の値で代用していた (以前から)",
+      "relatedData": "",
+      "fix": "代用したことを fieldSources.currency に記録し、決算通貨の被覆から除き、代用の割合を出す (7be98e1)。挙動 (代用そのもの) は変えていない",
+      "prevention": "被覆のテスト",
+      "tests": [
+        "test/pipeline.test.ts ZERO-023"
+      ],
+      "commits": [
+        "7be98e1"
+      ],
+      "ci": "未実行",
+      "production": "未確認",
+      "residualRisk": "代用をやめると決算通貨の無い銘柄の派生指標が止まる。件数は本番で代用の割合を見てから決める",
+      "discoveredAt": "2026-12-02"
+    },
+    {
+      "id": "ZERO-024",
+      "title": "前回レコードの読み込み失敗で保存データを上書き",
+      "component": "pipeline/storage",
+      "severity": "critical",
+      "status": "FIXED",
+      "condition": "DO から前回のレコードを読めない",
+      "reproduction": "loadRecordsWithSource(...).catch(() => ({records:{}}))",
+      "expected": "何も上書きせずに中断する",
+      "actual": "空のストアとして進み、このシャード以外の全銘柄をファンダなしで作り直して保存",
+      "impact": "保存済みのファンダメンタルズが失われる",
+      "rootCause": "読み込みの失敗と、空のストアを区別していなかった",
+      "relatedData": "",
+      "fix": "失敗したら中断し、run:last-failure:v1 に記録。品質タブで、最後の正常な生成より新しい中断を警告",
+      "prevention": "読み込み失敗の注入テスト (元の形で落ちることを確認)",
+      "tests": [
+        "test/pipeline.test.ts 何も上書きせずに中断"
+      ],
+      "commits": [
+        "7be98e1"
+      ],
+      "ci": "未実行",
+      "production": "未確認",
+      "residualRisk": "中断した回のシャードは次の一巡まで取り直されない",
+      "discoveredAt": "2026-12-02"
+    },
+    {
+      "id": "ZERO-025",
+      "title": "[build] の挿入で本番ドメインの routes が消えた (修正が持ち込んだ欠陥)",
+      "component": "release/config",
+      "severity": "high",
+      "status": "FIXED",
+      "condition": "ff9e623 の wrangler.toml",
+      "reproduction": "npx wrangler deploy --dry-run が 'Unexpected fields found in build field: \"routes\"' を出す",
+      "expected": "routes は最上位の設定",
+      "actual": "build.routes として読まれ、本番ドメインの宣言が消える",
+      "impact": "新しい環境では本番ドメインが付かない (既存の割り当ては残る見込み)",
+      "rootCause": "TOML では表の後の最上位キーがその表に入る。挿入位置の誤り",
+      "relatedData": "独立検証 (別エージェント) の指摘",
+      "fix": "routes を最上位に戻す",
+      "prevention": "wrangler 自身のパーサー (unstable_readConfig) で build のキーと routes を検査 (変異で検出を確認)",
+      "tests": [
+        "test/build-gate.test.ts wrangler 自身が読んだ設定"
+      ],
+      "commits": [
+        "7be98e1"
+      ],
+      "ci": "未実行",
+      "production": "—",
+      "residualRisk": "ff9e623 はまだ既定ブランチにマージしていない (本番には出ていない)",
+      "discoveredAt": "2026-12-02"
+    },
+    {
+      "id": "ZERO-026",
+      "title": "wrangler dev が起動しない・再ビルドが止まらない",
+      "component": "release/dev",
+      "severity": "medium",
+      "status": "FIXED",
+      "condition": "手元の wrangler dev",
+      "reproduction": "workerd が 'Incorrect type for map entry COMMIT_HEADER' で起動を拒む。起動しても src/build-info.ts の書き込みで 15 秒に 96 回再ビルド",
+      "expected": "起動し、編集 1 回で再ビルド 1 回",
+      "actual": "起動しない / 再ビルドが止まらない",
+      "impact": "開発者がゲート付きの手元確認をできない",
+      "rootCause": "エントリモジュールの文字列 export (PHYSICAL_CRON は以前から)。dev でも時刻入りの生成物を毎回書いていた",
+      "relatedData": "独立検証 (別エージェント) の指摘",
+      "fix": "provenance.ts / crons.ts に分離。dev/types は時刻を入れず、内容が同じなら書かない",
+      "prevention": "エントリの export を検査するテスト",
+      "tests": [
+        "test/integrity.test.ts エントリの export"
+      ],
+      "commits": [
+        "7be98e1"
+      ],
+      "ci": "未実行",
+      "production": "—",
+      "residualRisk": "dev の確認は AI バインディングを外した隔離環境で実施 (リモート接続が要るため)。起動と、編集 1 回で再ビルド 1 回を確認",
+      "discoveredAt": "2026-12-02"
+    },
+    {
+      "id": "ZERO-027",
+      "title": "見通しの保存失敗の黙殺",
+      "component": "pipeline/storage",
+      "severity": "medium",
+      "status": "FIXED",
+      "condition": "saveOutlook が失敗",
+      "reproduction": "meta と並行に保存し、失敗は例外として落ちるだけ",
+      "expected": "失敗が meta に残る",
+      "actual": "meta は正常として保存されうる",
+      "impact": "古い見通しを新しいと誤認",
+      "rootCause": "並行保存",
+      "relatedData": "独立検証 (別エージェント) の指摘",
+      "fix": "保存順を レコード → 見通し → meta (確定) に。outlookSaved と save-outlook エラーを meta に書く",
+      "prevention": "保存失敗の注入テスト",
+      "tests": [
+        "test/pipeline.test.ts 見通しの保存"
+      ],
+      "commits": [
+        "7be98e1"
+      ],
+      "ci": "未実行",
+      "production": "未確認",
+      "residualRisk": "meta 自体の保存失敗時は前回の meta が残る",
+      "discoveredAt": "2026-12-02"
     }
   ]
 }
