@@ -42,37 +42,54 @@ function marketKey(i: Instrument): string | null {
   return null;
 }
 
-/** 明らかにおかしい値を列挙する。**直さない** (推定で埋めると、おかしさが見えなくなる) */
-export function findAnomalies(records: InstrumentRecord[]): Quality["anomalies"] {
+/** 保存する異常値の標本数。総数と種類別件数は別に全部数える */
+export const ANOMALY_SAMPLE = 40;
+
+/**
+ * 明らかにおかしい値を **全件** 列挙する。**直さない** (推定で埋めると、おかしさが見えなくなる)。
+ * 値が極端なこと自体は誤りの証拠ではないので、class で区別する (AnomalyClass)。
+ */
+export function findAnomalies(records: InstrumentRecord[]): NonNullable<Quality["anomalies"]> {
   const out: NonNullable<Quality["anomalies"]> = [];
   for (const r of records) {
     const s = r.instrument.symbol;
-    if (!(r.price.last > 0)) out.push({ symbol: s, kind: "価格が 0 以下", value: r.price.last });
+    if (!(r.price.last > 0)) out.push({ symbol: s, kind: "価格が 0 以下", class: "out-of-domain", value: r.price.last });
     // 1 日で ±40% は、分割・併合の未調整か、別銘柄を掴んだ疑い (暗号資産と VIX は除く)
     const calm = r.instrument.assetClass !== "crypto" && r.instrument.symbol !== "^VIX";
     if (calm && typeof r.price.r1d === "number" && Math.abs(r.price.r1d) > 0.4) {
-      out.push({ symbol: s, kind: "1 日で ±40% 超の変動 (分割の未調整の疑い)", value: r.price.r1d });
+      out.push({ symbol: s, kind: "1 日で ±40% 超の変動 (分割の未調整の疑い)", class: "unexplained", value: r.price.r1d });
     }
+    // PER ≤ 0 は赤字 (計算不能) で、データの誤りではない。500 倍超は利益が小さい正常な極端値もありうる
     const pe = r.fundamentals?.forwardPE;
-    if (typeof pe === "number" && (pe <= 0 || pe > 500)) {
-      out.push({ symbol: s, kind: "予想 PER が 0 以下または 500 倍超", value: pe });
+    if (typeof pe === "number" && pe <= 0) {
+      out.push({ symbol: s, kind: "予想 PER が 0 以下 (赤字予想。割安評価に利用不可)", class: "not-computable", value: pe });
+    } else if (typeof pe === "number" && pe > 500) {
+      out.push({ symbol: s, kind: "予想 PER が 500 倍超", class: "extreme", value: pe });
     }
     const trailing = r.fundamentals?.trailingPE;
-    if (typeof trailing === "number" && (trailing <= 0 || trailing > 200)) {
-      out.push({ symbol: s, kind: "実績 PER が 0 以下または 200 倍超 (割安評価に利用不可)", value: trailing });
+    if (typeof trailing === "number" && trailing <= 0) {
+      out.push({ symbol: s, kind: "実績 PER が 0 以下 (赤字。割安評価に利用不可)", class: "not-computable", value: trailing });
+    } else if (typeof trailing === "number" && trailing > 200) {
+      out.push({ symbol: s, kind: "実績 PER が 200 倍超 (割安評価に利用不可)", class: "extreme", value: trailing });
     }
     const pb = r.fundamentals?.priceToBook;
     if (typeof pb === "number" && (pb < 0.05 || pb > 60)) {
-      out.push({ symbol: s, kind: "PBR がスコア計算の定義域外 (0.05〜60倍)", value: pb });
+      out.push({ symbol: s, kind: "PBR がスコア計算の定義域外 (0.05〜60倍)", class: "out-of-domain", value: pb });
     }
     const dy = r.fundamentals?.dividendYield;
     // 配当利回りが 1 を超えるのは、% (5.2) と比率 (0.052) の取り違えの形
     if (typeof dy === "number" && dy > 1) {
-      out.push({ symbol: s, kind: "配当利回りが 100% 超 (% と比率の取り違えの疑い)", value: dy });
+      out.push({ symbol: s, kind: "配当利回りが 100% 超 (% と比率の取り違えの疑い)", class: "unit-suspect", value: dy });
     }
   }
-  return out.slice(0, 40);
+  return out;
 }
+
+/** 被覆率を出す主要項目。期待の検証・割安度の計算に要るもの */
+export const COVERAGE_FIELDS = [
+  "marketCap", "trailingPE", "forwardPE", "priceToBook", "freeCashflowValue",
+  "revenueGrowth", "revenue3yCagr", "returnOnEquity",
+] as const;
 
 export function computeQuality(
   records: Record<string, InstrumentRecord>,
@@ -108,6 +125,16 @@ export function computeQuality(
   }
 
   const equities = list.filter((r) => r.instrument.assetClass === "equity");
+  const anomalies = findAnomalies(list);
+  const anomalyByKind: Record<string, number> = {};
+  for (const a of anomalies) anomalyByKind[a.kind] = (anomalyByKind[a.kind] ?? 0) + 1;
+  const fieldCoverage: Record<string, number> = {};
+  if (equities.length > 0) {
+    for (const k of COVERAGE_FIELDS) {
+      const n = equities.filter((r) => typeof r.fundamentals?.[k] === "number" && Number.isFinite(r.fundamentals[k])).length;
+      fieldCoverage[k] = Math.round((n / equities.length) * 1000) / 1000;
+    }
+  }
   const hot = list.filter((r) => ["benchmark", "macro", "sector-proxy"].includes(r.instrument.role));
 
   return {
@@ -125,7 +152,10 @@ export function computeQuality(
     markets: [...tally.entries()]
       .map(([region, t]) => ({ region, latestBar: latest.get(region)!, ...t }))
       .sort((a, b) => b.atLatest + b.behind - (a.atLatest + a.behind)),
-    anomalies: findAnomalies(list),
+    anomalies: anomalies.slice(0, ANOMALY_SAMPLE),
+    anomalyTotal: anomalies.length,
+    anomalyByKind,
+    fundamentalsFieldCoverage: fieldCoverage,
     fundamentalsCoverage:
       equities.length > 0
         ? Math.round((equities.filter((r) => r.fundamentals).length / equities.length) * 1000) / 1000

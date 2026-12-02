@@ -1,3 +1,4 @@
+import { classifyAiError, describeAiFailure, type AiFailureClass } from "./errors.ts";
 import type {
   Breadth,
   Env,
@@ -323,6 +324,7 @@ export async function generateNewsBrief(
   }
 
   let reason = "";
+  let failure: AiFailureClass = "unknown";
   try {
     const result = (await env.AI.run(env.SENTIMENT_MODEL as keyof AiModels, {
       messages: [{ role: "user", content: buildPrompt(news, ctx) }],
@@ -334,6 +336,12 @@ export async function generateNewsBrief(
     if (parsed) {
       const sources = new Set(news.map((n) => n.source));
       const fallback = ruleBasedBrief(news, ctx, "");
+      const ruleFilled = [
+        ...(parsed.headline ? [] : ["headline"]),
+        ...(parsed.summary.length > 0 ? [] : ["summary"]),
+        ...(parsed.themes.length > 0 ? [] : ["themes"]),
+        ...(parsed.watch.length > 0 ? [] : ["watch"]),
+      ];
       return {
         asOf: new Date().toISOString(),
         method: "workers-ai",
@@ -350,12 +358,17 @@ export async function generateNewsBrief(
         headlineCount: news.length,
         sourceCount: sources.size,
         degradedReason: null,
+        failureClass: null,
+        ruleFilled,
       };
     }
     reason = "AI の応答から JSON を取り出せなかった";
+    failure = "bad-output";
   } catch (e) {
-    reason = `AI 呼び出しに失敗: ${e instanceof Error ? e.name : "unknown"}`;
+    const f = classifyAiError(e);
+    reason = describeAiFailure(f);
+    failure = f.class;
   }
 
-  return ruleBasedBrief(news, ctx, reason);
+  return { ...ruleBasedBrief(news, ctx, reason), failureClass: failure };
 }
