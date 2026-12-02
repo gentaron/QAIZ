@@ -36,3 +36,22 @@ test("overview: rolling 7-day calendar is rendered, refreshed, and sources linke
   assert.match(html, /e\.sourceUrl/);
   assert.doesNotMatch(html, /if \(compact\) rows = c\.nextFocus/);
 });
+
+test("UI: HTML の空欄表示 (DASH) をエスケープして文字として出さない (ZERO-016)", () => {
+  const html = readFileSync(import.meta.dirname + "/../public/index.html", "utf8");
+  // esc(x || DASH) は、x が空のとき <span class="muted">—</span> を文字列として画面と TXT に出す
+  const bad = html.match(/esc\([^()]*\bDASH\b[^()]*\)/g) ?? [];
+  assert.deepEqual(bad, [], bad.join("\n"));
+});
+
+test("UI: シャード番号は概況と品質で同じ数え方 (1 始まり / 全数) で出す (ZERO-017)", () => {
+  const html = readFileSync(import.meta.dirname + "/../public/index.html", "utf8");
+  assert.match(html, /\$\{m\.shard \+ 1\} \/ \$\{m\.shards\}/);
+  assert.match(html, /\$\{d\.lastRun\.shard \+ 1\} \/ \$\{d\.schedule\.shards\}/);
+  assert.doesNotMatch(html, /シャード \$\{d\.lastRun\.shard\} \//, "0 始まりの生の番号をそのまま出している");
+});
+
+test("UI: 旧形式の品質データ (anomalyTotal が無い) を新形式として黙って表示しない (ZERO-005)", () => {
+  const html = readFileSync(import.meta.dirname + "/../public/index.html", "utf8");
+  assert.match(html, /!\("anomalyTotal" in q\) \? `<div class="banner warn"/);
+});

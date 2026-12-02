@@ -389,6 +389,11 @@ export interface Fundamentals {
    *  時価総額が主単位 (GBP) であることを 時価総額÷株数≒株価 で検算できたときだけ入る。
    *  無ければ priceCurrency と同じ単位とみなす */
   valueCurrency?: string | null;
+  /**
+   * 補助単位の正規化 (normalizeMinorUnit) を当てた版。保存済みの記録を新しい式で移行するとき、
+   * 二重に当てないための目印 (例: "minor-unit/v1")。無ければ未適用
+   */
+  unitNormalization?: string;
 
   marketCap: number | null;
   enterpriseValue: number | null;
@@ -1002,9 +1007,27 @@ export interface Snapshot {
       fundamentalsCoverage?: number | null;
       /** 主要項目ごとの被覆率。「被覆 100%」でも FCF が無い、という食い違いを見えるようにする */
       fundamentalsFieldCoverage?: Record<string, number>;
+      /** データモデルに項目自体が無い (取得対象外)。被覆 0% とは区別する */
+      fundamentalsNotCollected?: string[];
     };
     /** 予測履歴: 今回記録した件数と、満期が来て採点した件数 */
     forecasts?: { recorded: number; scored: number };
+    /**
+     * 段階ごとの経過時間 (ms, 壁時計)。CPU 時間は Workers から取れないので含まない。
+     * 外部待ちと計算を分けて、処理時間のばらつき (3.4 秒〜12.1 秒) の原因を切り分けるため (ZERO-009)
+     */
+    phaseMs?: Record<string, number>;
+    /** errors は先頭 30 件の標本。総数と種類別 (":" より前) の件数はここ。切り捨てで消さない */
+    errorTotal?: number;
+    errorByKind?: Record<string, number>;
+    /** 予算切れで飛ばした総数と種類別 (FetchBudget の標本 40 件で切れない) (ZERO-008) */
+    budgetSkippedTotal?: number;
+    budgetSkippedByKind?: Record<string, number>;
+    /**
+     * 銘柄レコードの保存に成功したか。以前は並行保存で、失敗が meta に残らず、
+     * 新しい meta と古いレコードの組み合わせが黙って公開されていた
+     */
+    recordsSaved?: boolean;
     errors: string[];
     /**
      * Point-in-Time ジャーナルの書き込み状況。

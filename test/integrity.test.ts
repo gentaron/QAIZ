@@ -117,3 +117,15 @@ test("品質: 異常値は全件数え、赤字の PER を誤りと呼ばずに�
   assert.equal(byClass("ZERO"), "out-of-domain");
   assert.equal(byClass("S0"), "out-of-domain");
 });
+
+/* ---------------- ZERO-013: 異常値の全件経路 ---------------- */
+
+import { readFileSync } from "node:fs";
+
+test("ZERO-013: 標本 40 件とは別に、全件を返す API と画面からのリンクがある", () => {
+  const src = readFileSync(import.meta.dirname + "/../src/index.ts", "utf8");
+  assert.match(src, /case path === "\/api\/quality\/anomalies": \{[\s\S]*?const all = findAnomalies\(list\);[\s\S]*?total: all\.length,[\s\S]*?anomalies: all,/);
+  assert.match(src, /path === "\/api\/quality\/anomalies" \|\|/, "レコードを読み込まずに空の一覧を返してしまう");
+  const html = readFileSync(import.meta.dirname + "/../public/index.html", "utf8");
+  assert.match(html, /href="\/api\/quality\/anomalies"/);
+});

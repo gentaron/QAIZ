@@ -30,6 +30,7 @@ import {
   QUALITY_METRICS,
   VALUATION_METRICS,
   buildScorecards,
+  migrateStoredFundamentals,
 } from "./analytics/fundamentals.ts";
 import {
   EQUITY_MIN_COVERAGE,
@@ -282,6 +283,20 @@ export function isStale(rec: InstrumentRecord, now: number): boolean {
 
 const STALE_WARNING = `価格が ${STALE_AFTER_DAYS} 日以上更新されていないため、順位から除外`;
 
+/**
+ * エラーの種類別件数。種類はラベルの ":" より前 (yahoo / stooq / no-price / fundamentals …)。
+ * 予算切れは FetchBudget が別に数えた総数を "budget-skip" に入れる (標本の上限で切れないように)
+ */
+export function summarizeErrors(errors: string[], budgetSkipped = 0): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const e of errors) {
+    const k = e.split(":")[0] || "unknown";
+    out[k] = (out[k] ?? 0) + 1;
+  }
+  if (budgetSkipped > 0) out["budget-skip"] = (out["budget-skip"] ?? 0) + budgetSkipped;
+  return out;
+}
+
 export function applyCrossSection(
   records: Record<string, InstrumentRecord>,
   weightsJson: string | undefined,
@@ -421,6 +436,14 @@ export async function runPipeline(
   opts: PipelineOptions = {}
 ): Promise<Snapshot> {
   const started = Date.now();
+  // 段階ごとの壁時計 (ZERO-009)。区切りごとに前回からの差を記録する
+  const phaseMs: Record<string, number> = {};
+  let phaseAt = started;
+  const phase = (name: string) => {
+    const t = Date.now();
+    phaseMs[name] = (phaseMs[name] ?? 0) + (t - phaseAt);
+    phaseAt = t;
+  };
   const errors: string[] = [];
   const shards = envInt(env.SHARDS, DEFAULT_SHARDS);
   // AI 呼び出し (セクターセンチメント最大 6 + 概況要約 1) の枠を先に取り置く。
@@ -442,6 +465,7 @@ export async function runPipeline(
     ? await fetchNews(budget).catch(() => [] as NewsItem[])
     : prevMeta?.news ?? [];
 
+  phase("setup+news");
   /* ---------- 2. Yahoo セッション (ファンダ取得用) ---------- */
   let session = await loadSession(env).catch(() => null);
   const needFundamentals = targets.some(wantsFundamentals);
@@ -451,6 +475,7 @@ export async function runPipeline(
     else errors.push("yahoo:crumb取得に失敗 — 今回はファンダメンタルズ無しで続行");
   }
 
+  phase("yahoo-session");
   /* ---------- 3. 価格の取得 ---------- */
   const fetched = await mapWithConcurrency(targets, 4, (inst) =>
     fetchOne(inst, budget, errors)
@@ -458,6 +483,7 @@ export async function runPipeline(
   const fetchedSeries = new Map<string, Series>();
   for (const s of fetched) if (s) fetchedSeries.set(s.symbol, s);
 
+  phase("prices");
   /* ---------- 4. ファンダメンタルズ ---------- */
   const fundamentals = new Map<
     string,
@@ -477,6 +503,7 @@ export async function runPipeline(
     });
   }
 
+  phase("fundamentals");
   /* ---------- 4.2 指数・マクロ・セクター代表の取り直し ----------
    * シャードとファンダを取り終えて余った予算を使う (2 本は Stooq への退避用に残す)。
    * ニュースを回さない回は 15 本ほど余るので、約 100 本が 2 時間あまりで一巡する。 */
@@ -522,6 +549,7 @@ export async function runPipeline(
   // 保持期限を過ぎた日付を少しずつ掃除する。失敗しても分析は続ける。
   const pruned = await prunePit(env).catch(() => ({ deleted: 0, cutoff: "" }));
 
+  phase("hot+pit");
   /* ---------- 5. 分析 ----------
    *
    * 以前は毎回 DO から **全銘柄の** 価格系列を読んでいた。~850 銘柄だと
@@ -603,7 +631,8 @@ export async function runPipeline(
     } else if (prev && !opts.recomputeAll) {
       // 今回取っていない銘柄は前回のファンダを引き継ぐ (四半期単位でしか
       // 動かない値なので、価格ほど鮮度は要らない)
-      rec.fundamentals = rec.fundamentals ?? prev.fundamentals;
+      // 引き継ぐ前に、保存時の古い式で作った値を今の単位正規化で移行する (ZERO-011)
+      rec.fundamentals = rec.fundamentals ?? (prev.fundamentals ? migrateStoredFundamentals(prev.fundamentals, rec.price) : null);
       rec.consensus = rec.consensus ?? prev.consensus;
       rec.dataQuality.fundamentalsSource =
         rec.dataQuality.fundamentalsSource ?? prev.dataQuality.fundamentalsSource;
@@ -667,6 +696,7 @@ export async function runPipeline(
   );
   const regime = computeRegime(records, breadthOf("US"), regionalTrends);
 
+  phase("analysis");
   /* ---------- 9-b. ニュース概況の要約 ---------- *
    * レジームと幅が出てからでないと「数字と突き合わせた要約」が書けないので、
    * センチメント判定より後ろに置いている。AI が使えなくても必ず値を返す。
@@ -684,6 +714,7 @@ export async function runPipeline(
     newsBrief = ruleBasedBrief(news, briefContext, "サブリクエスト予算切れで AI を呼べなかった");
   }
 
+  phase("ai-brief");
   /* ---------- 9-c. セクター見通し ---------- *
    * 外部フェッチも AI も使わない純粋な計算。予算切れでも必ず出る。
    */
@@ -714,6 +745,7 @@ export async function runPipeline(
     .map((x) => ({ symbol: x.s, label: x.inst!.nameJa, bars: x.series!.bars }));
   const correlation = correlationMatrix(corrInputs, 126);
 
+  phase("outlook+forecast+quality+correlation");
   /* ---------- 11. 保存 ---------- */
   const covered = Object.keys(records).length;
   const meta: Omit<Snapshot, "records" | "outlook"> = {
@@ -735,7 +767,7 @@ export async function runPipeline(
       aiModel: env.SENTIMENT_MODEL,
       dataSources: ["yahoo-finance", "stooq", "rss"],
       elapsedMs: Date.now() - started,
-      errors: [...errors, ...budget.skipped.map((s) => `budget-skip:${s}`)].slice(0, 30),
+      errors: [], // 保存の結果まで含めてから下で埋める
       pit: { written: pitWritten, pruned: pruned.deleted },
       newsRefreshed: newsRun,
       hotRefreshed,
@@ -748,14 +780,26 @@ export async function runPipeline(
   // 1 値あたりの上限 (128 KiB) に当たるので、別キーに分けて保存する。
   // 銘柄レコードは 1 銘柄 1 キーではなく束ねて保存する (DO 無料枠の書き込み行数対策。
   // storage.ts の冒頭を参照)。
-  await Promise.all([
-    saveMeta(env, meta),
-    saveOutlook(env, outlook),
-    saveRecords(env, records, { dropLegacy: legacyRecords }).catch((e) => {
-      errors.push(`save-records:${errorLabel(e, 60)}`);
-      return 0;
-    }),
-  ]);
+  // 銘柄レコードを先に保存し、その成否を meta に書いてから meta を保存する。
+  // 以前は 3 つを並行に保存していたので、レコードの保存失敗が meta の errors に入らず、
+  // 新しい meta と古いレコードの組み合わせが「正常な更新」として公開されていた
+  let recordsSaved = true;
+  await saveRecords(env, records, { dropLegacy: legacyRecords }).catch((e) => {
+    recordsSaved = false;
+    errors.push(`save-records:${errorLabel(e, 60)}`);
+    return 0;
+  });
+  phase("save-records");
+  const allErrors = [...errors, ...budget.skipped.map((s) => `budget-skip:${s}`)];
+  meta.meta.errors = allErrors.slice(0, 30);
+  meta.meta.errorTotal = errors.length + budget.skippedCount;
+  meta.meta.errorByKind = summarizeErrors(errors, budget.skippedCount);
+  meta.meta.budgetSkippedTotal = budget.skippedCount;
+  meta.meta.budgetSkippedByKind = { ...budget.skippedByKind };
+  meta.meta.recordsSaved = recordsSaved;
+  meta.meta.phaseMs = phaseMs;
+  meta.meta.elapsedMs = Date.now() - started;
+  await Promise.all([saveMeta(env, meta), saveOutlook(env, outlook)]);
 
   return { ...meta, outlook, records };
 }

@@ -170,10 +170,12 @@ const near = (a: number, b: number) => b > 0 && Math.abs(a / b - 1) <= 0.15;
  *
  * @param priceMinor 補助単位の株価 (Yahoo price.regularMarketPrice)
  */
+export const UNIT_NORMALIZATION = "minor-unit/v1";
+
 export function normalizeMinorUnit(f: Fundamentals, priceMinor: number | null): Fundamentals {
   const unit = f.priceCurrency ? MINOR_UNITS[f.priceCurrency] : undefined;
   if (!unit) return f;
-  const out: Fundamentals = { ...f };
+  const out: Fundamentals = { ...f, unitNormalization: UNIT_NORMALIZATION };
   const src = { ...f.fieldSources };
   const px = isNum(priceMinor) && priceMinor > 0 ? priceMinor / unit.factor : null;
   const tag = `${f.priceCurrency}→${unit.major}`;
@@ -241,6 +243,26 @@ export function normalizeMinorUnit(f: Fundamentals, priceMinor: number | null): 
 
   out.fieldSources = src;
   return out;
+}
+
+/**
+ * 保存済みのファンダを、いまの単位正規化で移行する (ZERO-011)。
+ *
+ * ファンダは自分のシャードの番が来て予算が残ったときしか取り直さず、それ以外は前回の値を
+ * 引き継ぐ。だから #97 (2026-12-02) より前に保存された英国株の PBR は、修正後も 100 倍のまま
+ * 残っていた (GSK.L 406 倍、SGE.L 2,533 倍など)。
+ *
+ * - 目印 (unitNormalization) が今の版なら何もしない (二重に当てない)
+ * - 取引通貨は記録にあればそれ、無ければ価格系列の通貨 (取得元が返した値) を使う
+ * - 補助単位でなければ何もしない (目印も付けない)
+ * normalizeMinorUnit は Yahoo の PBR を割るのではなく株価と 1 株純資産から作り直すので、
+ * 万一 2 回当たっても値は変わらない (冪等)。それでも目印で 1 回に限る。
+ */
+export function migrateStoredFundamentals(f: Fundamentals, price: { last: number; currency: string | null | undefined }): Fundamentals {
+  if (f.unitNormalization === UNIT_NORMALIZATION) return f;
+  const pc = f.priceCurrency ?? price.currency ?? null;
+  if (!pc || !MINOR_UNITS[pc]) return f;
+  return deriveFundamentals(normalizeMinorUnit({ ...f, priceCurrency: pc }, isNum(price.last) ? price.last : null));
 }
 
 export function deriveFundamentals(f: Fundamentals): Fundamentals {

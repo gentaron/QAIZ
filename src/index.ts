@@ -30,6 +30,7 @@ import { buildAlmanac } from "./almanac/index.ts";
 import { buildCalendar } from "./calendar.ts";
 import { fetchSocial } from "./datasources/social.ts";
 import { BUILD, type BuildInfo } from "./build-info.ts";
+import { findAnomalies } from "./quality.ts";
 import type { Filter, Operator, ScreenerQuery } from "./analytics/screener.ts";
 import type { Env, InstrumentRecord, RegionId, SectorId } from "./types.ts";
 import { buildFeed, regimeItem, withItemsSha256 } from "./feed.ts";
@@ -502,6 +503,7 @@ async function handleApi(
     path === "/api/compare" ||
     path === "/api/expectations" ||
     path === "/api/quality" ||
+    path === "/api/quality/anomalies" ||
     path.startsWith("/api/symbol/");
 
   const records = needsRecords ? await loadRecords(env) : {};
@@ -637,6 +639,22 @@ async function handleApi(
       });
     }
 
+    case path === "/api/quality/anomalies": {
+      // 品質の meta に保存できるのは標本 40 件だけ (DO 1 値 128 KiB)。全件はいまの銘柄レコードから
+      // その場で数え直して返す (ZERO-013)。保存済みの標本とは時刻が違いうるので generatedAt を併記する
+      const all = findAnomalies(list);
+      const byClass: Record<string, number> = {};
+      for (const a of all) byClass[a.class ?? "unclassified"] = (byClass[a.class ?? "unclassified"] ?? 0) + 1;
+      return json({
+        schema: "qaiz.anomalies/1",
+        recordsGeneratedAt: meta.generatedAt,
+        records: list.length,
+        total: all.length,
+        byClass,
+        anomalies: all,
+      });
+    }
+
     case path === "/api/quality": {
       const shards = meta.meta.shards;
       return json({
@@ -660,6 +678,12 @@ async function handleApi(
           newsRefreshed: meta.meta.newsRefreshed ?? null,
           hotRefreshed: meta.meta.hotRefreshed ?? null,
           errors: meta.meta.errors,
+          errorTotal: meta.meta.errorTotal ?? null,
+          errorByKind: meta.meta.errorByKind ?? null,
+          budgetSkippedTotal: meta.meta.budgetSkippedTotal ?? null,
+          budgetSkippedByKind: meta.meta.budgetSkippedByKind ?? null,
+          phaseMs: meta.meta.phaseMs ?? null,
+          recordsSaved: meta.meta.recordsSaved ?? null,
         },
         ai: meta.newsBrief
           ? {

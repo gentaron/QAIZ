@@ -221,3 +221,74 @@ test("PortWatch: ArcGIS の一時的な Invalid URL だけを再試行の対象�
   assert.equal(isTransientArcgisError({ error: { code: 400, message: "Invalid query parameters" } }), false);
   assert.equal(isTransientArcgisError({ features: [] }), false);
 });
+
+/* ---------------- ZERO-011: 保存済みファンダの移行 ---------------- */
+
+import { migrateStoredFundamentals, UNIT_NORMALIZATION } from "../src/analytics/fundamentals.ts";
+import { readFileSync } from "node:fs";
+
+// GSK.L 型: 株価 1,500p、GBP 決算、1 株純資産 £3.69。Yahoo の PBR はペンスで割った 406 倍のまま保存されている
+const gskStored = () => fund({
+  sharesOutstanding: 4.0e9, marketCap: 4.0e9 * 15, bookValuePerShare: 3.69, priceToBook: 1500 / 3.69,
+  freeCashflowValue: 3.0e9, fieldSources: { priceToBook: "yahoo:defaultKeyStatistics" },
+});
+
+test("ZERO-011: 修正前に保存された GBp 銘柄の PBR を、株価と 1 株純資産から作り直す", () => {
+  const out = migrateStoredFundamentals(gskStored(), { last: 1500, currency: "GBp" });
+  assert.ok(near(out.priceToBook, 15 / 3.69), String(out.priceToBook));
+  assert.equal(out.unitNormalization, UNIT_NORMALIZATION);
+  assert.equal(out.valueCurrency, "GBP");
+  assert.ok(near(out.fcfYield, 3.0e9 / (4.0e9 * 15)), "検算できた銘柄は FCF 利回りも計算される");
+});
+
+test("ZERO-011: 移行は 1 回だけ (目印があれば何もしない)。2 回当てても値は変わらない", () => {
+  const once = migrateStoredFundamentals(gskStored(), { last: 1500, currency: "GBp" });
+  const twice = migrateStoredFundamentals(once, { last: 1600, currency: "GBp" });
+  assert.equal(twice, once, "目印があるのに作り直した");
+  // 目印を外して強制的にもう一度当てても、PBR を 100 で割り直したりはしない (冪等)
+  const forced = migrateStoredFundamentals({ ...once, unitNormalization: undefined }, { last: 1500, currency: "GBp" });
+  assert.ok(near(forced.priceToBook, once.priceToBook!));
+  assert.ok(near(forced.marketCap, once.marketCap!), "時価総額を二重に 100 で割った");
+});
+
+test("ZERO-011: priceCurrency の無い古い記録は、取得元が返した価格系列の通貨で判断する", () => {
+  const old = gskStored();
+  delete old.priceCurrency;
+  const out = migrateStoredFundamentals(old, { last: 1500, currency: "GBp" });
+  assert.ok(near(out.priceToBook, 15 / 3.69));
+  // 価格系列の通貨も分からなければ、仮定せずに触らない
+  const unknown = migrateStoredFundamentals(old, { last: 1500, currency: null });
+  assert.equal(unknown, old);
+});
+
+test("ZERO-011: EUR 決算 (ULVR.L 型)・USD 決算 (BP.L 型) は作り直せないので、100 倍の値を残さず null にする", () => {
+  for (const ccy of ["EUR", "USD"]) {
+    const out = migrateStoredFundamentals({ ...gskStored(), currency: ccy, priceToBook: 790.25 }, { last: 1500, currency: "GBp" });
+    assert.equal(out.priceToBook, null, ccy);
+    assert.match(out.fieldSources.priceToBook, /^skipped:/);
+  }
+});
+
+test("ZERO-011: 補助単位でない銘柄には何もしない (目印も付けない)", () => {
+  const us = fund({ priceCurrency: "USD", currency: "USD", priceToBook: 0.0011 });
+  assert.equal(migrateStoredFundamentals(us, { last: 480, currency: "USD" }), us);
+});
+
+test("ZERO-011: パイプラインは引き継ぐファンダに移行を当てている", () => {
+  const src = readFileSync(import.meta.dirname + "/../src/pipeline.ts", "utf8");
+  assert.match(src, /migrateStoredFundamentals\(prev\.fundamentals, rec\.price\)/);
+});
+
+/* ---------------- ZERO-012: 定義域外の PBR は順位に入らない ---------------- */
+
+import { buildScorecards, VALUATION_METRICS } from "../src/analytics/fundamentals.ts";
+
+test("ZERO-012: PBR 0.0011 倍 (BRK-B 型) は欠損として扱い、割安の根拠にしない", () => {
+  const peers = Array.from({ length: 8 }, (_, i) => ({
+    symbol: `P${i}`, fundamentals: fund({ priceCurrency: "USD", currency: "USD", priceToBook: 1 + i, trailingPE: 10 + i, forwardPE: 10 + i }), consensus: null,
+  }));
+  peers.push({ symbol: "BRK-B", fundamentals: fund({ priceCurrency: "USD", currency: "USD", priceToBook: 0.0011, trailingPE: 12, forwardPE: 12 }), consensus: null });
+  const cards = buildScorecards(peers, VALUATION_METRICS);
+  const pb = cards.get("BRK-B")!.metrics.find((m) => m.key === "priceToBook")!;
+  assert.equal(pb.value, null, "定義域外の PBR がスコアに入った");
+});

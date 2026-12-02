@@ -25,7 +25,18 @@ export class FetchBudget {
    * 誰も使わないまま余るが、順序依存で機能が消えるよりはるかにましである。
    */
   readonly reserved: number;
+  /** 予算切れで飛ばしたラベルの標本 (先頭 40 件)。総数は skippedCount、種類別は skippedByKind */
   readonly skipped: string[] = [];
+  skippedCount = 0;
+  /** ラベルの ":" より前 (chart / fundamentals / ai-sentiment …) ごとの件数。標本の上限で切れない */
+  readonly skippedByKind: Record<string, number> = {};
+
+  private noteSkip(label: string): void {
+    this.skippedCount++;
+    const kind = label.split(":")[0] || "unknown";
+    this.skippedByKind[kind] = (this.skippedByKind[kind] ?? 0) + 1;
+    if (this.skipped.length < 40) this.skipped.push(label);
+  }
 
   constructor(limit: number, reserved = 0) {
     this.limit = Math.max(1, limit);
@@ -48,7 +59,7 @@ export class FetchBudget {
   /** 予算があれば消費して true。無ければ理由を記録して false */
   take(label: string, cost = 1): boolean {
     if (this.used + cost > this.openLimit) {
-      if (this.skipped.length < 40) this.skipped.push(label);
+      this.noteSkip(label);
       return false;
     }
     this.used += cost;
@@ -58,7 +69,7 @@ export class FetchBudget {
   /** 取り置き枠を優先的に使う (使い切ったら通常枠と同じ扱いになる) */
   takeReserved(label: string, cost = 1): boolean {
     if (this.used + cost > this.limit) {
-      if (this.skipped.length < 40) this.skipped.push(label);
+      this.noteSkip(label);
       return false;
     }
     this.used += cost;

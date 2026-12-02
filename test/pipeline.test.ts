@@ -362,3 +362,55 @@ test("品質: 「被覆 100%」と項目別の被覆を分け、異常値は総�
   assert.equal(q.anomalyTotal, ANOMALY_SAMPLE + 10, "標本数を総数として報告している");
   assert.equal(Object.values(q.anomalyByKind!).reduce((a, b) => a + b, 0), q.anomalyTotal);
 });
+
+test("パイプライン: レコードの保存が失敗したら、meta にその失敗と recordsSaved=false を残す (黙殺しない)", async (t) => {
+  installFetch();
+  t.after(() => { globalThis.fetch = realFetch; });
+  const { env, storage } = makeEnv();
+  const { loadMeta } = await import("../src/storage.ts");
+  const put = storage.put.bind(storage);
+  storage.put = async (k: string | Record<string, unknown>, v?: unknown) => {
+    const keys = typeof k === "string" ? [k] : Object.keys(k);
+    if (keys.some((x) => x.startsWith("records:v2"))) throw new Error("simulated DO write failure");
+    return put(k, v);
+  };
+  await runPipeline(env, { shard: shardOf("^GSPC") });
+  const meta = await loadMeta(env);
+  assert.ok(meta, "meta 自体は保存される (正常な部分は維持する)");
+  assert.equal(meta.meta.recordsSaved, false);
+  assert.ok(meta.meta.errors.some((e) => e.startsWith("save-records:")), meta.meta.errors.join(" | "));
+  assert.equal(meta.meta.errorByKind!["save-records"], 1);
+  // 件数は標本 (30 件) ではなく総数。種類別の合計と一致する
+  assert.equal(Object.values(meta.meta.errorByKind!).reduce((a, b) => a + b, 0), meta.meta.errorTotal);
+  // 段階ごとの時間を記録し、合計は全体の経過時間を超えない
+  const phases = meta.meta.phaseMs!;
+  for (const k of ["prices", "fundamentals", "analysis", "save-records"]) assert.ok(k in phases, k);
+  assert.ok(Object.values(phases).reduce((a, b) => a + b, 0) <= meta.meta.elapsedMs);
+});
+
+test("パイプライン: 保存が成功した回は recordsSaved=true", async (t) => {
+  installFetch();
+  t.after(() => { globalThis.fetch = realFetch; });
+  const { env } = makeEnv();
+  const { loadMeta } = await import("../src/storage.ts");
+  await runPipeline(env, { shard: shardOf("^GSPC") });
+  const meta = await loadMeta(env);
+  assert.equal(meta!.meta.recordsSaved, true);
+  assert.equal(meta!.meta.errorByKind!["save-records"], undefined);
+});
+
+test("パイプライン: 予算切れの件数は標本 (40 件) で切らず、総数と種類別を meta に残す (ZERO-008)", async (t) => {
+  installFetch();
+  t.after(() => { globalThis.fetch = realFetch; });
+  const { env } = makeEnv();
+  // 予算 2 本: シャード 1 つ分 (13〜16 銘柄) の価格すら取り切れない
+  (env as unknown as Record<string, string>).FETCH_BUDGET = "2";
+  const { loadMeta } = await import("../src/storage.ts");
+  await runPipeline(env, { shard: shardOf("^GSPC") });
+  const m = (await loadMeta(env))!.meta;
+  assert.ok((m.budgetSkippedTotal ?? 0) > 0, "予算切れが起きていない (テストの前提)");
+  assert.equal(m.errorByKind!["budget-skip"], m.budgetSkippedTotal);
+  assert.equal(Object.values(m.budgetSkippedByKind!).reduce((a, b) => a + b, 0), m.budgetSkippedTotal);
+  assert.ok(m.budgetSkippedByKind!.chart > 0, "価格の取りこぼしが種類別に数えられていない");
+  assert.equal(Object.values(m.errorByKind!).reduce((a, b) => a + b, 0), m.errorTotal);
+});
