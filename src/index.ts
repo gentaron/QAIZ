@@ -265,7 +265,7 @@ async function handleApi(
     return cached(new Request(url.origin + path), ctx, 900, async () => json(buildFrontierPayload(await fetchFrontier()), 200, 900));
   }
   if (path === "/api/health") {
-    return json({ ok: true, service: "qaiz", version: VERSION, ts: Date.now() }, 200, 0);
+    return json({ ok: true, service: "qaiz", version: VERSION, ts: Date.now(), build: buildProvenance(env) }, 200, 0);
   }
   if (path === "/api/universe") {
     return json(universePayload(), 200, 3600);
@@ -893,3 +893,26 @@ export default {
     ctx.waitUntil(runPipeline(env));
   },
 } satisfies ExportedHandler<Env>;
+
+/**
+ * いま動いているコードがどのコミットか。40 桁の 16 進数以外は受け取らない (表示の偽装を防ぐ)。
+ * 分からないときは commit: null と、分からない理由を返す。
+ */
+export function buildProvenance(env: Pick<Env, "QAIZ_COMMIT_SHA" | "QAIZ_DEPLOY_SOURCE">): {
+  commit: string | null;
+  source: string | null;
+  note: string | null;
+} {
+  const sha = env.QAIZ_COMMIT_SHA ?? "";
+  if (/^[0-9a-f]{40}$/.test(sha)) {
+    const src = env.QAIZ_DEPLOY_SOURCE && /^[a-z0-9-]{1,32}$/.test(env.QAIZ_DEPLOY_SOURCE) ? env.QAIZ_DEPLOY_SOURCE : null;
+    return { commit: sha, source: src, note: null };
+  }
+  return {
+    commit: null,
+    source: null,
+    note: sha
+      ? "QAIZ_COMMIT_SHA が 40 桁の 16 進数でないため表示しない"
+      : "コミット SHA が注入されていない (Cloudflare Workers Builds 経由のデプロイ、またはローカルの wrangler deploy)",
+  };
+}
