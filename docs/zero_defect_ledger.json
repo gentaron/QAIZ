@@ -1,6 +1,6 @@
 {
   "schema": "qaiz.zero-defect-ledger/1",
-  "updatedAt": "2026-12-02 (5e1e5c5 の本番照合の失敗を受けて)",
+  "updatedAt": "2026-12-02 (4fc0db7 のデプロイ後)",
   "statuses": [
     "OPEN",
     "REPRODUCED",
@@ -38,8 +38,8 @@
         "dcb1348"
       ],
       "ci": "PR #105 (d7b96f5): 全チェック成功 (Workers Builds 含む)。マージ 7b10ca8",
-      "production": "deploy.yml run 46901017467 (7b10ca8): 'Verify the live Worker runs the verified commit' 成功 2026-12-02T14:19:42Z (本番の /api/health の build.commit = 7b10ca8 かつ verified = true)。前回 e203e08 では同じ検査が commit=null で失敗していた。5e1e5c5 (#111) のデプロイでは照合が失敗し、本番がマージ前の PR ブランチの 44678cc を返したことを正しく識別した (ZERO-036 を発見)",
-      "residualRisk": "Workers Builds の完了 (14:19:46Z) は照合の 4 秒後で、上書き後の本番は観測していない。設計上は同じコミットを埋め込む (隔離環境で WORKERS_CI=1 で実証済み)",
+      "production": "deploy.yml run 46901017467 (7b10ca8): 'Verify the live Worker runs the verified commit' 成功 2026-12-02T14:19:42Z (本番の /api/health の build.commit = 7b10ca8 かつ verified = true)。前回 e203e08 では同じ検査が commit=null で失敗していた。5e1e5c5 (#111) のデプロイでは照合が失敗し、本番がマージ前の PR ブランチの 44678cc を返したことを正しく識別した (ZERO-036 を発見)。deploy.yml run 46903631700 (4fc0db7): 既定ブランチの Workers Builds 成功 (14:32:51Z) の後に本番照合 成功 (14:33:11Z)。本番の build.commit = 4fc0db7、verified = true (Workers Builds の完了後の観測で一致)",
+      "residualRisk": "—",
       "independentVerification": "独立検証 (1〜4 回目): ゲート・埋め込み・由来の判定を攻撃。指摘はすべて修正済み"
     },
     {
@@ -48,7 +48,7 @@
       "discoveredAt": "2026-12-02",
       "component": "release/gate",
       "severity": "critical",
-      "status": "VERIFIED",
+      "status": "PRODUCTION_VERIFIED",
       "condition": "Cloudflare Workers Builds が GitHub CI と無関係に既定ブランチをデプロイする",
       "reproduction": "0ce2941 (#99, Worker CI 失敗) で 'Workers Builds: qaiz' = success",
       "expected": "検証に失敗したコミットは本番に出ない",
@@ -70,7 +70,7 @@
         "4d580cd"
       ],
       "ci": "PR #105 (d7b96f5): 全チェック成功 (Workers Builds 含む)。マージ 7b10ca8",
-      "production": "7b10ca8 の Workers Builds はゲートを通って success。ゲートで止まった本番デプロイの実例は未観測 (失敗するコミットを本番に流す試験はしない)",
+      "production": "実環境の Workers Builds でゲートが走っている: 既定ブランチのビルドは型検査・テストを通って成功、PR ブランチの本番デプロイはゲートで失敗 (#112 の CI)。deploy.yml run 46903631700 (4fc0db7): 既定ブランチの Workers Builds 成功 (14:32:51Z) の後に本番照合 成功 (14:33:11Z)。本番の build.commit = 4fc0db7、verified = true",
       "residualRisk": "経路の一本化 (Workers Builds の自動デプロイ停止) はダッシュボード操作が要り未実施。ゲート自体を外す変更 (wrangler.toml から [build] を消す) は test/build-gate.test.ts で検出するが、そのテストごと消されれば防げない",
       "independentVerification": "独立検証 (1〜4 回目): バイパス経路を攻撃 (未追跡・無視ファイル・環境変数・2 回目のビルド)。指摘はすべて修正済み"
     },
@@ -938,7 +938,7 @@
       "title": "Workers Builds が PR ブランチを本番にデプロイする",
       "component": "release/deploy-path",
       "severity": "critical",
-      "status": "FIXED",
+      "status": "PRODUCTION_VERIFIED",
       "discoveredAt": "2026-12-02",
       "condition": "PR ブランチへの push",
       "reproduction": "deploy.yml run 46902430664 (5e1e5c5) の本番照合: 'Live Worker commit 44678cc… != verified 5e1e5c5…'。44678cc は PR #111 のブランチの先頭で、既定ブランチに存在しない",
@@ -955,9 +955,9 @@
       "commits": [
         "cc91a8d"
       ],
-      "ci": "未実行",
-      "production": "未確認",
-      "residualRisk": "この修正以降、PR ブランチの Workers Builds は (本番デプロイを試みる設定なら) 失敗として表示される。根本的にはダッシュボードで既定ブランチ以外のビルドを versions upload (プレビュー) にする設定が要る。今回の CI で、PR ブランチの Workers Builds が失敗するかどうかが、推定の裏付けになる"
+      "ci": "PR #112 (16ff6c8): GitHub Actions 全チェック成功。PR ブランチの Workers Builds は失敗 (ゲートが本番デプロイを止めた: 期待どおり)。マージ 4fc0db7",
+      "production": "実環境の Workers Builds で: PR ブランチ (16ff6c8) のビルドは失敗 (これまでのブランチのビルドは毎回成功し Version を発行していた)、既定ブランチ (4fc0db7) のビルドは成功。その後の本番照合で build.commit = 4fc0db7。deploy.yml run 46903631700 (4fc0db7): 既定ブランチの Workers Builds 成功 (14:32:51Z) の後に本番照合 成功 (14:33:11Z)。本番の build.commit = 4fc0db7、verified = true",
+      "residualRisk": "Workers Builds のログはダッシュボードにしか無く、失敗の理由がゲートのブランチ判定であることは直接見ていない (この変更の前後で他に違いが無いことからの推定)。独立検証は未実施。ダッシュボードで既定ブランチ以外を versions upload にすれば、PR の Workers Builds は失敗ではなくプレビューとして成功する"
     }
   ]
 }
