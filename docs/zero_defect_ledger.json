@@ -65,7 +65,8 @@
         "ff9e623",
         "7be98e1",
         "dcb1348",
-        "8060b8e"
+        "8060b8e",
+        "4d580cd"
       ],
       "ci": "PR #105: Workers Builds もゲートを通って Version を発行",
       "production": "未確認",
@@ -618,15 +619,16 @@
       "impact": "保存済みのファンダメンタルズが失われる",
       "rootCause": "読み込みの失敗と、空のストアを区別していなかった",
       "relatedData": "",
-      "fix": "失敗したら中断し、run:last-failure:v1 に記録。品質タブで、最後の正常な生成より新しい中断を警告。再検証で、分割片の欠けたストアは例外にならず空として扱われ中断が発動しないと分かり、レコードの読み込みを strict にした (8060b8e)",
+      "fix": "失敗したら中断し、run:last-failure:v1 に記録。品質タブで、最後の正常な生成より新しい中断を警告。再検証で、分割片の欠けたストアは例外にならず空として扱われ中断が発動しないと分かり、レコードの読み込みを strict にした (8060b8e)。3 回目の検証で、壊れたストアでは毎回中断して更新が永久に止まると分かり、壊れている場合だけ価格系列から作り直して記録を残す形にした (4d580cd)",
       "prevention": "読み込み失敗の注入テスト (元の形で落ちることを確認)",
       "tests": [
-        "test/pipeline.test.ts 何も上書きせずに中断",
-        "test/pipeline.test.ts 分割片が欠けたストア (strict を外すと落ちることを確認)"
+        "test/pipeline.test.ts 一時的な読み込み失敗で中断",
+        "test/pipeline.test.ts 壊れたストアは記録を残して作り直し、次の回は通常どおり"
       ],
       "commits": [
         "7be98e1",
-        "8060b8e"
+        "8060b8e",
+        "4d580cd"
       ],
       "ci": "未実行",
       "production": "未確認",
@@ -762,6 +764,84 @@
       "production": "未確認",
       "residualRisk": "—",
       "discoveredAt": "2026-12-02"
+    },
+    {
+      "discoveredAt": "2026-12-02",
+      "relatedData": "独立検証 (3 回目) の指摘",
+      "commits": [
+        "4d580cd"
+      ],
+      "ci": "未実行",
+      "production": "未確認",
+      "residualRisk": "—",
+      "id": "ZERO-030",
+      "title": "壊れたストアで品質ページまで 500 になる (修正が持ち込んだ欠陥)",
+      "component": "api",
+      "severity": "medium",
+      "status": "FIXED",
+      "condition": "レコードのストアが壊れている (8060b8e の strict 読み込み)",
+      "reproduction": "records:v2#0 を消して /api/quality を叩く",
+      "expected": "中断・作り直しの説明が読める",
+      "actual": "/api/overview・/api/quality・/api/symbol が 500",
+      "impact": "障害時に障害の説明が読めない",
+      "rootCause": "API も strict 読み込みの例外をそのまま 500 にしていた",
+      "fix": "空のデータに recordsError を付けて 200。X-QAIZ-Records-Error と no-store。画面に警告",
+      "prevention": "壊れたストアで /api/quality を叩くテスト",
+      "tests": [
+        "test/pipeline.test.ts API: 品質ページは 500 にせず"
+      ]
+    },
+    {
+      "discoveredAt": "2026-12-02",
+      "relatedData": "独立検証 (3 回目) の指摘",
+      "commits": [
+        "4d580cd"
+      ],
+      "ci": "未実行",
+      "production": "未確認",
+      "residualRisk": "作り直した回は前回までのファンダを失う (既に読めないため)。巡回で取り直す",
+      "id": "ZERO-031",
+      "title": "壊れたストアで更新が永久に止まる (修正が持ち込んだ欠陥)",
+      "component": "pipeline/storage",
+      "severity": "medium",
+      "status": "FIXED",
+      "condition": "分割片の欠けたストア",
+      "reproduction": "8060b8e: 毎回 load-records で中断し、records:v2 を書き直す経路が無い",
+      "expected": "回復する",
+      "actual": "手で直すまで分析が止まる",
+      "impact": "価格・PIT は保存されるが、画面の分析が凍る",
+      "rootCause": "『一時的に読めない』と『壊れていて読めない』を区別していなかった",
+      "fix": "CorruptValueError のときだけ価格系列から作り直し、記録を残す。一時的な失敗は中断",
+      "prevention": "壊れたストアの次の回が通常に戻るテスト",
+      "tests": [
+        "test/pipeline.test.ts 壊れたストアは作り直し"
+      ]
+    },
+    {
+      "discoveredAt": "2026-12-02",
+      "relatedData": "独立検証 (3 回目) の指摘",
+      "commits": [
+        "4d580cd"
+      ],
+      "ci": "未実行",
+      "production": "—",
+      "residualRisk": "—",
+      "id": "ZERO-032",
+      "title": "public/ の .gitignore 済みファイルが『未変更』のまま公開される",
+      "component": "release/gate",
+      "severity": "medium",
+      "status": "FIXED",
+      "condition": "public/.env.local・public/debug.log 等",
+      "reproduction": "置いて wrangler deploy --dry-run: dirty=false、アセット 15→19",
+      "expected": "ゲートが止める",
+      "actual": "verified として公開される",
+      "impact": "意図しないファイル (秘密を含みうる) の公開",
+      "rootCause": "git status は無視されたファイルを出さない",
+      "fix": "public/ だけ --ignored=matching で検査。configs/ も数える",
+      "prevention": "単体テスト",
+      "tests": [
+        "test/build-gate.test.ts"
+      ]
     }
   ]
 }
