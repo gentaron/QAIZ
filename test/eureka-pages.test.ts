@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-const read=(name:string)=>readFileSync(new URL("../public/"+name,import.meta.url),"utf8");
+const read=(name:string)=>readFileSync(`${import.meta.dirname}/../public/${name}`, "utf8");
 test("Eureka pages preserve observation element contract",()=>{
  const world=read("worldfield.html");
  for(const id of ["refresh","status","cards","sources","distance","prediction","coverage","history"]) assert.equal(world.split('id="'+id+'"').length,2,id);
