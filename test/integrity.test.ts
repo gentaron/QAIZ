@@ -7,11 +7,17 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { buildProvenance, commitLabel } from "../src/provenance.ts";
-import { BUILD as PLACEHOLDER } from "../src/build-info.ts";
 import type { BuildInfo } from "../src/build-info.types.ts";
 
 const SHA = "1d6f953a344a0cc076b934a60a1c566ef38bb7e5"; // pragma: allowlist secret (公開済みのコミット SHA)
 const OTHER = "e203e08386260a3681b7d0cff435f8e495e8ec4d"; // pragma: allowlist secret (公開済みのコミット SHA)
+// ゲートを通っていない成果物 (リポジトリにコミットされている既定値と同じ形)。
+// 作業ツリーの src/build-info.ts は手元のビルドで書き換わるので import しない (独立検証で 2 回目のビルドが落ちた原因)。
+// コミット済みの内容が既定値であることは test/build-gate.test.ts が git show HEAD: で検査する
+const PLACEHOLDER: BuildInfo = {
+  commit: null, commitSource: null, dirty: null, builtAt: null, gate: "none", checks: [],
+  wranglerCommand: null, workersCi: null, schema: "qaiz.build-info/1",
+};
 const built = (over: Partial<BuildInfo> = {}): BuildInfo => ({
   commit: SHA, commitSource: "git", dirty: false, builtAt: "2026-12-02T10:00:00.000Z", gate: "verified",
   checks: ["typecheck", "test"], wranglerCommand: "deploy", workersCi: true, schema: "qaiz.build-info/1", ...over,
