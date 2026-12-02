@@ -2,7 +2,7 @@
 
 > このファイルは `docs/zero_defect_ledger.json` から `node scripts/render-ledger.mjs` で生成する。手で編集しない。
 
-更新: 2026-12-02 (4fc0db7 のデプロイ後) / 形式: qaiz.zero-defect-ledger/1
+更新: 2026-12-02 (4aab7fd のデプロイ後) / 形式: qaiz.zero-defect-ledger/1
 
 ## 件数
 
@@ -83,7 +83,7 @@
 - **修正コミット**: ff9e623<br>7be98e1<br>dcb1348
 - **CI**: PR #105 (d7b96f5): 全チェック成功 (Workers Builds 含む)。マージ 7b10ca8
 - **独立検証**: 独立検証 (1〜4 回目): ゲート・埋め込み・由来の判定を攻撃。指摘はすべて修正済み
-- **本番検証**: deploy.yml run 46901017467 (7b10ca8): 'Verify the live Worker runs the verified commit' 成功 2026-12-02T14:19:42Z (本番の /api/health の build.commit = 7b10ca8 かつ verified = true)。前回 e203e08 では同じ検査が commit=null で失敗していた。5e1e5c5 (#111) のデプロイでは照合が失敗し、本番がマージ前の PR ブランチの 44678cc を返したことを正しく識別した (ZERO-036 を発見)。deploy.yml run 46903631700 (4fc0db7): 既定ブランチの Workers Builds 成功 (14:32:51Z) の後に本番照合 成功 (14:33:11Z)。本番の build.commit = 4fc0db7、verified = true (Workers Builds の完了後の観測で一致)。7518098 (#113) の照合は、配信の反映待ちで旧版 4fc0db7 を読んで失敗した (ZERO-037: 照合側の欠陥)
+- **本番検証**: deploy.yml run 46901017467 (7b10ca8): 'Verify the live Worker runs the verified commit' 成功 2026-12-02T14:19:42Z (本番の /api/health の build.commit = 7b10ca8 かつ verified = true)。前回 e203e08 では同じ検査が commit=null で失敗していた。5e1e5c5 (#111) のデプロイでは照合が失敗し、本番がマージ前の PR ブランチの 44678cc を返したことを正しく識別した (ZERO-036 を発見)。deploy.yml run 46903631700 (4fc0db7): 既定ブランチの Workers Builds 成功 (14:32:51Z) の後に本番照合 成功 (14:33:11Z)。本番の build.commit = 4fc0db7、verified = true (Workers Builds の完了後の観測で一致)。7518098 (#113) の照合は、配信の反映待ちで旧版 4fc0db7 を読んで失敗した (ZERO-037: 照合側の欠陥)。4aab7fd (#114): Workers Builds 完了後の照合で 2 回続けて一致 (14:44:00Z / 14:44:10Z)
 - **残存リスク**: —
 
 ### ZERO-002 CI を迂回できるデプロイ経路
@@ -873,7 +873,7 @@
 - **再発防止**: 模擬サーバーで 3 ケース (反映待ち → 成功 / 交互 → 失敗 / 別の版のまま → 失敗)
 - **テスト**: deploy.yml の照合スクリプトを模擬サーバーで実行 (CI のテストには入っていない)
 - **修正コミット**: 7317c29
-- **CI**: 未実行
+- **CI**: PR #114 (9777cb9): GitHub Actions 全チェック成功 (PR ブランチの Workers Builds はゲートで失敗: 期待どおり)。マージ 4aab7fd
 - **独立検証**: —
-- **本番検証**: 未確認
+- **本番検証**: deploy.yml run 46905641447 (4aab7fd): 新しい照合が 14:44:00Z と 14:44:10Z に 4aab7fd を続けて観測して成功 (既定ブランチの Workers Builds 完了 14:43:54Z の後)。今回は 1 回目から新版だったので、反映待ちの経路は本番では未発生 (模擬サーバーでのみ確認)
 - **残存リスク**: 照合スクリプトは CI のテストに入っていない (ワークフローの中の inline スクリプト)
