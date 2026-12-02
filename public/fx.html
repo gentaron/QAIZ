@@ -3,28 +3,39 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#070c1a">
+  <meta name="theme-color" content="#0b142f">
   <meta name="description" content="19通貨の強弱、為替ペアの履歴、マクロ要因と国・地域別ニュースを追うQAIZのFX分析。">
   <title>QAIZ FX</title>
-  <link rel="icon" href="/qaiz-favicon.png">
+  <link rel="icon" type="image/png" sizes="64x64" href="/qaiz-favicon.png?v=2">
   <link rel="preload" href="/fonts/orbitron-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <script>try{const t=localStorage.getItem("qaiz-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch{}</script>
+  <script src="/qaiz-theme.js"></script>
   <link rel="stylesheet" href="/eureka-theme.css">
   <link rel="stylesheet" href="/eureka-pages.css">
   <link rel="stylesheet" href="/fx.css">
   <script src="/fx.js" defer></script>
+<link rel="stylesheet" href="/qaiz-shell.css">
 </head>
-<body class="fx-page">
+<body class="qaiz-page fx-page">
   <div class="fx-atmosphere" aria-hidden="true"></div>
-  <a class="skip" href="#fx-content">本文へ</a>
-  <header class="site-head"><div class="shell site-nav">
-    <a class="wordmark fx-brand" href="/" aria-label="QAIZ FX — 市場分析"><span class="fx-brand-icon" aria-hidden="true">Q</span><span>QA<span class="fx-brand-accent">I</span>Z <span class="fx-brand-suffix">FX</span></span></a>
-    <nav aria-label="サイト案内"><a href="/">市場分析</a><a href="/worldfield.html">世界観測</a><a href="/fx.html" aria-current="page">FX分析</a><a href="/about.html">私たちについて</a></nav>
-  </div></header>
+  <a class="qaiz-skip" href="#fx-content">本文へ</a>
+<header class="qaiz-header">
+  <div class="qaiz-header-inner">
+    <a class="qaiz-brand" href="/" aria-label="QAIZ WF 市場分析">QAIZ <span class="qaiz-brand-suffix">WF</span></a>
+    <nav class="qaiz-nav" aria-label="サイト案内">
+      <a href="/">市場分析</a>
+      <a href="/worldfield.html">世界観測</a>
+      <a href="/fx.html" aria-current="page">FX分析</a>
+      <a href="/about.html">私たちについて</a>
+    </nav>
+    <button class="qaiz-theme-toggle" id="qaiz-theme-toggle" type="button" aria-label="ライトモードに切り替える">
+      <span class="qaiz-sun" aria-hidden="true">☼</span><span class="qaiz-moon" aria-hidden="true">☾</span>
+    </button>
+  </div>
+</header>
   <main class="shell" id="fx-content">
     <div class="fx-intro">
       <div class="fx-orbit" aria-hidden="true"><span></span><span></span><span></span><i></i></div>
-      <h1>QAIZ <span>FX</span></h1>
+      <h1 class="qaiz-title">QAIZ <span>FX</span></h1>
       <p class="fx-status" id="fx-status" role="status" data-state="loading">観測データを取得しています</p>
     </div>
     <form class="fx-filters" id="fx-filters" aria-label="FX分析条件">
@@ -37,7 +48,7 @@
     </form>
     <noscript><p>FX画面の表示にはJavaScriptが必要です。</p></noscript>
     <div id="fx-results" hidden>
-      <section class="fx-panel fx-market" aria-labelledby="pair-name">
+      <section class="qaiz-surface fx-panel fx-market" aria-labelledby="pair-name">
         <div class="fx-section-head"><div><p class="eyebrow" id="pair-date"></p><h2 id="pair-name">通貨ペア</h2></div><div class="fx-quote" id="pair-quote"></div></div>
         <p id="fx-pair-summary" class="fx-muted"></p>
         <div class="fx-metrics" id="pair-metrics"></div>
@@ -46,12 +57,12 @@
         <p id="fx-regime" class="fx-muted"></p>
       </section>
       <div class="fx-columns">
-        <section class="fx-panel" aria-labelledby="strength-title">
+        <section class="qaiz-surface fx-panel" aria-labelledby="strength-title">
           <h2 id="strength-title">通貨の強弱</h2>
           <p class="fx-muted">固定バスケットに対する幾何平均。上昇数は対バスケットの上昇ペア数です。</p>
           <div class="scroll"><table><thead><tr><th scope="col">通貨</th><th scope="col">1日</th><th scope="col">5日</th><th scope="col">20日</th><th scope="col">60日</th><th scope="col">上昇数</th></tr></thead><tbody id="fx-strength"></tbody></table></div>
         </section>
-        <section class="fx-panel" aria-labelledby="drivers-title">
+        <section class="qaiz-surface fx-panel" aria-labelledby="drivers-title">
           <h2 id="drivers-title">マクロ要因の寄与</h2>
           <p id="fx-fit-status" class="fx-muted"></p>
           <div class="scroll"><table><thead><tr><th scope="col">要因</th><th scope="col">変化</th><th scope="col">寄与（対数%）</th></tr></thead><tbody id="fx-factors"></tbody></table></div>
@@ -59,12 +70,12 @@
           <p class="fx-muted">前のECB営業日までの米短期金利・VIX・ブレントの変化を使用します。説明残差には、モデルに含まれない国内要因やノイズが含まれます。</p>
         </section>
       </div>
-      <section class="fx-panel" aria-labelledby="news-title">
+      <section class="qaiz-surface fx-panel" aria-labelledby="news-title">
         <h2 id="news-title">国・地域別ニュース</h2>
         <p id="fx-news-status" class="fx-muted"></p>
         <div id="fx-news" class="fx-news"></div>
       </section>
-      <section class="fx-panel" aria-labelledby="sources-title">
+      <section class="qaiz-surface fx-panel" aria-labelledby="sources-title">
         <h2 id="sources-title">データの範囲</h2>
         <ul id="fx-sources" class="fx-sources"></ul>
         <div class="fx-export"><a class="fx-button" id="fx-json" href="/api/fx">分析JSON</a><button class="fx-button" type="button" id="fx-csv">日次レートCSV</button></div>
