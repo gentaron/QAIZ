@@ -8,15 +8,15 @@
 | 項目 | 値 | 根拠 |
 |---|---|---|
 | 調査したコンポーネント | 16 (下表) | 実際にコードを読んで欠陥を探した範囲。リポジトリ全体ではない |
-| 発見した欠陥の総数 | **36** | 台帳 |
+| 発見した欠陥の総数 | **37** | 台帳 |
 | うち重大 (critical) | 4 | ZERO-001, 002, 024, 036 |
 | 高 (high) | 9 | |
-| 中 (medium) | 20 | |
+| 中 (medium) | 21 | |
 | 低 (low) | 3 | |
-| 修正件数 (FIXED 以上) | 25 | FIXED 7 + VERIFIED 15 + PRODUCTION_VERIFIED 3 |
+| 修正件数 (FIXED 以上) | 26 | FIXED 8 + VERIFIED 15 + PRODUCTION_VERIFIED 3 |
 | 解消済み (VERIFIED + PRODUCTION_VERIFIED) | **18** | VERIFIED は別エージェントの攻撃的レビューで明示的に確認したもの。PRODUCTION_VERIFIED は本番 (実環境の Workers Builds と本番照合) で確認したもの |
 | 本番検証済み (PRODUCTION_VERIFIED) | **3** | ZERO-001, 002, 036 |
-| 未解決 | **18** | FIXED 7 / OPEN 8 / ROOT_CAUSE_IDENTIFIED 1 / BLOCKED 2 |
+| 未解決 | **19** | FIXED 8 / OPEN 8 / ROOT_CAUSE_IDENTIFIED 1 / BLOCKED 2 |
 | 権限・外部制約で保留 (BLOCKED) | 2 | ZERO-003 (GitHub Free), ZERO-012 (Yahoo の生データに届かない) |
 | 新規テスト | 43 | この作業のブランチで 400 件 (e203e08) → 443 件 (d7b96f5) |
 | 全テスト | TypeScript 454 成功 / 0 失敗 / 0 スキップ、Python 148 成功 | 既定ブランチ 7b10ca8 (手元と CI)。443 との差 11 件は、#105 が開いている間に別にマージされた #106〜#109 (FX 観測デスク等) のテスト |
@@ -24,7 +24,7 @@
 | 最新コミット | 4fc0db7 | 既定ブランチ (#112 のマージ) |
 | 本番のコミット | **4fc0db7** | deploy.yml の本番照合 (14:33:11Z)。既定ブランチの Workers Builds が終わった (14:32:51Z) 後の観測で一致。途中、5e1e5c5 (#111) の照合で本番がマージ前の PR ブランチの 44678cc を返した (ZERO-036、#112 で修正) |
 
-**等式**: 総数 36 = 解消済み (VERIFIED + PRODUCTION_VERIFIED) 18 + 未解決 18。うち本番で確認済みは 3。
+**等式**: 総数 37 = 解消済み (VERIFIED + PRODUCTION_VERIFIED) 18 + 未解決 19。うち本番で確認済みは 3。
 `test/ledger.test.ts` がこの等式と状態の規則を機械的に検査している。
 FIXED (コードを変えたが、独立検証を経ていない) は解消済みに数えていない。
 
