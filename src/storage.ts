@@ -257,6 +257,14 @@ export async function kvPutLarge(env: Env, key: string, value: unknown): Promise
  * 分割保存した値を読む。ヘッダでない値がそのまま入っていれば
  * (分割保存を始める前の旧形式) それをそのまま返す。
  */
+/** 分割保存の値が壊れている (片の欠け・長さの不一致)。一時的な読み込み失敗とは区別する */
+export class CorruptValueError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "CorruptValueError";
+  }
+}
+
 export async function kvGetLarge<T>(env: Env, key: string, opts: { strict?: boolean } = {}): Promise<T | null> {
   const head = await kvGet<unknown>(env, key);
   if (head === null || head === undefined) return null;
@@ -269,13 +277,13 @@ export async function kvGetLarge<T>(env: Env, key: string, opts: { strict?: bool
     // 片が欠けていたら壊れた値を返さない (途中で切れた JSON を読むより null のほうが安全)。
     // strict なら「無い」と「壊れている」を区別して例外にする (読めなかったものを空として扱わない)
     if (typeof part !== "string") {
-      if (opts.strict) throw new Error(`${key}: 分割片 ${k} が無い (保存値が壊れている)`);
+      if (opts.strict) throw new CorruptValueError(`${key}: 分割片 ${k} が無い (保存値が壊れている)`);
       return null;
     }
     text += part;
   }
   if (text.length !== head.chars) {
-    if (opts.strict) throw new Error(`${key}: 長さが合わない (${text.length} ≠ ${head.chars})`);
+    if (opts.strict) throw new CorruptValueError(`${key}: 長さが合わない (${text.length} ≠ ${head.chars})`);
     return null;
   }
   return JSON.parse(text) as T;

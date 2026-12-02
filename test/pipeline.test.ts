@@ -508,18 +508,26 @@ test("品質: 決算通貨の被覆は、取引通貨で代用した値を数え
   assert.equal(q.fundamentalsFieldCoverage!.currencyFallback, 0.25);
 });
 
-test("パイプライン: レコードの分割片が欠けた (壊れた) ストアを空と見なさず、中断して上書きしない (ZERO-024)", async (t) => {
+test("パイプライン: 分割片が欠けた (壊れた) ストアは、空と黙って見なさず、記録を残して作り直す。更新は止まらない (ZERO-024)", async (t) => {
   installFetch();
   t.after(() => { globalThis.fetch = realFetch; });
   const { env, storage } = makeEnv();
+  const { loadMeta, loadRecords, kvGet } = await import("../src/storage.ts");
+  const { LAST_FAILURE_KEY } = await import("../src/pipeline.ts");
   await runPipeline(env, { shard: shardOf("^GSPC") });
   const parts = [...storage.data.keys()].filter((k) => k.startsWith("records:v2") && k !== "records:v2");
   assert.ok(parts.length > 0, "テストの前提: 分割片がある");
-  const snapshot = new Map(storage.data);
   storage.data.delete(parts[0]);
-  await assert.rejects(runPipeline(env, { shard: shardOf("XLK") }), /load-records failed; nothing overwritten/);
-  for (const k of parts.slice(1)) assert.equal(storage.data.get(k), snapshot.get(k), `${k} が上書きされた`);
-  assert.deepEqual(storage.data.get("records:v2"), snapshot.get("records:v2"));
+  // 壊れたまま中断し続けると更新が永久に止まる (再検証の 3 回目の指摘) ので、作り直して進む
+  await runPipeline(env, { shard: shardOf("XLK") });
+  const m = (await loadMeta(env))!.meta;
+  assert.equal(m.recordsRebuiltFromCorruption, true);
+  assert.ok(m.errors.some((e) => e.startsWith("records-corrupt:")), m.errors.join(" | "));
+  assert.equal((await kvGet<{ stage: string }>(env, LAST_FAILURE_KEY))?.stage, "records-corrupt-rebuilt");
+  assert.ok(Object.keys(await loadRecords(env)).length > 0, "作り直したレコードが保存されていない");
+  // 次の回は通常どおり (壊れた状態から回復している)
+  await runPipeline(env, { shard: shardOf("^GSPC") });
+  assert.equal((await loadMeta(env))!.meta.recordsRebuiltFromCorruption, undefined);
 });
 
 test("パイプライン: 価格系列の保存失敗を黙殺せず、種類別に数える", async (t) => {
@@ -536,4 +544,23 @@ test("パイプライン: 価格系列の保存失敗を黙殺せず、種類別
   await runPipeline(env, { shard: shardOf("^GSPC") });
   const m = (await loadMeta(env))!.meta;
   assert.ok((m.errorByKind!["save-series"] ?? 0) > 0, JSON.stringify(m.errorByKind));
+});
+
+test("API: レコードを読めなくても品質ページは 500 にせず、理由と中断の記録を返す (再検証の指摘)", async (t) => {
+  installFetch();
+  t.after(() => { globalThis.fetch = realFetch; });
+  const { env, storage } = makeEnv();
+  await runPipeline(env, { shard: shardOf("^GSPC") });
+  const parts = [...storage.data.keys()].filter((k) => k.startsWith("records:v2") && k !== "records:v2");
+  storage.data.delete(parts[0]);
+  const worker = (await import("../src/index.ts")).default;
+  const ctx = { waitUntil() {}, passThroughOnException() {} } as unknown as ExecutionContext;
+  const res = await worker.fetch(new Request("https://qaiz.test/api/quality"), env, ctx);
+  assert.equal(res.status, 200, "壊れたストアで品質ページが 500 になった");
+  assert.match(res.headers.get("X-QAIZ-Records-Error") ?? "", /CorruptValueError/);
+  assert.equal(res.headers.get("Cache-Control"), "no-store", "読めなかった応答をキャッシュさせない");
+  const body = await res.json() as { recordsError: string | null };
+  assert.match(body.recordsError ?? "", /分割片/);
+  const health = await worker.fetch(new Request("https://qaiz.test/api/health"), env, ctx);
+  assert.equal(health.headers.get("X-QAIZ-Records-Error"), null, "レコードを読まない応答に印を付けた");
 });

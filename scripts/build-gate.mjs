@@ -52,7 +52,8 @@ export function resolveCommit(run, env) {
  * research/ や lab/ の出力のように成果物に入らないものでは止めない (再検証の指摘)
  */
 export function untrackedAffectsBuild(p) {
-  return !p.includes("/") || /^(src|public|scripts)\//.test(p);
+  // configs/ は src から JSON を import している (calendar.ts / physical/baseline.ts)
+  return !p.includes("/") || /^(src|public|scripts|configs)\//.test(p);
 }
 
 /** 変更の内訳。tracked = 追跡中のファイルの変更、untracked = 成果物に入りうる未追跡のファイル */
@@ -67,6 +68,12 @@ export function workingTreeChanges(run) {
     if (line.startsWith("??")) {
       if (untrackedAffectsBuild(p)) untracked.push(p);
     } else tracked.push(p);
+  }
+  // public/ は静的アセットとしてそのままアップロードされる。.gitignore 済み (.env.* / *.log / dist/ 等) でも
+  // 置けば公開されるので数える (再検証の 3 回目: 無視されたファイルが「clean」のまま公開されていた)
+  const ignored = run("git", ["status", "--porcelain", "--ignored=matching", "--untracked-files=all", "--", "public"]);
+  for (const line of ignored.split("\n")) {
+    if (line.startsWith("!!")) untracked.push(line.slice(3).trim());
   }
   return { tracked, untracked };
 }

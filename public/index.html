@@ -820,6 +820,7 @@ function viewOverview() {
   ensureAgendaFresh();
   const jumps = [["ov-outlook", "見通し"], ["ov-heat", "ヒートマップ"], ["ov-rank", "ランキング"], ["ov-news", "ニュース"], ["ov-market", "相場の地合い"], ["ov-data", "データ状態"]];
   return `
+  ${d.recordsError ? `<div class="banner warn">銘柄データを読み込めなかったため、銘柄の表は空になっている (データが無いのではない): ${esc(d.recordsError)}</div>` : ""}
   ${panelSummary(d)}
   <div class="jump" role="navigation" aria-label="概況内の移動">${jumps.map(([id, t]) => `<a href="#${id}" data-jump="${id}">${t}</a>`).join("")}</div>
   ${panelSchedule(S.calendar, true)}
@@ -2308,6 +2309,7 @@ function viewQuality() {
   const d = S.quality;
   if (d.__error) return `<div class="panel"><h3>データ品質</h3><div class="pad muted">${esc(d.__error)}</div></div>`;
   const q = d.quality || {};
+  const recordsBanner = d.recordsError ? `<div class="banner warn">銘柄データを読み込めなかった。銘柄単位の表 (異常値の全件など) は空になる: ${esc(d.recordsError)}</div>` : "";
   const age = (a) => a ? `中央値 ${a.p50} 時間 / 90% が ${a.p90} 時間以内 / 最大 ${a.max} 時間` : DASH;
   const marketRows = q.markets || [];
   const matched = marketRows.reduce((sum, m) => sum + m.atLatest, 0);
@@ -2318,7 +2320,7 @@ function viewQuality() {
     <td class="l">${esc(m.region)}</td><td class="l">${esc(m.latestBar)}</td><td>${m.atLatest}</td>
     <td class="${m.behind / tot > 0.5 ? "warn" : ""}">${m.behind}</td><td>${(m.atLatest / tot * 100).toFixed(0)}%</td></tr>`; }).join("");
   const ph = S.physStatus;
-  return `
+  return `${recordsBanner}
   <div class="panel">
     <h3>データ品質 <span class="hint">この画面の数字をどこまで信じてよいか</span></h3>
     <div class="pad small" style="line-height:1.7">${esc(d.note)}</div>

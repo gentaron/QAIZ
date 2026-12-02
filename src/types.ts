@@ -1028,6 +1028,8 @@ export interface Snapshot {
      * 新しい meta と古いレコードの組み合わせが黙って公開されていた
      */
     recordsSaved?: boolean;
+    /** 壊れたレコードのストアを価格系列から作り直した回 (前回までのファンダは失われ、巡回で取り直す) */
+    recordsRebuiltFromCorruption?: boolean;
     /** セクター見通しの保存に成功したか (失敗なら画面の見通しは前回のもの) */
     outlookSaved?: boolean;
     errors: string[];

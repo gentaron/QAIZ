@@ -48,6 +48,7 @@ import { rotationPoint } from "./analytics/rotation.ts";
 import { generateSignals } from "./analytics/signals.ts";
 import { computeTechnicals, sparkline } from "./analytics/technicals.ts";
 import {
+  CorruptValueError,
   kvGet,
   kvPut,
   loadMeta,
@@ -571,16 +572,30 @@ export async function runPipeline(
   // ファンダなしで作り直して保存し、保存済みのデータを上書きしていた (独立検証の指摘)。
   // 失敗したら何も上書きせずに中断し、最後の正常なスナップショットを残す。
   // 価格系列はこの時点で保存済みなので、今回取得した価格は失われない
+  //
+  // ただし保存値そのものが壊れている (分割片の欠け) 場合は、中断し続けても直らず更新が永久に止まる
+  // (再検証の 3 回目の指摘)。読めないデータは既に失われているので、価格系列から作り直し、
+  // そのことを記録する (ファンダは巡回の中で取り直される)。一時的な読み込み失敗は中断のまま
   let loaded: Awaited<ReturnType<typeof loadRecordsWithSource>>;
+  let recoveredFromCorruption = false;
   try {
     loaded = await loadRecordsWithSource(env);
   } catch (e) {
+    if (e instanceof CorruptValueError) {
+      const failure = { at: new Date().toISOString(), shard, stage: "records-corrupt-rebuilt", error: errorLabel(e, 120) };
+      console.error("records store corrupt; rebuilding from price series", JSON.stringify(failure));
+      await kvPut(env, LAST_FAILURE_KEY, failure).catch((w) => console.error("corruption record not saved", String(w)));
+      errors.push(`records-corrupt:${failure.error}`);
+      recoveredFromCorruption = true;
+      loaded = { records: {}, legacy: false };
+    } else {
     const failure = { at: new Date().toISOString(), shard, stage: "load-records", error: errorLabel(e, 120) };
     // 失敗した Durable Object に書くので、この記録も失われうる (再検証の指摘)。
     // ログ (wrangler tail / Workers のログ) には必ず出し、DO への記録はできる範囲で残す
     console.error("pipeline aborted", JSON.stringify(failure));
     await kvPut(env, LAST_FAILURE_KEY, failure).catch((w) => console.error("abort record not saved", String(w)));
     throw new Error(`load-records failed; nothing overwritten (shard ${shard}): ${failure.error}`);
+    }
   }
   const { records: previous, legacy: legacyRecords } = loaded;
   const records: Record<string, InstrumentRecord> = {};
@@ -832,6 +847,7 @@ export async function runPipeline(
   meta.meta.budgetSkippedTotal = budget.skippedCount;
   meta.meta.budgetSkippedByKind = { ...budget.skippedByKind };
   meta.meta.recordsSaved = recordsSaved;
+  if (recoveredFromCorruption) meta.meta.recordsRebuiltFromCorruption = true;
   meta.meta.outlookSaved = outlookSaved;
   meta.meta.phaseMs = phaseMs;
   meta.meta.elapsedMs = Date.now() - started;

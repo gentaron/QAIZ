@@ -508,7 +508,17 @@ async function handleApi(
     path === "/api/quality/anomalies" ||
     path.startsWith("/api/symbol/");
 
-  const records = needsRecords ? await loadRecords(env) : {};
+  // 読めなかったら 500 にせず、空のデータと理由を返す (再検証の指摘: 壊れたストアで品質ページまで
+  // 500 になり、中断の説明が読めなかった)。空のデータを正常に見せないよう、各応答に recordsError を付ける
+  let recordsError: string | null = null;
+  const records = needsRecords
+    ? await loadRecords(env).catch((e) => {
+        recordsError = e instanceof Error ? `${e.name}: ${e.message}`.slice(0, 200) : "unknown";
+        console.error("loadRecords failed", recordsError);
+        RECORDS_ERRORS.set(request, recordsError);
+        return {} as Record<string, InstrumentRecord>;
+      })
+    : {};
   const list = Object.values(records);
 
   const needsOutlook =
@@ -549,6 +559,7 @@ async function handleApi(
       return json({
         generatedAt: meta.generatedAt,
         version: meta.version,
+        recordsError,
         regime: meta.regime,
         breadth: meta.breadth,
         sectors: meta.sectors,
@@ -689,6 +700,7 @@ async function handleApi(
           outlookSaved: meta.meta.outlookSaved ?? null,
         },
         // 書き込みをせずに中断した直近の回 (この回のデータは画面に出ていない)
+        recordsError,
         lastAbortedRun: await kvGet<{ at: string; shard: number; stage: string; error: string }>(env, LAST_FAILURE_KEY).catch(() => null),
         ai: meta.newsBrief
           ? {
@@ -897,6 +909,9 @@ export default {
   },
 } satisfies ExportedHandler<Env>;
 
+/** リクエストごとの「銘柄レコードを読めなかった」理由。モジュールの変数にすると同時のリクエストで混ざる */
+const RECORDS_ERRORS = new WeakMap<Request, string>();
+
 /** 応答した時点のコード。X-QAIZ-Commit (作ったコード) と食い違えば、古いキャッシュが返っている */
 function withServedBy(res: Response): Response {
   try {
@@ -926,7 +941,14 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
 
     if (url.pathname.startsWith("/api/")) {
       try {
-        return await handleApi(request, env, ctx, url);
+        const res = await handleApi(request, env, ctx, url);
+        const recErr = RECORDS_ERRORS.get(request);
+        if (!recErr) return res;
+        // 銘柄レコードを読めずに空のデータで答えた。空を正常に見せないよう、全応答に印を付ける
+        const marked = new Response(res.body, res);
+        marked.headers.set("X-QAIZ-Records-Error", recErr.replace(/[^\x20-\x7e]/g, "?"));
+        marked.headers.set("Cache-Control", "no-store");
+        return marked;
       } catch (e) {
         // 例外の中身をレスポンスに載せない。スタックトレースや内部パスが
         // そのまま外に出るうえ、この API は認証なしで誰でも叩ける。

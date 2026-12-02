@@ -33,7 +33,10 @@ test("gate: コミットは git を優先し、無ければ CI の環境変数�
 });
 
 test("gate: 生成ファイル自身の変更は無視し、それ以外の追跡ファイルの変更は dirty とする", () => {
-  const st = (o: string) => gitOk({ "git status --porcelain --untracked-files=all": o });
+  const st = (o: string, ignoredInPublic = "") => gitOk({
+    "git status --porcelain --untracked-files=all": o,
+    "git status --porcelain --ignored=matching --untracked-files=all -- public": ignoredInPublic,
+  });
   assert.equal(isDirty(st("")), false);
   assert.equal(isDirty(st(" M src/build-info.ts\n")), false);
   assert.equal(isDirty(st(" M src/build-info.ts\n M src/index.ts\n")), true);
@@ -43,6 +46,9 @@ test("gate: 生成ファイル自身の変更は無視し、それ以外の追�
   assert.equal(isDirty(st("?? wrangler.jsonc\n")), true, "ルート直下の未追跡ファイル (設定) は成果物に効きうる");
   // 成果物に入らない研究の出力では止めない
   assert.equal(isDirty(st("?? research/experiments/R001_x.json\n?? lab/out.csv\n")), false);
+  assert.equal(isDirty(st("?? configs/extra.json\n")), true, "configs/ は src から import される");
+  // .gitignore 済みでも public/ に置けば公開される
+  assert.equal(isDirty(st("", "!! public/.env.local\n!! public/debug.log\n")), true);
   assert.equal(isDirty(gitOk({})), null, "確認できなければ null (clean と見なさない)");
 });
 
