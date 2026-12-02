@@ -6,6 +6,8 @@ const quoteSelect = $("fx-quote");
 const dateInput = $("fx-date");
 const horizonSelect = $("fx-horizon");
 const canvas = $("fx-chart");
+const results = $("fx-results");
+const status = $("fx-status");
 const today = new Date().toISOString().slice(0, 10);
 let desk;
 let pending;
@@ -23,6 +25,11 @@ const el = (tag, value, className) => {
 };
 const fill = (id, nodes) => $(id).replaceChildren(...nodes);
 const value = (id, content) => { $(id).textContent = content; };
+
+function setStatus(state, text) {
+  status.dataset.state = state;
+  status.textContent = text;
+}
 
 function metric(label, text, cls) {
   const node = el("div", null, "fx-metric");
@@ -161,24 +168,55 @@ function draw() {
   for (let i = 0; i < 5; i++) {
     const price = min + (max - min) * i / 4;
     const level = y(price);
-    ctx.strokeStyle = paint("line");
+    ctx.strokeStyle = paint("grid");
     ctx.beginPath(); ctx.moveTo(left, level); ctx.lineTo(right, level); ctx.stroke();
     ctx.fillText(format(price, 5), 0, level + 4, left - 4);
   }
   ctx.fillText(all[0].date, left, h - 6);
   ctx.textAlign = "right";
   ctx.fillText(all.at(-1).date, right, h - 6);
-  ctx.strokeStyle = paint("accent");
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  let connecting = false;
+  const trace = new Path2D();
+  const area = new Path2D();
+  let last = null;
+
+  function closeArea() {
+    if (!last) return;
+    area.lineTo(last.x, bottom);
+    area.closePath();
+  }
   all.forEach((row, i) => {
-    if (!Number.isFinite(row.rate)) { connecting = false; return; }
-    if (connecting) ctx.lineTo(x(i), y(row.rate));
-    else ctx.moveTo(x(i), y(row.rate));
-    connecting = true;
+    if (!Number.isFinite(row.rate)) {
+      closeArea();
+      last = null;
+      return;
+    }
+    const point = { x: x(i), y: y(row.rate) };
+    if (last) trace.lineTo(point.x, point.y);
+    else {
+      trace.moveTo(point.x, point.y);
+      area.moveTo(point.x, bottom);
+    }
+    area.lineTo(point.x, point.y);
+    last = point;
   });
-  ctx.stroke();
+  closeArea();
+  const wash = ctx.createLinearGradient(0, top, 0, bottom);
+  wash.addColorStop(0, paint("fx-chart-fill"));
+  wash.addColorStop(1, "transparent");
+  ctx.fillStyle = wash;
+  ctx.fill(area);
+  ctx.strokeStyle = paint("accent");
+  ctx.lineWidth = 1.75;
+  ctx.lineJoin = "round";
+  ctx.shadowColor = paint("fx-glow");
+  ctx.shadowBlur = 9;
+  ctx.stroke(trace);
+  if (last) {
+    ctx.fillStyle = paint("accent");
+    ctx.beginPath();
+    ctx.arc(last.x, last.y, 3, 0, 2 * Math.PI);
+    ctx.fill();
+  }
 }
 function render(data, api) {
   const { pair, legs, coverage } = data;
@@ -188,7 +226,8 @@ function render(data, api) {
   dateInput.max = today;
   dateInput.min = coverage.firstDate ?? "";
   horizonSelect.value = legs.horizon;
-  value("fx-status", !data.asOf
+  const degraded = !data.asOf || coverage.stale || coverage.upstream === "unavailable";
+  setStatus(degraded ? "unavailable" : "ready", !data.asOf
     ? "参照レートを取得できていません。" + (coverage.error ?? " 初回収集を待っています。")
     : "参考レート " + data.asOf + " ・取得 " + time(coverage.fetchedAt) +
       (coverage.stale ? " ・鮮度警告" : "") + (coverage.upstream === "unavailable" ? " ・直近の取得エラー" : ""));
@@ -223,7 +262,7 @@ function render(data, api) {
   ]);
   $("fx-json").href = api;
   $("fx-csv").disabled = !data.history.length;
-  $("fx-results").hidden = false;
+  results.hidden = false;
   draw();
 }
 
@@ -231,7 +270,9 @@ async function load(params, reset = false) {
   pending?.abort();
   const controller = new AbortController();
   pending = controller;
-  value("fx-status", "観測データを取得しています");
+  setStatus("loading", "観測データを取得しています");
+  form.setAttribute("aria-busy", "true");
+  results.setAttribute("aria-busy", "true");
   const request = "/api/fx?" + params.toString();
   try {
     const response = await fetch(request, { signal: controller.signal });
@@ -244,13 +285,18 @@ async function load(params, reset = false) {
     render(data, request);
     history.replaceState(null, "", params.size ? "?" + params.toString() : location.pathname);
   } catch (error) {
-    if (!controller.signal.aborted) value("fx-status", error.message);
+    if (!controller.signal.aborted) setStatus("unavailable", error.message);
+  } finally {
+    if (pending === controller) {
+      form.removeAttribute("aria-busy");
+      results.removeAttribute("aria-busy");
+    }
   }
 }
 form.addEventListener("submit", event => {
   event.preventDefault();
   if (baseSelect.value === quoteSelect.value) {
-    value("fx-status", "異なる通貨を選択してください。");
+    setStatus("unavailable", "異なる通貨を選択してください。");
     return;
   }
   load(new URLSearchParams(new FormData(form)));

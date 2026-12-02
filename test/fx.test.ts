@@ -109,6 +109,8 @@ test("the main dashboard and World Field link to the independent FX screen", () 
     assert.match(page, /href="\/fx\.html">FX分析/);
   }
   const fx = readFileSync(`${import.meta.dirname}/../public/fx.html`, "utf8");
+  assert.match(fx, /<title>QAIZ FX<\/title>/);
+  assert.match(fx, /family=Orbitron:wght@700;900/);
   assert.match(fx, /id="fx-date"/);
   assert.match(fx, /src="\/fx\.js"/);
 });

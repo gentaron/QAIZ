@@ -3,30 +3,35 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#101c43">
+  <meta name="theme-color" content="#070c1a">
   <meta name="description" content="19通貨の強弱、為替ペアの履歴、マクロ要因と国・地域別ニュースを追うQAIZのFX分析。">
-  <title>FX分析 | QAIZ World Field</title>
+  <title>QAIZ FX</title>
   <link rel="icon" href="/qaiz-favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&amp;text=QAIZFX&amp;display=swap">
   <script>try{const t=localStorage.getItem("qaiz-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch{}</script>
   <link rel="stylesheet" href="/eureka-theme.css">
   <link rel="stylesheet" href="/eureka-pages.css">
   <link rel="stylesheet" href="/fx.css">
   <script src="/fx.js" defer></script>
 </head>
-<body>
+<body class="fx-page">
+  <div class="fx-atmosphere" aria-hidden="true"></div>
   <a class="skip" href="#fx-content">本文へ</a>
   <header class="site-head"><div class="shell site-nav">
-    <a class="wordmark" href="/"><span class="star" aria-hidden="true">✦</span> QAIZ WF</a>
+    <a class="wordmark fx-brand" href="/" aria-label="QAIZ FX — 市場分析"><span class="fx-brand-icon" aria-hidden="true">Q</span><span>QA<span class="fx-brand-accent">I</span>Z <span class="fx-brand-suffix">FX</span></span></a>
     <nav aria-label="サイト案内"><a href="/">市場分析</a><a href="/worldfield.html">世界観測</a><a href="/fx.html" aria-current="page">FX分析</a><a href="/about.html">私たちについて</a></nav>
   </div></header>
   <main class="shell" id="fx-content">
     <div class="fx-intro">
-      <div><p class="eyebrow">QAIZ World Field</p><h1>FX分析</h1></div>
-      <p class="fx-status" id="fx-status" role="status">観測データを取得しています</p>
+      <div class="fx-orbit" aria-hidden="true"><span></span><span></span><span></span><i></i></div>
+      <h1>QAIZ <span>FX</span></h1>
+      <p class="fx-status" id="fx-status" role="status" data-state="loading">観測データを取得しています</p>
     </div>
     <form class="fx-filters" id="fx-filters" aria-label="FX分析条件">
       <label>基軸通貨<select name="base" id="fx-base"><option value="USD">USD</option><option value="MYR">MYR</option></select></label>
-      <button type="button" class="fx-button fx-swap" id="fx-swap" aria-label="基軸通貨と決済通貨を入れ替える">⇄</button>
+      <button type="button" class="fx-button fx-swap" id="fx-swap" aria-label="基軸通貨と決済通貨を入れ替える"><span aria-hidden="true">⇄</span></button>
       <label>決済通貨<select name="quote" id="fx-quote"><option value="MYR">MYR</option><option value="USD">USD</option></select></label>
       <label>観測日（UTC）<input type="date" name="date" id="fx-date"></label>
       <label>比較期間<select name="horizon" id="fx-horizon"><option value="1">1取引日</option><option value="5" selected>5取引日</option><option value="20">20取引日</option><option value="60">60取引日</option></select></label>
@@ -34,12 +39,12 @@
     </form>
     <noscript><p>FX画面の表示にはJavaScriptが必要です。</p></noscript>
     <div id="fx-results" hidden>
-      <section class="fx-panel" aria-labelledby="pair-name">
+      <section class="fx-panel fx-market" aria-labelledby="pair-name">
         <div class="fx-section-head"><div><p class="eyebrow" id="pair-date"></p><h2 id="pair-name">通貨ペア</h2></div><div class="fx-quote" id="pair-quote"></div></div>
         <p id="fx-pair-summary" class="fx-muted"></p>
         <div class="fx-metrics" id="pair-metrics"></div>
         <div class="fx-chart-tools"><label>チャート期間<select id="fx-range"><option value="21">約1か月</option><option value="63" selected>約3か月</option><option value="126">約6か月</option><option value="265">約1年</option></select></label><p id="fx-chart-caption"></p></div>
-        <canvas id="fx-chart" role="img" aria-label="選択した通貨ペアの日次参考レート推移"></canvas>
+        <div class="fx-plot"><canvas id="fx-chart" role="img" aria-label="選択した通貨ペアの日次参考レート推移"></canvas></div>
         <p id="fx-regime" class="fx-muted"></p>
       </section>
       <div class="fx-columns">
@@ -64,10 +69,10 @@
       <section class="fx-panel" aria-labelledby="sources-title">
         <h2 id="sources-title">データの範囲</h2>
         <ul id="fx-sources" class="fx-sources"></ul>
-        <div class="fx-export"><a id="fx-json" href="/api/fx">分析JSON</a><button class="fx-button" type="button" id="fx-csv">日次レートCSV</button></div>
+        <div class="fx-export"><a class="fx-button" id="fx-json" href="/api/fx">分析JSON</a><button class="fx-button" type="button" id="fx-csv">日次レートCSV</button></div>
       </section>
     </div>
   </main>
-  <footer><div class="shell">QAIZ World Field · FX分析</div></footer>
+  <footer><div class="shell">QAIZ FX</div></footer>
 </body>
 </html>
