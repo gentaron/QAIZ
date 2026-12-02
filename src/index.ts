@@ -29,6 +29,7 @@ import { currencyMismatch } from "./analytics/fundamentals.ts";
 import { buildAlmanac } from "./almanac/index.ts";
 import { buildCalendar } from "./calendar.ts";
 import { fetchSocial } from "./datasources/social.ts";
+import { BUILD, type BuildInfo } from "./build-info.ts";
 import type { Filter, Operator, ScreenerQuery } from "./analytics/screener.ts";
 import type { Env, InstrumentRecord, RegionId, SectorId } from "./types.ts";
 import { buildFeed, regimeItem, withItemsSha256 } from "./feed.ts";
@@ -125,7 +126,11 @@ function currencyReport(list: InstrumentRecord[]) {
 async function cached(request: Request, ctx: ExecutionContext, ttl: number, make: () => Response | Promise<Response>): Promise<Response> {
   if (request.method !== "GET" || typeof caches === "undefined") return make();
   const cache = (caches as unknown as { default: Cache }).default;
-  const key = new Request(request.url, { method: "GET" });
+  // 鍵にコミットを入れる。入れないと、デプロイ直後も古いコードが作った JSON が TTL まで返り続け、
+  // 新旧のスキーマが画面で混ざる (ZERO-005)
+  const keyUrl = new URL(request.url);
+  keyUrl.searchParams.set("__build", commitLabel(BUILD));
+  const key = new Request(keyUrl.toString(), { method: "GET" });
   const hit = await cache.match(key);
   if (hit) return hit;
   const res = await make();
@@ -146,6 +151,8 @@ function json(data: unknown, status = 200, maxAge = 120): Response {
       "Access-Control-Allow-Origin": "*",
       "Access-Control-Allow-Headers": "Content-Type, Authorization",
       "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
+      // このレスポンスを作ったコード。エッジキャッシュから返っても書き換わらない
+      [COMMIT_HEADER]: commitLabel(BUILD),
     },
   });
 }
@@ -265,7 +272,7 @@ async function handleApi(
     return cached(new Request(url.origin + path), ctx, 900, async () => json(buildFrontierPayload(await fetchFrontier()), 200, 900));
   }
   if (path === "/api/health") {
-    return json({ ok: true, service: "qaiz", version: VERSION, ts: Date.now(), build: buildProvenance(env) }, 200, 0);
+    return json({ ok: true, service: "qaiz", version: VERSION, ts: Date.now(), build: buildProvenance(BUILD, env) }, 200, 0);
   }
   if (path === "/api/universe") {
     return json(universePayload(), 200, 3600);
@@ -853,6 +860,28 @@ async function handleApi(
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    return withServedBy(await route(request, env, ctx));
+  },
+
+  async scheduled(c: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    return runScheduled(c, env, ctx);
+  },
+} satisfies ExportedHandler<Env>;
+
+/** 応答した時点のコード。X-QAIZ-Commit (作ったコード) と食い違えば、古いキャッシュが返っている */
+function withServedBy(res: Response): Response {
+  try {
+    res.headers.set(SERVED_BY_HEADER, commitLabel(BUILD));
+    return res;
+  } catch {
+    // 不変ヘッダ (ASSETS の応答など) は複製してから付ける
+    const copy = new Response(res.body, res);
+    copy.headers.set(SERVED_BY_HEADER, commitLabel(BUILD));
+    return copy;
+  }
+}
+
+async function route(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
 
     if (request.method === "OPTIONS") {
@@ -879,9 +908,9 @@ export default {
     }
 
     return env.ASSETS.fetch(request);
-  },
+}
 
-  async scheduled(c: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+async function runScheduled(c: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     // cron は 2 本ある (wrangler.toml)。発火ごとにサブリクエストの上限は別勘定なので、
     // 物理データの収集を分けておけば、価格の収集の予算を 1 本も食わない。
     if (c.cron === PHYSICAL_CRON) {
@@ -891,28 +920,66 @@ export default {
       return;
     }
     ctx.waitUntil(runPipeline(env));
-  },
-} satisfies ExportedHandler<Env>;
+}
 
 /**
- * いま動いているコードがどのコミットか。40 桁の 16 進数以外は受け取らない (表示の偽装を防ぐ)。
- * 分からないときは commit: null と、分からない理由を返す。
+ * いま動いているコードがどのコミットか。
+ *
+ * 根拠は **ビルド成果物に埋め込んだ BUILD** (scripts/build-gate.mjs が生成)。
+ * 以前はデプロイ時に `wrangler deploy --var` で注入した値だけを見ていたが、Cloudflare
+ * Workers Builds が同じコミットを変数なしで後からデプロイすると消えていた
+ * (2026-12-02 09:28 UTC、e203e08 の本番照合が commit=null で失敗)。
+ * 注入された変数は照合用に残す (deployVar)。
+ *
+ * 40 桁の 16 進数以外は受け取らない。ゲートを通っていない・未コミットの変更を含む成果物は
+ * commit を返さない (検証済みのリリースとして扱わない)。
  */
-export function buildProvenance(env: Pick<Env, "QAIZ_COMMIT_SHA" | "QAIZ_DEPLOY_SOURCE">): {
+export function buildProvenance(
+  build: BuildInfo,
+  env: Pick<Env, "QAIZ_COMMIT_SHA" | "QAIZ_DEPLOY_SOURCE">
+): {
   commit: string | null;
+  verified: boolean;
+  gate: BuildInfo["gate"];
+  builtAt: string | null;
+  commitSource: string | null;
+  workersCi: boolean | null;
+  deployVar: string | null;
+  deployVarMatches: boolean | null;
   source: string | null;
   note: string | null;
 } {
-  const sha = env.QAIZ_COMMIT_SHA ?? "";
-  if (/^[0-9a-f]{40}$/.test(sha)) {
-    const src = env.QAIZ_DEPLOY_SOURCE && /^[a-z0-9-]{1,32}$/.test(env.QAIZ_DEPLOY_SOURCE) ? env.QAIZ_DEPLOY_SOURCE : null;
-    return { commit: sha, source: src, note: null };
-  }
+  const SHA = /^[0-9a-f]{40}$/;
+  const embedded = typeof build.commit === "string" && SHA.test(build.commit) ? build.commit : null;
+  const clean = build.dirty === false;
+  const verified = embedded !== null && clean && (build.gate === "verified" || build.gate === "verified-upstream");
+  const raw = env.QAIZ_COMMIT_SHA ?? "";
+  const deployVar = SHA.test(raw) ? raw : null;
+  const src = env.QAIZ_DEPLOY_SOURCE && /^[a-z0-9-]{1,32}$/.test(env.QAIZ_DEPLOY_SOURCE) ? env.QAIZ_DEPLOY_SOURCE : null;
+  let note: string | null = null;
+  if (!embedded) note = "成果物にコミットが埋め込まれていない (ビルドゲートを通っていない)";
+  else if (!clean) note = "未コミットの変更を含むビルド";
+  else if (!verified) note = `検証を通っていないビルド (gate=${build.gate})`;
+  else if (raw && !deployVar) note = "QAIZ_COMMIT_SHA が 40 桁の 16 進数でないため照合に使わない";
+  else if (deployVar && deployVar !== embedded) note = "デプロイ時に注入した SHA と成果物の SHA が食い違う";
   return {
-    commit: null,
-    source: null,
-    note: sha
-      ? "QAIZ_COMMIT_SHA が 40 桁の 16 進数でないため表示しない"
-      : "コミット SHA が注入されていない (Cloudflare Workers Builds 経由のデプロイ、またはローカルの wrangler deploy)",
+    commit: verified ? embedded : null,
+    verified,
+    gate: build.gate,
+    builtAt: build.builtAt,
+    commitSource: build.commitSource,
+    workersCi: build.workersCi,
+    deployVar,
+    deployVarMatches: deployVar && embedded ? deployVar === embedded : null,
+    source: src,
+    note,
   };
+}
+
+/** 全レスポンスに付ける由来のヘッダ。キャッシュから返るときも「作ったコード」が分かる */
+export const COMMIT_HEADER = "X-QAIZ-Commit";
+export const SERVED_BY_HEADER = "X-QAIZ-Served-By";
+export function commitLabel(build: BuildInfo): string {
+  const p = buildProvenance(build, {});
+  return p.commit ?? `unverified:${build.gate}`;
 }

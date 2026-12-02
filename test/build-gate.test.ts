@@ -1,0 +1,62 @@
+/**
+ * ビルドゲート (scripts/build-gate.mjs) の検査。
+ * 実際に wrangler を通した実証 (失敗するコミットが成果物にならない) は
+ * docs/RELEASE_VERIFICATION.md に手順と結果を残している。
+ */
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+import { decideMode, resolveCommit, isDirty, renderBuildInfo } from "../scripts/build-gate.mjs";
+import { BUILD } from "../src/build-info.ts";
+
+const SHA = "1d6f953a344a0cc076b934a60a1c566ef38bb7e5"; // pragma: allowlist secret (公開済みのコミット SHA)
+const gitOk = (out: Record<string, string>) => (cmd: string, args: string[]) => {
+  const k = `${cmd} ${args.join(" ")}`;
+  if (k in out) return out[k];
+  throw new Error("not found");
+};
+
+test("gate: dev と types だけを検証省略にし、deploy・versions upload・不明なコマンドは本番扱いにする", () => {
+  assert.equal(decideMode("dev"), "dev");
+  assert.equal(decideMode("types"), "dev");
+  for (const c of ["deploy", "versions upload", "", undefined, "something-new"]) assert.equal(decideMode(c), "release", String(c));
+});
+
+test("gate: コミットは git を優先し、無ければ CI の環境変数。どれも無ければ null (推測しない)", () => {
+  assert.deepEqual(resolveCommit(gitOk({ "git rev-parse HEAD": SHA + "\n" }), {}), { commit: SHA, source: "git" });
+  assert.deepEqual(resolveCommit(gitOk({}), { WORKERS_CI_COMMIT_SHA: SHA }), { commit: SHA, source: "env:WORKERS_CI_COMMIT_SHA" });
+  assert.deepEqual(resolveCommit(gitOk({}), { GITHUB_SHA: SHA }), { commit: SHA, source: "env:GITHUB_SHA" });
+  assert.deepEqual(resolveCommit(gitOk({}), { GITHUB_SHA: "main" }), { commit: null, source: null });
+  assert.deepEqual(resolveCommit(gitOk({ "git rev-parse HEAD": "fatal" }), {}), { commit: null, source: null });
+});
+
+test("gate: 生成ファイル自身の変更は無視し、それ以外の追跡ファイルの変更は dirty とする", () => {
+  const st = (o: string) => gitOk({ "git status --porcelain --untracked-files=no": o });
+  assert.equal(isDirty(st("")), false);
+  assert.equal(isDirty(st(" M src/build-info.ts\n")), false);
+  assert.equal(isDirty(st(" M src/build-info.ts\n M src/index.ts\n")), true);
+  assert.equal(isDirty(gitOk({})), null, "確認できなければ null (clean と見なさない)");
+});
+
+test("gate: リポジトリに入っている src/build-info.ts は既定値 (ビルド結果をコミットしていない)", () => {
+  assert.equal(BUILD.commit, null);
+  assert.equal(BUILD.gate, "none");
+  assert.equal(BUILD.builtAt, null);
+});
+
+test("gate: 生成する TypeScript は既定値のファイルと同じ形で、値を JSON として埋め込む", () => {
+  const src = renderBuildInfo({ commit: SHA, gate: "verified", checks: ["typecheck", "test"] });
+  assert.match(src, /import type \{ BuildInfo \} from "\.\/build-info\.types\.ts";/);
+  assert.match(src, /export const BUILD: BuildInfo = \{/);
+  assert.ok(src.includes(`"commit": "${SHA}"`));
+  // 既定値のファイルも同じ型の import と export を持つ (形が揃っていないと tsc がどちらかで落ちる)
+  const placeholder = readFileSync(import.meta.dirname + "/../src/build-info.ts", "utf8");
+  assert.match(placeholder, /import type \{ BuildInfo \} from "\.\/build-info\.types\.ts";/);
+  assert.match(placeholder, /export const BUILD: BuildInfo = \{/);
+});
+
+test("gate: wrangler.toml が [build] でゲートを呼ぶ (外すと全経路のゲートが消える)", () => {
+  const toml = readFileSync(import.meta.dirname + "/../wrangler.toml", "utf8");
+  assert.match(toml, /\[build\]\s*\ncommand = "node scripts\/build-gate\.mjs"/);
+});
