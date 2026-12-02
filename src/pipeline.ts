@@ -309,7 +309,12 @@ export function applyCrossSection(
   // --- セクター単位のスコアカード ---
   const bySector = new Map<string, InstrumentRecord[]>();
   for (const r of all) {
-    if (!r.fundamentals) continue;
+    // Reused records can still carry yesterday's scorecards. Remove them before
+    // forming the peer pool so stale prices cannot distort fresh valuations.
+    r.valuation = null;
+    r.quality = null;
+    r.growth = null;
+    if (!r.fundamentals || !usable(r)) continue;
     const key = r.instrument.sector;
     const list = bySector.get(key) ?? [];
     list.push(r);
@@ -317,7 +322,7 @@ export function applyCrossSection(
   }
   // ピアが少なすぎるセクターは全銘柄をピアにする。3 銘柄で Z を取ると
   // 「3 位だから最下位」という無意味なスコアになる。
-  const globalPool = all.filter((r) => r.fundamentals);
+  const globalPool = all.filter((r) => r.fundamentals && usable(r));
   for (const [, list] of bySector) {
     const peers = list.length >= 6 ? list : globalPool;
     const inputs = peers.map((r) => ({
