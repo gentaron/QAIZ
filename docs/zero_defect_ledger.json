@@ -842,6 +842,80 @@
       "tests": [
         "test/build-gate.test.ts"
       ]
+    },
+    {
+      "discoveredAt": "2026-12-02",
+      "relatedData": "独立検証 (4 回目) の指摘",
+      "commits": [
+        "4d5474d"
+      ],
+      "ci": "未実行",
+      "production": "未確認",
+      "residualRisk": "—",
+      "id": "ZERO-033",
+      "title": "銘柄データを読めないとき /api/symbol が 404 と答える",
+      "component": "api",
+      "severity": "low",
+      "status": "FIXED",
+      "condition": "レコードのストアが壊れている",
+      "reproduction": "records:v2#0 を消して /api/symbol/GSK.L",
+      "expected": "読めなかったと答える",
+      "actual": "404 (存在しない)",
+      "impact": "既存の銘柄を存在しないと誤報",
+      "rootCause": "空のデータと存在しないを区別していなかった",
+      "fix": "recordsError があれば 503 と理由",
+      "prevention": "テスト",
+      "tests": [
+        "test/pipeline.test.ts API: 品質ページは 500 にせず (/api/symbol 503)"
+      ]
+    },
+    {
+      "discoveredAt": "2026-12-02",
+      "relatedData": "独立検証 (4 回目) の指摘",
+      "commits": [
+        "4d5474d"
+      ],
+      "ci": "未実行",
+      "production": "未確認",
+      "residualRisk": "—",
+      "id": "ZERO-034",
+      "title": "DO のエラー応答を『壊れたストア』と誤読しうる",
+      "component": "storage",
+      "severity": "medium",
+      "status": "FIXED",
+      "condition": "store の rpc が 4xx/5xx を返す",
+      "reproduction": "rpc が res.ok を見ずに res.json() を返す → mget の values が空 → 全片欠け",
+      "expected": "一時的な失敗として中断",
+      "actual": "CorruptValueError → 価格系列からの作り直し (前回のファンダを捨てる)",
+      "impact": "一時的な障害で保存データを捨てうる",
+      "rootCause": "応答の状態を確認していなかった",
+      "fix": "!res.ok なら例外 (CorruptValueError ではない)",
+      "prevention": "エラー応答のテスト (変異で検出を確認)。DO の模擬を本物の Response に",
+      "tests": [
+        "test/integrity.test.ts storage: DO のエラー応答"
+      ]
+    },
+    {
+      "discoveredAt": "2026-12-02",
+      "relatedData": "独立検証 (4 回目) の指摘",
+      "commits": [],
+      "ci": "未実行",
+      "production": "未確認",
+      "residualRisk": "初回デプロイ時と同じ経路 (空のストアからの構築) なので通る見込みはあるが、実測していない",
+      "id": "ZERO-035",
+      "title": "壊れたストアからの作り直しの回が無料枠の CPU 上限を超える可能性",
+      "component": "pipeline/performance",
+      "severity": "medium",
+      "status": "OPEN",
+      "condition": "ZERO-031 の作り直し (全 1,365 系列を読み直して分析)",
+      "reproduction": "未再現。CPU 上限は手元で再現できない",
+      "expected": "1 回の実行で作り直しが完了する",
+      "actual": "未確認",
+      "impact": "上限で切られると、次の回も同じ壊れたストアで作り直しを試み続ける",
+      "rootCause": "未確認 (疑い)",
+      "fix": "未着手",
+      "prevention": "—",
+      "tests": []
     }
   ]
 }
