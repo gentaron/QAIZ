@@ -1,5 +1,5 @@
 import type { Bar, Consensus, Fundamentals, Series } from "../types.ts";
-import { deriveFundamentals } from "../analytics/fundamentals.ts";
+import { deriveFundamentals, normalizeMinorUnit } from "../analytics/fundamentals.ts";
 import { httpGet, UA } from "./http.ts";
 
 /**
@@ -265,7 +265,7 @@ export async function fetchYahooQuoteSummary(
 /* パース                                                              */
 /* ------------------------------------------------------------------ */
 
-interface PriceModule { currency?: string; currencySymbol?: string }
+interface PriceModule { currency?: string; currencySymbol?: string; regularMarketPrice?: YNum }
 interface SummaryDetail {
   trailingPE?: YNum; forwardPE?: YNum; dividendYield?: YNum; payoutRatio?: YNum;
   priceToSalesTrailing12Months?: YNum; marketCap?: YNum; beta?: YNum;
@@ -314,16 +314,10 @@ function parseFundamentals(symbol: string, r: Record<string, unknown>): Fundamen
   const ebit = mark("ebitValue", num(latest?.ebit), "incomeStatementHistory");
   const interestExpense = num(latest?.interestExpense);
 
-  // 売上 3 年 CAGR。年次損益計算書が 4 期取れたときだけ計算する
-  let revenue3yCagr: number | null = null;
-  if (income && income.length >= 4) {
-    const newest = num(income[0].totalRevenue);
-    const oldest = num(income[3].totalRevenue);
-    if (newest !== null && oldest !== null && oldest > 0 && newest > 0) {
-      revenue3yCagr = (newest / oldest) ** (1 / 3) - 1;
-      src.revenue3yCagr = "yahoo:incomeStatementHistory (4期からCAGR算出)";
-    }
-  }
+  // 売上 3 年 CAGR。検査を通らなければ null (理由は fieldSources に残す)
+  const cagr = revenueCagr3y(income ?? []);
+  const revenue3yCagr = cagr.value;
+  src.revenue3yCagr = cagr.source;
 
   // 自己資本 = 時価総額 / PBR。決算書を1本増やさずに取れる恒等式。
   const pb = num(ks.priceToBook);
@@ -415,7 +409,42 @@ function parseFundamentals(symbol: string, r: Record<string, unknown>): Fundamen
   ].some((x) => x !== null);
   if (!hasAny) return null;
 
-  return deriveFundamentals(base);
+  // ペンス建て (GBp) の英国株は、PBR と時価総額の単位を検算してから派生指標を作る
+  const px = num(price.regularMarketPrice) ?? num(fd.currentPrice);
+  return deriveFundamentals(normalizeMinorUnit(base, px));
+}
+
+/**
+ * 年次損益計算書から売上の 3 年 CAGR を作る。
+ *
+ * 以前は income[0] と income[3] をそのまま割っていたので、日本株で +205% (ニトリ)・
+ * +194% (ソニー) のような「3 年で 28 倍」が出ていた。並び順・期間・行の欠けを
+ * 確かめていなかったため。ここでは:
+ *   - 決算日で並べ直す (応答の順序を当てにしない)
+ *   - 最新と 3 期前の間隔が 2.5〜3.5 年であること (四半期や欠けた年を混ぜない)
+ *   - 隣り合う年の売上比が 1/3〜3 倍に収まること (桁ずれ・部分期の行を弾く)
+ *   - 指数は実際の年数で取る
+ * どれかに引っかかったら値を作らない。それらしい数字で埋めるより欠損の方がまし。
+ */
+export function revenueCagr3y(rows: { totalRevenue?: YNum; endDate?: YNum }[]): { value: number | null; source: string } {
+  const pts = rows
+    .map((r) => ({ t: num(r.endDate ?? null), rev: num(r.totalRevenue ?? null) }))
+    .filter((p): p is { t: number; rev: number } => p.t !== null && p.rev !== null && p.rev > 0)
+    .sort((a, b) => b.t - a.t);
+  if (pts.length < 4) return { value: null, source: `skipped:売上の年次行が${pts.length}期しかない` };
+  const [newest, , , oldest] = pts;
+  const years = (newest.t - oldest.t) / (365.25 * 86400);
+  if (years < 2.5 || years > 3.5) return { value: null, source: `skipped:最新と3期前の間隔が${years.toFixed(1)}年` };
+  for (let i = 0; i < 3; i++) {
+    const ratio = pts[i].rev / pts[i + 1].rev;
+    if (ratio > 3 || ratio < 1 / 3) {
+      return { value: null, source: `skipped:隣り合う年の売上が${ratio.toFixed(1)}倍 (桁ずれか部分期の疑い)` };
+    }
+  }
+  return {
+    value: (newest.rev / oldest.rev) ** (1 / years) - 1,
+    source: `yahoo:incomeStatementHistory (4期・${years.toFixed(2)}年からCAGR算出)`,
+  };
 }
 
 /** Yahoo の配当利回りは % で来る場合と小数で来る場合がある。小数に揃える */

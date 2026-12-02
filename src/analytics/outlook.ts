@@ -239,10 +239,7 @@ const PILLARS: PillarDef[] = [
       { name: "RSモメンタム", unit: "score", dir: 1, value: f.rsMomentum },
       { name: "超過リターンの加速", unit: "%", dir: 1, value: f.excessAccel },
     ],
-    reading: (f, z) =>
-      z === null
-        ? "加速度を測る履歴が足りない"
-        : `RSモメンタム ${fmtNum(f.rsMomentum, 1)}${f.rotation ? ` (${quadrantJa(f.rotation.quadrant)})` : ""} — 資金の向きは${z >= 0 ? "流入" : "流出"}方向`,
+    reading: (f, z) => accelReading(f, z),
   },
   {
     key: "reversal",
@@ -336,10 +333,7 @@ const PILLARS: PillarDef[] = [
       { name: "ボラ比 (20日/252日)", unit: "abs", dir: -1, value: f.volRatio },
       { name: "現在のドローダウン", unit: "%", dir: 1, value: f.currentDrawdown },
     ],
-    reading: (f, z) =>
-      z === null
-        ? "リスク指標が計算できていない"
-        : `ボラ比 ${fmtNum(f.volRatio, 2)} / ドローダウン ${fmtPct(f.currentDrawdown)} — リスクは${z >= 0 ? "落ち着いている" : "拡大方向"}`,
+    reading: (f, z) => riskReading(f, z),
   },
   {
     key: "sentiment",
@@ -420,6 +414,59 @@ function dirWord(z: number): string {
 }
 function quadrantJa(q: RotationPoint["quadrant"]): string {
   return { leading: "先行", weakening: "失速", lagging: "劣後", improving: "改善" }[q];
+}
+
+/**
+ * 相対力の加速の読み。
+ *
+ * 柱の z は「地域内で何番目か」なので、z の符号で「流入/流出」と書くと表示した数字と食い違う
+ * (RSモメンタム 95.5 が地域によって流入にも流出にもなり、102.0 の先行象限が流出になっていた)。
+ * 向きは表示している数字 (RRG の縦軸 100 を境) から決め、地域内の順位は括弧で別に書く。
+ */
+export function accelReading(
+  f: { rsMomentum: number | null; excessAccel: number | null; rotation: RotationPoint | null },
+  z: number | null
+): string {
+  if (z === null) return "加速度を測る履歴が足りない";
+  const rel = `地域内では${z >= 0 ? "上位" : "下位"}`;
+  const flow = (up: boolean) => `資金の向きは${up ? "流入" : "流出"}方向`;
+  if (isNum(f.rsMomentum)) {
+    const up = f.rsMomentum >= 100;
+    const quad = f.rotation ? ` (${quadrantJa(f.rotation.quadrant)})` : "";
+    const ex = isNum(f.excessAccel)
+      ? (f.excessAccel >= 0) === up
+        ? ` / 超過の加速 ${fmtPct(f.excessAccel)}`
+        : ` / 超過の加速 ${fmtPct(f.excessAccel)} は逆向き`
+      : "";
+    return `RSモメンタム ${fmtNum(f.rsMomentum, 1)}${quad}${ex} — ${flow(up)} (${rel})`;
+  }
+  if (isNum(f.excessAccel)) {
+    return `RSモメンタム — (未計算) / 超過の加速 ${fmtPct(f.excessAccel)} — ${flow(f.excessAccel >= 0)} (${rel})`;
+  }
+  return `RSモメンタム — / 超過の加速 — (${rel})`;
+}
+
+/** ボラ比・ドローダウンの絶対水準の閾値。経験則で、最適化したものではない */
+export const RISK_THRESHOLDS = { volHigh: 1.2, volCalm: 0.9, ddDeep: -0.1, ddCalm: -0.05 } as const;
+
+/**
+ * リスクの柱の読み。z の符号だけで「落ち着いている」と書くと、ボラ比 1.30・ドローダウン −11% でも
+ * 地域内で相対的にましなら「落ち着いている」になっていた。水準は絶対値で判定し、順位は括弧で書く。
+ */
+export function riskReading(
+  f: { volRatio: number | null; currentDrawdown: number | null },
+  z: number | null
+): string {
+  if (z === null) return "リスク指標が計算できていない";
+  const t = RISK_THRESHOLDS;
+  const v = f.volRatio;
+  const dd = f.currentDrawdown;
+  const hot: string[] = [];
+  if (isNum(v) && v > t.volHigh) hot.push(`ボラ拡大 (> ${t.volHigh})`);
+  if (isNum(dd) && dd <= t.ddDeep) hot.push(`ドローダウンが ${fmtPct(t.ddDeep, 0)} より深い`);
+  const calm = isNum(v) && v < t.volCalm && (!isNum(dd) || dd > t.ddCalm);
+  const level = hot.length ? `拡大方向 (${hot.join("・")})` : calm ? "落ち着いている" : "平常域";
+  return `ボラ比 ${fmtNum(v, 2)} / ドローダウン ${fmtPct(dd)} — リスクは${level} (地域内では相対的に${z >= 0 ? "小さい" : "大きい"})`;
 }
 
 /* ------------------------------------------------------------------ */
@@ -820,7 +867,7 @@ export function buildOutlook(input: OutlookInput): OutlookBoard | null {
       drivers,
       risks,
       thesis: buildThesis(f, z, direction, drivers, risks),
-      invalidation: buildInvalidation(f, direction),
+      ...invalidationOf(f, direction !== "neutral" ? direction : z >= 0 ? "up" : "down"),
       expectedMove1m: isNum(f.atrPercent) ? round(f.atrPercent * Math.sqrt(21), 4) : null,
       expectedMoveBasis: EXPECTED_MOVE_BASIS,
       sentiment: f.agg.sentiment,
@@ -839,8 +886,9 @@ export function buildOutlook(input: OutlookInput): OutlookBoard | null {
   // 少数の個別株だけで構成されたセルは見通しの TOP5 に出さない。
   // 代表セクターETFがある場合は、そのETFが価格を代表するため例外とする。
   // 全件表には残して母集団の削除・順位の再番号付けはしない。
+  // 否定条件が既に成立しているセルも推薦から外す (全件表には赤で残す)
   const eligible = rows.filter(
-    (r) => r.coverage >= 0.45 && (r.proxySymbol !== null || r.memberCount >= 5)
+    (r) => r.coverage >= 0.45 && (r.proxySymbol !== null || r.memberCount >= 5) && !r.invalidated
   );
 
   const summarize = (r: SectorOutlook): SectorOutlookRow => {
@@ -868,6 +916,7 @@ export function buildOutlook(input: OutlookInput): OutlookBoard | null {
       rank: r.rank,
       topDriver: best && best.contribution > 0 ? best.label : null,
       topRisk: worst && worst.contribution < 0 ? worst.label : null,
+      invalidated: r.invalidated,
     };
   };
 
@@ -884,7 +933,7 @@ export function buildOutlook(input: OutlookInput): OutlookBoard | null {
       "13本の柱 (トレンド / 相対力 / 加速 / 短期リバーサル / 参加の幅 / 業績改定 / バリュエーション / 質・成長 / リスク / ニュース / レジーム整合 / 平均回帰 / 市場の地合い) を " +
       "地域内で標準化してウェイト加重した合成シグナル。score は上昇確率ではなく、同じ土俵に並べたときの相対順位を 0-100 に写したもの。" +
       "想定時間軸は " + OUTLOOK_HORIZON + "。conviction は材料一致度 (被覆 × 柱の一致率 × シグナルの強さ) で、" +
-      "当たる確率ではない。柱が食い違っているケースは下がる。TOP5 は材料充足45%以上かつ代表ETFあり、または構成銘柄5以上のセルのみ。ウェイトは設計値で、実データでの検証は済んでいない。",
+      "当たる確率ではない。柱が食い違っているケースは下がる。TOP5 は材料充足45%以上かつ代表ETFあり、または構成銘柄5以上のセルのみ。否定条件がいまの値で既に成立しているセルは TOP5 から外す。ウェイトは設計値で、実データでの検証は済んでいない。",
     weights: PILLARS.map((p) => ({
       key: p.key,
       label: p.label,
@@ -990,18 +1039,43 @@ export function analystBit(
  * 「上がると思う」だけ書いて外れたときに黙るのが一番たちが悪いので、
  * 何が起きたら見立てが崩れるかを価格の水準で先に書いておく。
  */
-function buildInvalidation(f: CellFeatures, direction: SectorOutlook["direction"]): string {
+export function invalidationOf(
+  f: Pick<CellFeatures, "agg" | "proxy" | "rsRatio" | "excess3m" | "deviation200">,
+  side: "up" | "down"
+): { invalidation: string; invalidated: boolean; invalidatedBy: string[] } {
   const sym = f.agg.proxySymbol;
   const sma200 = f.proxy?.technicals.ma.sma200 ?? null;
   const last = f.proxy?.price.last ?? null;
+  const rs = f.rsRatio;
+  const hit: string[] = [];
 
   if (sym && isNum(sma200) && isNum(last)) {
     const cur = f.proxy!.price.currency;
-    if (direction === "down") {
-      return `${sym} が 200日線 ${sma200.toFixed(2)} ${cur} を終値で上抜け、RSレシオが 100 を回復したら弱気の見立ては無効。`;
+    if (side === "down") {
+      // 弱気が崩れるのは「上抜け かつ RS 回復」。RS が不明なら成立とは言えない
+      if (last > sma200 && isNum(rs) && rs >= 100) {
+        hit.push(`${sym} ${last.toFixed(2)} > 200日線 ${sma200.toFixed(2)}`, `RSレシオ ${rs.toFixed(1)} ≥ 100`);
+      }
+      return {
+        invalidation: `${sym} が 200日線 ${sma200.toFixed(2)} ${cur} を終値で上抜け、RSレシオが 100 を回復したら弱気の見立ては無効。`,
+        invalidated: hit.length > 0,
+        invalidatedBy: hit,
+      };
     }
-    return `${sym} が 200日線 ${sma200.toFixed(2)} ${cur} (現値 ${last.toFixed(2)} / 乖離 ${fmtPct(f.deviation200)}) を終値で割るか、RSレシオが 100 を下回ったら見立ては無効。`;
+    if (last < sma200) hit.push(`${sym} ${last.toFixed(2)} < 200日線 ${sma200.toFixed(2)}`);
+    if (isNum(rs) && rs < 100) hit.push(`RSレシオ ${rs.toFixed(1)} < 100`);
+    return {
+      invalidation: `${sym} が 200日線 ${sma200.toFixed(2)} ${cur} (現値 ${last.toFixed(2)} / 乖離 ${fmtPct(f.deviation200)}) を終値で割るか、RSレシオが 100 を下回ったら見立ては無効。`,
+      invalidated: hit.length > 0,
+      invalidatedBy: hit,
+    };
   }
   const bench = REGION_META[f.agg.region].benchmark;
-  return `${bench} に対する 3ヶ月超過リターン (現在 ${fmtPct(f.excess3m)}) が ${direction === "down" ? "プラス転換" : "マイナス転換"}したら見立ては無効。`;
+  const ex = f.excess3m;
+  if (isNum(ex) && (side === "down" ? ex > 0 : ex < 0)) hit.push(`3ヶ月超過リターン ${fmtPct(ex)}`);
+  return {
+    invalidation: `${bench} に対する 3ヶ月超過リターン (現在 ${fmtPct(ex)}) が ${side === "down" ? "プラス転換" : "マイナス転換"}したら見立ては無効。`,
+    invalidated: hit.length > 0,
+    invalidatedBy: hit,
+  };
 }

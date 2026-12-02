@@ -32,6 +32,12 @@ export const DCF_ASSUMPTIONS = {
   discountRates: [0.08, 0.10, 0.12] as const,
   /** 探索範囲。これを超える成長が要る場合は「範囲外」として返す */
   growthBounds: [-0.5, 1.0] as const,
+  /**
+   * FCF 利回りがこれ未満なら順位に入れない。値段が FCF の 200 倍を超えると、
+   * FCF が少し動くだけで逆算成長が大きく振れる (利回り 0.05% → 78%、0.2% → 54%)。
+   * 閾値は経験則で、最適化したものではない
+   */
+  minFcfYieldForRanking: 0.005,
 } as const;
 
 export interface ImpliedGrowth {
@@ -64,8 +70,17 @@ export interface ExpectationsResult {
   implied: ImpliedGrowth[];
   /** 観測された成長 (売上ベース)。比較対象として出す。FCF 成長ではない点に注意 */
   observedGrowth: { revenueGrowth: number | null; revenue3yCagr: number | null };
-  /** 代表割引率 (10%) での逆算成長 − 観測成長の大きい方。正 = 実績より高い成長を前提にしている */
+  /**
+   * 代表割引率 (10%) での逆算成長 − 3 年平均の売上成長 (無ければ直近)。正 = 実績より高い成長を前提にしている。
+   * 以前は観測成長の「大きい方」を引いていたので、いつも楽観側に寄り、壊れた 3 年平均がそのまま入っていた
+   */
   expectationGap: number | null;
+  /** 直近・3 年平均それぞれとの差。どちらを基準にするかで読みが変わるので両方出す */
+  gaps: { vsRecent: number | null; vs3y: number | null };
+  /** 何を基準に expectationGap を出したか */
+  gapBasis: "3y" | "recent" | null;
+  /** FCF 利回りが小さすぎて逆算が不安定 (順位に入れない) */
+  fragile: boolean;
   checks: ExpectationCheck[];
   flagCount: number;
   knownCount: number;
@@ -141,6 +156,9 @@ export function analyzeExpectations(
     implied: [],
     observedGrowth: { revenueGrowth: null, revenue3yCagr: null },
     expectationGap: null,
+    gaps: { vsRecent: null, vs3y: null },
+    gapBasis: null,
+    fragile: false,
     checks: [],
     flagCount: 0,
     knownCount: 0,
@@ -156,11 +174,11 @@ export function analyzeExpectations(
   const mcap = num(f.marketCap);
   const revG = num(f.revenueGrowth);
   const rev3 = num(f.revenue3yCagr);
-  const observed = [revG, rev3].filter((x): x is number => x !== null);
 
   // 通貨がわからない・食い違う場合は、FCF を使う計算を全部止める。
   // レコード自身の取引通貨を優先し、無い古いレコードだけ銘柄マスターの通貨で代用する
-  const trading = f.priceCurrency ?? priceCurrency;
+  // 時価総額の単位 (valueCurrency) があればそれを使う。GBp の英国株は時価総額を GBP に検算済み
+  const trading = f.valueCurrency ?? f.priceCurrency ?? priceCurrency;
   const currencyOk = !!f.currency && !!trading && f.currency === trading;
   const currencyNote = !f.currency || !trading
     ? "決算通貨か取引通貨が不明"
@@ -178,7 +196,11 @@ export function analyzeExpectations(
 
   const mid = implied.find((x) => x.discountRate === 0.10) ?? null;
   const midG = mid?.growth ?? (mid?.beyond === "above" ? DCF_ASSUMPTIONS.growthBounds[1] : null);
-  const expectationGap = midG !== null && observed.length ? midG - Math.max(...observed) : null;
+  const vsRecent = midG !== null && revG !== null ? midG - revG : null;
+  const vs3y = midG !== null && rev3 !== null ? midG - rev3 : null;
+  const gapBasis = vs3y !== null ? "3y" : vsRecent !== null ? "recent" : null;
+  const expectationGap = vs3y ?? vsRecent;
+  const fragile = fcfYield !== null && fcfYield < DCF_ASSUMPTIONS.minFcfYieldForRanking;
 
   const fcfMargin = currencyOk && fcf !== null && rev !== null && rev > 0 ? fcf / rev : null;
   const conversion = fcf !== null && ocf !== null && ocf > 0 ? fcf / ocf : null;
@@ -186,7 +208,7 @@ export function analyzeExpectations(
 
   const checks: ExpectationCheck[] = [
     check("expectation-gap", "前提の成長が実績を上回る", expectationGap, (v) => v > 0.05,
-      "割引率 10% で逆算した FCF 成長率が、観測された売上成長 (直近・3 年平均の高い方) を 5pt 超上回る",
+      "割引率 10% で逆算した FCF 成長率が、売上の 3 年平均成長 (無ければ直近 1 年) を 5pt 超上回る",
       "市場が実績より速い成長を前提にしているなら、成長が実績並みに留まるだけで期待が剥がれうる。ただし売上と FCF は同じ速さで伸びるとは限らない (利益率が改善する局面では FCF の方が速い)"),
     check("fcf-negative", "FCF がマイナス", fcf !== null ? fcf : null, (v) => v < 0,
       "直近 12 ヶ月の FCF < 0",
@@ -237,6 +259,9 @@ export function analyzeExpectations(
     implied,
     observedGrowth: { revenueGrowth: revG, revenue3yCagr: rev3 },
     expectationGap,
+    gaps: { vsRecent, vs3y },
+    gapBasis,
+    fragile,
     checks,
     flagCount: known.filter((x) => x.status === "flag").length,
     knownCount: known.length,
