@@ -1,0 +1,570 @@
+{
+  "schema": "qaiz.zero-defect-ledger/1",
+  "updatedAt": "2026-12-02",
+  "statuses": [
+    "OPEN",
+    "REPRODUCED",
+    "ROOT_CAUSE_IDENTIFIED",
+    "FIXED",
+    "VERIFIED",
+    "PRODUCTION_VERIFIED",
+    "BLOCKED",
+    "NOT_REPRODUCIBLE"
+  ],
+  "defects": [
+    {
+      "id": "ZERO-001",
+      "title": "本番コードの識別不能",
+      "discoveredAt": "2026-12-02",
+      "component": "release/provenance",
+      "severity": "critical",
+      "status": "FIXED",
+      "condition": "deploy.yml が --var で SHA を注入した後に、Cloudflare Workers Builds が同じコミットを変数なしでデプロイする",
+      "reproduction": "deploy.yml run (e203e08) の 'Verify the live Worker runs the verified commit' ログ",
+      "expected": "/api/health build.commit = e203e08…",
+      "actual": "Live Worker commit null (09:28:13 UTC)。Workers Builds 完了 09:28:17 UTC",
+      "impact": "本番で動くコードを特定できない。TXT の『コード: 不明』",
+      "rootCause": "由来をデプロイ時の実行時変数に置いていた。Workers Builds はその変数を持たない",
+      "relatedData": "",
+      "fix": "wrangler.toml [build] の scripts/build-gate.mjs がコミットを成果物 (src/build-info.ts) に埋め込む。/api/health・X-QAIZ-Commit・X-QAIZ-Served-By で読める",
+      "prevention": "deploy.yml が本番の build.commit と verified を照合し、不一致なら失敗。既定値の build-info.ts をコミットするとテストが落ちる",
+      "tests": [
+        "test/integrity.test.ts 由来 6 件",
+        "test/build-gate.test.ts 6 件"
+      ],
+      "commits": [
+        "ff9e623"
+      ],
+      "ci": "PR #105: 全チェック成功",
+      "production": "未確認 (マージ後のデプロイで照合)",
+      "residualRisk": "Workers Builds のビルドログは Cloudflare ダッシュボードにしか無く、この環境から読めない"
+    },
+    {
+      "id": "ZERO-002",
+      "title": "CI を迂回できるデプロイ経路",
+      "discoveredAt": "2026-12-02",
+      "component": "release/gate",
+      "severity": "critical",
+      "status": "FIXED",
+      "condition": "Cloudflare Workers Builds が GitHub CI と無関係に既定ブランチをデプロイする",
+      "reproduction": "0ce2941 (#99, Worker CI 失敗) で 'Workers Builds: qaiz' = success",
+      "expected": "検証に失敗したコミットは本番に出ない",
+      "actual": "CI 失敗のコミットも本番に出ていた",
+      "impact": "未検証コードが本番に到達しうる",
+      "rootCause": "検証は GitHub Actions にしか無く、Workers Builds の経路に同等のゲートが無かった",
+      "relatedData": "",
+      "fix": "[build] のゲートが dev/types 以外で 型検査・テスト・コミット特定・未変更 を必須にする。wrangler は全経路で [build] を実行し失敗で中断 (4.149.0 ソースで確認)",
+      "prevention": "隔離環境 (git worktree + wrangler deploy --dry-run, WORKERS_CI=1) で、失敗テスト・型エラー・未コミット変更のコミットから成果物が作られないことを実証。手順は docs/RELEASE_VERIFICATION.md",
+      "tests": [
+        "test/build-gate.test.ts",
+        "隔離実証 4 ケース"
+      ],
+      "commits": [
+        "ff9e623"
+      ],
+      "ci": "PR #105: Workers Builds もゲートを通って Version を発行",
+      "production": "未確認",
+      "residualRisk": "経路の一本化 (Workers Builds の自動デプロイ停止) はダッシュボード操作が要り未実施。ゲート自体を外す変更 (wrangler.toml から [build] を消す) は test/build-gate.test.ts で検出するが、そのテストごと消されれば防げない"
+    },
+    {
+      "id": "ZERO-003",
+      "title": "CI 失敗状態でのマージ",
+      "discoveredAt": "2026-12-02",
+      "component": "github/merge",
+      "severity": "high",
+      "status": "BLOCKED",
+      "condition": "必須チェックの強制が無い",
+      "reproduction": "#99 が Worker CI 失敗のままマージされた (2026-12-02 09:01 UTC)",
+      "expected": "必須チェックが失敗している PR はマージできない",
+      "actual": "マージできる",
+      "impact": "壊れたコードが既定ブランチに入る",
+      "rootCause": "非公開リポジトリ + GitHub Free ではブランチ保護・Rulesets が使えない (API: 403 'Upgrade to GitHub Pro')",
+      "relatedData": "",
+      "fix": "強制はできない。代替: (1) このセッションのマージは全チェック成功を確認し sha 指定で実施 (2) ZERO-002 のゲートで、マージされても本番には出ない",
+      "prevention": "代替は運用上のチェックであり、GitHub による強制保護と同等ではない",
+      "tests": [],
+      "commits": [],
+      "ci": "—",
+      "production": "—",
+      "residualRisk": "GitHub Pro にするかリポジトリを公開すれば強制できる (費用・公開範囲の判断はユーザー)"
+    },
+    {
+      "id": "ZERO-004",
+      "title": "スナップショット時点不明",
+      "discoveredAt": "2026-12-02",
+      "component": "frontend/export",
+      "severity": "high",
+      "status": "FIXED",
+      "condition": "全部コピー / TXT の目録",
+      "reproduction": "public/index.html の collectAll が S.meta.generatedAt を読む。S.meta に代入するコードはリポジトリに無い",
+      "expected": "スナップショットの時刻が入る",
+      "actual": "常に『データ時点 (スナップショット): 不明』",
+      "impact": "出力の時点が分からない",
+      "rootCause": "存在しない状態変数を参照していた (以前から)",
+      "relatedData": "",
+      "fix": "/api/meta から generatedAt を取る。全ページ共通の時刻は作らず、データセットごとの時刻の目録 (読込済 / 時刻なし / 未読込 / 取得失敗) を出す",
+      "prevention": "S.meta を読む書き方を検出する静的テスト",
+      "tests": [
+        "test/copy-download.test.ts 2 件"
+      ],
+      "commits": [
+        "f90a612"
+      ],
+      "ci": "未実行",
+      "production": "未確認",
+      "residualRisk": "各ページの基準時刻は、ページが読み込んだデータセット単位。ページ内の個々の数値の時刻までは追っていない"
+    },
+    {
+      "id": "ZERO-005",
+      "title": "新旧スキーマの混在",
+      "discoveredAt": "2026-12-02",
+      "component": "api/cache",
+      "severity": "high",
+      "status": "FIXED",
+      "condition": "#102 の項目が最新 TXT に出ない",
+      "reproduction": "(a) cached() の鍵がパスだけ (b) 品質 meta は次の収集まで旧形式のまま",
+      "expected": "新しいコードの応答と形式",
+      "actual": "デプロイ後も旧コードの JSON が TTL (最大 900 秒) まで返る。旧形式の品質データが黙って空欄になる",
+      "impact": "新旧の値が同じ画面に混ざる",
+      "rootCause": "キャッシュの鍵にコードの版が無い。保存データに形式の目印が無い",
+      "relatedData": "",
+      "fix": "キャッシュの鍵にコミットを入れる (ff9e623)。旧形式の品質データには警告を出す (f90a612)",
+      "prevention": "応答ごとに X-QAIZ-Commit (作ったコード) と X-QAIZ-Served-By (応答したコード) を付け、食い違いで旧キャッシュを判別できる",
+      "tests": [
+        "test/ui-static.test.ts (旧形式の警告)"
+      ],
+      "commits": [
+        "ff9e623",
+        "f90a612"
+      ],
+      "ci": "未実行",
+      "production": "未確認",
+      "residualRisk": "どの原因が 17:28 の TXT に効いたかは本番の当時の状態を読めず確定できない。品質 meta の正式なスキーマ版番号は未導入"
+    },
+    {
+      "id": "ZERO-006",
+      "title": "価格取得鮮度の不足 (追従率 28.1%)",
+      "discoveredAt": "2026-12-02",
+      "component": "collection/freshness",
+      "severity": "high",
+      "status": "OPEN",
+      "condition": "最新観測バーへの追従率が地域別に 2〜46%",
+      "reproduction": "本番の品質タブ (この環境から本番に到達できない)",
+      "expected": "確定済みバーを基準にした取得率",
+      "actual": "収録率 99.85% と追従率 28.1% が並ぶ",
+      "impact": "古い価格で横断評価される",
+      "rootCause": "未特定。公式市場カレンダー (確定バーの基準) を持っていない",
+      "relatedData": "",
+      "fix": "未着手",
+      "prevention": "—",
+      "tests": [],
+      "commits": [],
+      "ci": "—",
+      "production": "—",
+      "residualRisk": "無料で使える公式の取引所カレンダーの一次情報を未確認。推測で休場判定を実装しない"
+    },
+    {
+      "id": "ZERO-007",
+      "title": "過度に緩い古さの判定 (10 日)",
+      "discoveredAt": "2026-12-02",
+      "component": "collection/freshness",
+      "severity": "medium",
+      "status": "OPEN",
+      "condition": "STALE_AFTER_DAYS=10 だけで順位から除外",
+      "reproduction": "src/pipeline.ts isStale",
+      "expected": "営業日・資産種別ごとの鮮度ポリシー",
+      "actual": "暦日 10 日の一律基準",
+      "impact": "数日古い価格が最新と同列に並ぶ",
+      "rootCause": "営業日カレンダーが無い (ZERO-006 と同じ根)",
+      "relatedData": "",
+      "fix": "未着手",
+      "prevention": "—",
+      "tests": [],
+      "commits": [],
+      "ci": "—",
+      "production": "—",
+      "residualRisk": "ZERO-006 に依存"
+    },
+    {
+      "id": "ZERO-008",
+      "title": "取得周期の長期化 (最大 61.2 時間 > 一巡 23.75 時間)",
+      "discoveredAt": "2026-12-02",
+      "component": "collection/scheduler",
+      "severity": "medium",
+      "status": "OPEN",
+      "condition": "経過時間 P90 35.5h、最大 61.2h",
+      "reproduction": "手元で shardUniverse を検査: 1,365 銘柄が 95 シャードに 13〜16 銘柄ずつ、重複・欠落なし。カーソルは毎回 +1",
+      "expected": "一巡で全銘柄を取り直す",
+      "actual": "一巡を超える銘柄がある",
+      "impact": "古い価格が残る",
+      "rootCause": "未特定。シャードの設計ではない。候補は取得失敗・予算切れ・cron の取りこぼし",
+      "relatedData": "",
+      "fix": "計測を追加: 予算切れと失敗の総数・種類別件数 (以前は標本 30/40 件で総数が消えていた)",
+      "prevention": "budgetSkippedByKind / errorByKind を品質タブに表示",
+      "tests": [
+        "test/pipeline.test.ts 予算切れの件数"
+      ],
+      "commits": [
+        "f90a612"
+      ],
+      "ci": "未実行",
+      "production": "未確認",
+      "residualRisk": "原因の特定には、デプロイ後の本番の数値が要る"
+    },
+    {
+      "id": "ZERO-009",
+      "title": "処理時間の不安定性 (3.4〜12.1 秒)",
+      "discoveredAt": "2026-12-02",
+      "component": "pipeline/performance",
+      "severity": "medium",
+      "status": "OPEN",
+      "condition": "同じ外部フェッチ数 42 で処理時間が 3.5 倍違う",
+      "reproduction": "本番の品質タブ",
+      "expected": "段階ごとの時間が分かる",
+      "actual": "全体の elapsedMs だけ",
+      "impact": "遅い原因を切り分けられない",
+      "rootCause": "計測が無かった",
+      "relatedData": "",
+      "fix": "段階ごとの壁時計 phaseMs を記録 (setup+news / yahoo-session / prices / fundamentals / hot+pit / analysis / ai-brief / outlook+… / save-records)",
+      "prevention": "—",
+      "tests": [
+        "test/pipeline.test.ts phaseMs"
+      ],
+      "commits": [
+        "f90a612"
+      ],
+      "ci": "未実行",
+      "production": "未確認",
+      "residualRisk": "CPU 時間は Workers から取れない。P50〜P99 は本番の複数回の計測が要り未計測"
+    },
+    {
+      "id": "ZERO-010",
+      "title": "通貨・単位不整合 (125/1141 銘柄)",
+      "discoveredAt": "2026-12-02",
+      "component": "analytics/currency",
+      "severity": "high",
+      "status": "VERIFIED",
+      "condition": "決算通貨と取引通貨が違う",
+      "reproduction": "test/expectations.test.ts / dashboard-fixes.test.ts",
+      "expected": "変換しないで計算に使わない",
+      "actual": "通貨不一致の銘柄は FCF 利回り・EV/FCF・EV/Sales・ROIC・逆算 DCF を計算しない (fieldSources に理由)。GBp は検算できた場合だけ主単位に揃える",
+      "impact": "—",
+      "rootCause": "為替換算はしない設計 (換算時点の問題を持ち込まない)",
+      "relatedData": "",
+      "fix": "既存 (#97 / 2026-11-15) のまま。換算は実装しない",
+      "prevention": "通貨不一致の銘柄を数える品質タブの表示 (既存)",
+      "tests": [
+        "test/expectations.test.ts",
+        "test/dashboard-fixes.test.ts"
+      ],
+      "commits": [
+        "912be82"
+      ],
+      "ci": "成功 (#97)",
+      "production": "—",
+      "residualRisk": "ADR の原株換算比率は未監査"
+    },
+    {
+      "id": "ZERO-011",
+      "title": "英国株の PBR 100 倍が残存",
+      "discoveredAt": "2026-12-02",
+      "component": "analytics/fundamentals",
+      "severity": "high",
+      "status": "FIXED",
+      "condition": "#97 より前に保存されたファンダを引き継ぐ",
+      "reproduction": "GSK.L 406 倍・SGE.L 2,533 倍等 (2026-12-02 17:28 の TXT)",
+      "expected": "株価/100 ÷ 1 株純資産 (GBP 決算) か null",
+      "actual": "Yahoo の 100 倍の値が残る",
+      "impact": "割安度の順位が壊れる",
+      "rootCause": "修正は取得時にしか当たらず、保存データの移行が無かった。ファンダはシャードの番と予算があるときしか取り直さない",
+      "relatedData": "",
+      "fix": "migrateStoredFundamentals: unitNormalization の目印が無い記録に一度だけ当てる。PBR は作り直し (冪等)。EUR/USD 決算は null",
+      "prevention": "目印で二重適用を防ぐ。2 回当てても値が変わらないことをテスト",
+      "tests": [
+        "test/dashboard-fixes.test.ts ZERO-011 6 件"
+      ],
+      "commits": [
+        "f90a612"
+      ],
+      "ci": "未実行",
+      "production": "未確認",
+      "residualRisk": "株価が保存時から 15% 超動いた銘柄は時価総額の単位を検算できず、派生指標を止める (安全側)"
+    },
+    {
+      "id": "ZERO-012",
+      "title": "BRK-B の PBR 0.0011 倍",
+      "discoveredAt": "2026-12-02",
+      "component": "analytics/fundamentals",
+      "severity": "medium",
+      "status": "BLOCKED",
+      "condition": "Yahoo の priceToBook",
+      "reproduction": "本番の品質タブ",
+      "expected": "原因の特定",
+      "actual": "0.0011 倍",
+      "impact": "定義域 (0.05〜60 倍) の外なので順位には入らない (テストで確認)。異常値に『定義域外』として載る",
+      "rootCause": "未確定。A 株基準の 1 株純資産の可能性があるが、Yahoo の生データにこの環境から到達できない",
+      "relatedData": "",
+      "fix": "封じ込めの確認のみ",
+      "prevention": "定義域のテスト",
+      "tests": [
+        "test/dashboard-fixes.test.ts ZERO-012"
+      ],
+      "commits": [
+        "f90a612"
+      ],
+      "ci": "未実行",
+      "production": "—",
+      "residualRisk": "同じ形の銘柄 (複数株式クラス) の網羅的な監査は未実施"
+    },
+    {
+      "id": "ZERO-013",
+      "title": "異常値表示の不完全性",
+      "discoveredAt": "2026-12-02",
+      "component": "quality",
+      "severity": "medium",
+      "status": "FIXED",
+      "condition": "異常値を 40 件で切り捨て",
+      "reproduction": "#102 以前",
+      "expected": "総数と全件を調べられる",
+      "actual": "40 件のみ",
+      "impact": "全体の規模が分からない",
+      "rootCause": "DO の 1 値 128 KiB の上限",
+      "relatedData": "",
+      "fix": "#102 で総数・種類別・分類。今回、全件をその場で計算して返す /api/quality/anomalies と画面のリンク",
+      "prevention": "—",
+      "tests": [
+        "test/integrity.test.ts ZERO-013"
+      ],
+      "commits": [
+        "6f90b35",
+        "f90a612"
+      ],
+      "ci": "#102 成功",
+      "production": "未確認",
+      "residualRisk": "—"
+    },
+    {
+      "id": "ZERO-014",
+      "title": "ファンダ被覆率の誤認",
+      "discoveredAt": "2026-12-02",
+      "component": "quality",
+      "severity": "medium",
+      "status": "FIXED",
+      "condition": "1 項目でもあれば被覆",
+      "reproduction": "#102 以前",
+      "expected": "項目別の被覆",
+      "actual": "被覆 100% と FCF 未取得 125 件が並ぶ",
+      "impact": "取得状況を誤認する",
+      "rootCause": "定義が粗かった",
+      "relatedData": "",
+      "fix": "15 項目 + 決算通貨の項目別被覆。データモデルに無い項目 (純利益・総資産・決算基準日) は『取得対象外』として別表示",
+      "prevention": "欠損を 0 件として数えるテスト",
+      "tests": [
+        "test/pipeline.test.ts 被覆"
+      ],
+      "commits": [
+        "6f90b35",
+        "f90a612"
+      ],
+      "ci": "#102 成功",
+      "production": "未確認",
+      "residualRisk": "有効性・比較可能性・計算利用可能性の分離は未実装 (取得済みかどうかのみ)"
+    },
+    {
+      "id": "ZERO-015",
+      "title": "AI 障害の原因不明 (AiError)",
+      "discoveredAt": "2026-12-02",
+      "component": "ai",
+      "severity": "medium",
+      "status": "FIXED",
+      "condition": "Workers AI の失敗",
+      "reproduction": "#102 以前の degradedReason",
+      "expected": "失敗の分類",
+      "actual": "'AI 呼び出しに失敗: AiError' のみ",
+      "impact": "原因調査ができない",
+      "rootCause": "e.name だけを残していた",
+      "relatedData": "",
+      "fix": "#102 でメッセージの語による分類 (budget / rate-limit / timeout / model / input / bad-output / unknown) と本文の保存",
+      "prevention": "—",
+      "tests": [
+        "test/integrity.test.ts AI 3 件"
+      ],
+      "commits": [
+        "6f90b35"
+      ],
+      "ci": "#102 成功",
+      "production": "未確認 (要約は 4 回に 1 回しか走らないので、表示が更新されるまで時間がかかる)",
+      "residualRisk": "予算超過の実際の文面は未確認。合わなければ unknown になる (誤分類ではない)"
+    },
+    {
+      "id": "ZERO-016",
+      "title": "HTML タグのテキスト混入",
+      "discoveredAt": "2026-12-02",
+      "component": "frontend",
+      "severity": "medium",
+      "status": "FIXED",
+      "condition": "値が空の欄",
+      "reproduction": "esc(x || DASH) が 3 か所 (災害の警報欄、物理系列の最終日、最新の観測日)",
+      "expected": "—",
+      "actual": "<span class=\"muted\">—</span> が画面と TXT に文字で出る",
+      "impact": "表示の破損",
+      "rootCause": "HTML 文字列をエスケープしていた",
+      "relatedData": "",
+      "fix": "x ? esc(x) : DASH に置き換え",
+      "prevention": "esc( の中に DASH があれば落ちる静的テスト (変異で検出を確認)",
+      "tests": [
+        "test/ui-static.test.ts"
+      ],
+      "commits": [
+        "f90a612"
+      ],
+      "ci": "未実行",
+      "production": "未確認",
+      "residualRisk": "—"
+    },
+    {
+      "id": "ZERO-017",
+      "title": "シャード表示の矛盾 (47/95 と 46)",
+      "discoveredAt": "2026-12-02",
+      "component": "frontend",
+      "severity": "low",
+      "status": "FIXED",
+      "condition": "概況と品質",
+      "reproduction": "概況は m.shard+1、品質は lastRun.shard (0 始まり) をそのまま表示",
+      "expected": "同じ概念は同じ数え方",
+      "actual": "別の数え方",
+      "impact": "誤読",
+      "rootCause": "表示側の不統一。API は同じ値",
+      "relatedData": "",
+      "fix": "品質も 1 始まり / 全数で表示し、内部番号を併記。API は互換のため 0 始まりのまま",
+      "prevention": "静的テスト",
+      "tests": [
+        "test/ui-static.test.ts"
+      ],
+      "commits": [
+        "f90a612"
+      ],
+      "ci": "未実行",
+      "production": "未確認",
+      "residualRisk": "—"
+    },
+    {
+      "id": "ZERO-018",
+      "title": "物理観測の成功の内訳が無い",
+      "discoveredAt": "2026-12-02",
+      "component": "physical",
+      "severity": "medium",
+      "status": "OPEN",
+      "condition": "収集成功でも新規観測 0 件",
+      "reproduction": "—",
+      "expected": "新規 / 再確認 / 改訂 / 空 / 部分成功 / 失敗 の区別",
+      "actual": "成功か失敗のみ",
+      "impact": "新しいデータが来ていないことに気づけない",
+      "rootCause": "未調査",
+      "relatedData": "",
+      "fix": "未着手",
+      "prevention": "—",
+      "tests": [],
+      "commits": [],
+      "ci": "—",
+      "production": "—",
+      "residualRisk": "—"
+    },
+    {
+      "id": "ZERO-019",
+      "title": "正常水準を作れない物理系列",
+      "discoveredAt": "2026-12-02",
+      "component": "physical",
+      "severity": "low",
+      "status": "OPEN",
+      "condition": "有効データ 1/7 日",
+      "reproduction": "—",
+      "expected": "履歴の取得か、蓄積中の明示",
+      "actual": "正常水準が欠損",
+      "impact": "比較できない",
+      "rootCause": "未調査",
+      "relatedData": "",
+      "fix": "未着手",
+      "prevention": "過去に観測していない値を PIT 研究の過去入力にしない (CLAUDE.md の原則どおり)",
+      "tests": [],
+      "commits": [],
+      "ci": "—",
+      "production": "—",
+      "residualRisk": "—"
+    },
+    {
+      "id": "ZERO-020",
+      "title": "予測モデルの優位性が未確認",
+      "discoveredAt": "2026-12-02",
+      "component": "research",
+      "severity": "medium",
+      "status": "OPEN",
+      "condition": "21 日 Rank IC 0.017 (t 0.89)、コスト控除後 年率 −1.26%、シャープ −0.19",
+      "reproduction": "予測検証タブ",
+      "expected": "検証方法の監査",
+      "actual": "未監査",
+      "impact": "—",
+      "rootCause": "欠陥ではなく統計的な結果。数字は修正対象にしない",
+      "relatedData": "",
+      "fix": "未着手 (検証方法の監査のみが対象)",
+      "prevention": "—",
+      "tests": [],
+      "commits": [],
+      "ci": "—",
+      "production": "—",
+      "residualRisk": "観測出力と予測機能の分離が UI で十分かは未監査"
+    },
+    {
+      "id": "ZERO-021",
+      "title": "レコード保存の失敗の黙殺",
+      "discoveredAt": "2026-12-02",
+      "component": "pipeline/storage",
+      "severity": "high",
+      "status": "FIXED",
+      "condition": "saveRecords が失敗",
+      "reproduction": "3 つの保存を並行に実行し、saveRecords の失敗を errors に積んだのは meta の保存後",
+      "expected": "失敗が meta に残る",
+      "actual": "失敗が残らず、新しい meta と古いレコードが黙って公開される",
+      "impact": "新旧の混在",
+      "rootCause": "並行保存の順序",
+      "relatedData": "",
+      "fix": "レコードを先に保存し、recordsSaved と save-records エラーを meta に書いてから meta を保存",
+      "prevention": "保存失敗の注入テスト (変異で検出を確認)",
+      "tests": [
+        "test/pipeline.test.ts 2 件"
+      ],
+      "commits": [
+        "f90a612"
+      ],
+      "ci": "未実行",
+      "production": "未確認",
+      "residualRisk": "meta の保存自体が失敗した場合は、前回の meta が残る (前回の正常状態)"
+    },
+    {
+      "id": "ZERO-022",
+      "title": "エラー・予算切れの件数の切り捨て",
+      "discoveredAt": "2026-12-02",
+      "component": "pipeline",
+      "severity": "medium",
+      "status": "FIXED",
+      "condition": "1 回の収集で 30 件を超えるエラー / 40 件を超える予算切れ",
+      "reproduction": "meta.errors.slice(0,30)、FetchBudget.skipped の上限 40",
+      "expected": "総数が残る",
+      "actual": "標本だけ残り総数が消える",
+      "impact": "障害の規模が分からない",
+      "rootCause": "保存量を抑えるための切り捨てが総数ごと消していた",
+      "relatedData": "",
+      "fix": "errorTotal / errorByKind / budgetSkippedTotal / budgetSkippedByKind",
+      "prevention": "予算 2 本の注入テスト (変異で検出を確認)",
+      "tests": [
+        "test/pipeline.test.ts"
+      ],
+      "commits": [
+        "f90a612"
+      ],
+      "ci": "未実行",
+      "production": "未確認",
+      "residualRisk": "—"
+    }
+  ]
+}
