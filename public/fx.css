@@ -1,62 +1,21 @@
-@font-face {
-  font-family:"Orbitron";
-  src:url("/fonts/orbitron-latin.woff2") format("woff2");
-  font-style:normal;
-  font-weight:400 900;
-  font-display:swap;
-}
-
 .fx-page {
-  --bg:#060b17;
-  --panel:#0c172b;
-  --panel2:#101e35;
-  --line:#233c59;
-  --line2:#365476;
-  --grid:#22334b;
-  --text:#f0f6ff;
-  --muted:#acbed7;
-  --accent:#6af0ff;
-  --accent2:#b7adff;
-  --accentInk:#06141f;
-  --pos:#76edc2;
-  --neg:#ffa6ba;
-  --fx-glass:rgba(11,22,40,.93);
-  --fx-mast:rgba(11,26,50,.88);
-  --fx-haze:rgba(60,209,255,.17);
-  --fx-violet:rgba(133,108,250,.20);
-  --fx-grid-ink:rgba(107,180,238,.12);
+  --fx-haze:rgba(60,209,255,.15);
+  --fx-violet:rgba(133,108,250,.17);
+  --fx-grid-ink:rgba(107,180,238,.10);
   --fx-chart-fill:rgba(70,218,249,.24);
-  --fx-glow:rgba(75,223,255,.52);
-  --fx-ui:"Orbitron",system-ui,sans-serif;
-  --fx-number:ui-monospace,"SFMono-Regular",Consolas,monospace;
-  background:var(--bg);
+  --fx-glow:rgba(75,223,255,.48);
+  --fx-neon:#6af0ff;
   isolation:isolate;
 }
-
 :root[data-theme="light"] .fx-page {
-  --bg:#edf5fc;
-  --panel:#f9fcff;
-  --panel2:#e8f2fc;
-  --line:#bacde3;
-  --line2:#8daacb;
-  --grid:#d0dfef;
-  --text:#122748;
-  --muted:#435c79;
-  --accent:#006782;
-  --accent2:#543cb3;
-  --accentInk:#fff;
-  --pos:#07624a;
-  --neg:#a82753;
-  --fx-glass:rgba(248,252,255,.94);
-  --fx-mast:rgba(235,249,255,.9);
-  --fx-haze:rgba(74,183,235,.26);
-  --fx-violet:rgba(145,121,244,.16);
-  --fx-grid-ink:rgba(56,114,167,.15);
+  --fx-haze:rgba(74,183,235,.18);
+  --fx-violet:rgba(145,121,244,.11);
+  --fx-grid-ink:rgba(56,114,167,.14);
   --fx-chart-fill:rgba(38,155,204,.18);
-  --fx-glow:rgba(44,149,200,.31);
+  --fx-glow:rgba(44,149,200,.24);
+  --fx-neon:var(--accent);
 }
 
-.fx-page .shell {width:min(1240px,100% - 44px)}
 .fx-atmosphere {
   position:fixed;
   z-index:-1;
@@ -78,52 +37,6 @@
   animation:fx-grid-drift 15s linear infinite;
 }
 
-.fx-page .site-head {
-  position:relative;
-  z-index:1;
-  background:var(--fx-glass);
-  box-shadow:0 8px 32px -20px var(--fx-glow);
-}
-.fx-page .site-nav {min-height:64px;padding:10px 0}
-.fx-brand {
-  display:inline-flex;
-  align-items:center;
-  gap:9px;
-  font-family:var(--fx-ui);
-  font-size:17px;
-  font-weight:900;
-  letter-spacing:.14em;
-  white-space:nowrap;
-}
-.fx-brand-icon {
-  display:grid;
-  place-items:center;
-  width:26px;
-  height:26px;
-  border-radius:8px;
-  background:linear-gradient(135deg,var(--accent),var(--accent2));
-  color:var(--accentInk);
-  font-size:12px;
-  letter-spacing:0;
-  box-shadow:0 0 18px -4px var(--fx-glow);
-}
-.fx-brand-accent,.fx-brand-suffix {color:var(--accent)}
-.fx-brand-suffix {font-size:.78em;font-weight:700;text-shadow:0 0 15px var(--fx-glow)}
-.fx-page .site-nav nav a {
-  min-height:38px;
-  padding:6px 12px;
-  border-color:transparent;
-  background:transparent;
-  color:var(--muted);
-  font-size:.83rem;
-  transition:background .18s ease,color .18s ease,border-color .18s ease;
-}
-.fx-page .site-nav nav a:is(:hover,[aria-current]) {
-  color:var(--accent);
-  background:var(--panel2);
-  border-color:var(--line2);
-}
-
 .fx-intro {
   position:relative;
   isolation:isolate;
@@ -136,7 +49,7 @@
   border:1px solid var(--line);
   border-radius:14px 14px 0 0;
   background:
-    linear-gradient(100deg,var(--fx-mast) 12%,transparent 80%),
+    linear-gradient(100deg,var(--panel2) 12%,transparent 80%),
     radial-gradient(ellipse at 80% 55%,var(--fx-haze),transparent 68%),
     var(--bg);
 }
@@ -150,18 +63,8 @@
   box-shadow:0 0 14px 1px var(--fx-glow);
   pointer-events:none;
 }
-.fx-intro h1 {
-  position:relative;
-  margin:0;
-  color:var(--text);
-  font-family:var(--fx-ui);
-  font-size:clamp(2.7rem,7vw,6.2rem);
-  font-weight:900;
-  letter-spacing:.055em;
-  line-height:1.12;
-  white-space:nowrap;
-}
-.fx-intro h1 span {color:var(--accent);text-shadow:0 0 32px var(--fx-glow)}
+.fx-intro h1 {position:relative;color:var(--text)}
+.fx-intro h1 span {color:var(--fx-neon);text-shadow:0 0 32px var(--fx-glow)}
 .fx-status,.fx-muted {color:var(--muted);line-height:1.65}
 .fx-status {
   position:relative;
@@ -240,7 +143,7 @@
   position:relative;
   min-width:0;
   border:1px solid var(--line);
-  background:var(--fx-glass);
+  background:var(--panel);
   box-shadow:0 18px 44px -28px rgba(0,0,0,.65);
 }
 .fx-filters {
@@ -318,9 +221,9 @@
 .fx-button:disabled {cursor:default}
 .fx-primary,.fx-primary:not(:disabled):is(:hover,:focus-visible) {
   padding-inline:clamp(.9rem,2.2vw,2rem);
-  background:linear-gradient(125deg,#9df7ff,#60d5fa 57%,#a4a3ff);
-  border-color:#9af2ff;
-  color:#071624;
+  background:linear-gradient(125deg,var(--accent),var(--fx-neon));
+  border-color:var(--accent);
+  color:var(--accentInk);
   box-shadow:0 0 23px -9px var(--fx-glow);
   font-weight:800;
 }
@@ -346,7 +249,6 @@
   opacity:.74;
   pointer-events:none;
 }
-.fx-market {background:linear-gradient(160deg,var(--panel),var(--fx-glass) 64%)}
 .fx-market::before {width:58%;animation:fx-beacon 5s ease-in-out infinite}
 .fx-section-head,.fx-chart-tools,.fx-export {
   display:flex;
@@ -357,7 +259,7 @@
 }
 .fx-panel h2 {font-size:clamp(1.1rem,3.3vw,1.65rem);margin:0 0 .3rem}
 .fx-panel .eyebrow {margin:.05rem 0 .25rem;color:var(--accent2);font-size:.68rem}
-#pair-name,.fx-quote {font-family:var(--fx-number);font-variant-numeric:tabular-nums}
+#pair-name,.fx-quote {font-family:var(--qaiz-mono);font-variant-numeric:tabular-nums}
 #pair-name {font-size:clamp(1.35rem,4vw,2.15rem);margin:0}
 .fx-quote {
   font-size:clamp(1.35rem,4.6vw,2.9rem);
@@ -385,7 +287,7 @@
 }
 .fx-metric:hover {border-color:var(--line2);transform:translateY(-2px)}
 .fx-metric small {display:block;color:var(--muted);font-size:.74rem}
-.fx-metric strong {font-family:var(--fx-number);font-size:1rem;font-variant-numeric:tabular-nums}
+.fx-metric strong {font-family:var(--qaiz-mono);font-size:1rem;font-variant-numeric:tabular-nums}
 .fx-chart-tools {align-items:center;margin:.9rem 0 .55rem}
 .fx-chart-tools label {display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
 .fx-chart-tools select {min-height:36px}
@@ -421,7 +323,7 @@
 .fx-panel th:first-child,.fx-panel td:first-child {text-align:left}
 .fx-panel th {background:var(--panel2);color:var(--muted);font-size:.78rem}
 .fx-panel td {font-size:.85rem}
-.fx-panel td:not(:first-child) {font-family:var(--fx-number)}
+.fx-panel td:not(:first-child) {font-family:var(--qaiz-mono)}
 .fx-panel tr.fx-selected,.fx-panel tbody tr:hover {background:var(--panel2)}
 .fx-currency {
   min-height:28px;
@@ -429,7 +331,7 @@
   background:none;
   color:var(--accent);
   cursor:pointer;
-  font-family:var(--fx-number);
+  font-family:var(--qaiz-mono);
   font-weight:750;
   padding:.1rem .2rem;
 }
@@ -450,7 +352,6 @@
 .fx-news small {display:block;color:var(--muted);font-size:.76rem;line-height:1.6}
 .fx-sources {color:var(--muted);padding-left:1.2rem;line-height:1.7}
 .fx-export {justify-content:flex-start;align-items:center}
-.fx-page footer {font-family:var(--fx-ui);font-size:.75rem;letter-spacing:.15em;color:var(--muted)}
 
 @keyframes fx-grid-drift {
   from {transform:perspective(530px) rotateX(35deg)}
@@ -486,10 +387,6 @@
   .fx-primary {justify-self:stretch}
 }
 @media (max-width:550px) {
-  .fx-page .shell {width:calc(100% - 24px)}
-  .fx-page .site-nav {align-items:center;gap:5px}
-  .fx-page .site-nav nav {gap:2px}
-  .fx-page .site-nav nav a {padding-inline:7px;min-height:36px;font-size:.74rem}
   .fx-filters {grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr)}
   .fx-filters select {padding-inline:.5rem;font-size:.73rem}
   .fx-filters label:nth-of-type(3) {grid-column:1 / 3}

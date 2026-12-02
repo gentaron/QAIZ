@@ -151,7 +151,7 @@ function draw() {
   const css = getComputedStyle(canvas);
   const paint = name => css.getPropertyValue("--" + name).trim();
   ctx.fillStyle = paint("muted");
-  ctx.font = "12px system-ui";
+  ctx.font = "12px " + paint("qaiz-sans");
   if (points.length < 2) {
     value("fx-chart-caption", "対象期間に十分なレートがありません");
     ctx.fillText("日次観測待ち", 12, 22);
@@ -307,6 +307,7 @@ $("fx-swap").addEventListener("click", () => {
 });
 $("fx-range").addEventListener("change", draw);
 new ResizeObserver(draw).observe(canvas);
+document.addEventListener("qaiz-theme-change", draw);
 $("fx-csv").addEventListener("click", () => {
   const csv = ["date,base,quote,reference_rate", ...desk.history.map(row =>
     [row.date, desk.legs.base, desk.legs.quote, row.rate ?? ""].join(","))].join("\n");

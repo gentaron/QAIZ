@@ -109,7 +109,7 @@ test("the main dashboard and World Field link to the independent FX screen", () 
     assert.match(page, /href="\/fx\.html">FX分析/);
   }
   const fx = readFileSync(`${import.meta.dirname}/../public/fx.html`, "utf8");
-  const fxStyle = readFileSync(`${import.meta.dirname}/../public/fx.css`, "utf8");
+  const fxStyle = readFileSync(`${import.meta.dirname}/../public/qaiz-shell.css`, "utf8");
   assert.match(fx, /<title>QAIZ FX<\/title>/);
   assert.match(fxStyle, /font-family:"Orbitron"/);
   assert.match(fx, /href="\/fonts\/orbitron-latin\.woff2"/);
