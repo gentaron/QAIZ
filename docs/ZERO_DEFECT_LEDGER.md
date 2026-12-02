@@ -2,23 +2,23 @@
 
 > このファイルは `docs/zero_defect_ledger.json` から `node scripts/render-ledger.mjs` で生成する。手で編集しない。
 
-更新: 2026-12-02 (7b10ca8 のデプロイ後) / 形式: qaiz.zero-defect-ledger/1
+更新: 2026-12-02 (5e1e5c5 の本番照合の失敗を受けて) / 形式: qaiz.zero-defect-ledger/1
 
 ## 件数
 
 | 項目 | 件数 |
 |---|---|
-| 欠陥の総数 | 35 |
+| 欠陥の総数 | 36 |
 | 解消済み (VERIFIED + PRODUCTION_VERIFIED) | 17 |
 | うち本番で確認済み (PRODUCTION_VERIFIED) | 1 |
-| 未解決 (それ以外すべて。FIXED = コード変更済みだが未検証、を含む) | 18 |
+| 未解決 (それ以外すべて。FIXED = コード変更済みだが未検証、を含む) | 19 |
 | うち権限・外部制約で保留 (BLOCKED) | 2 |
 
-総数 35 = 解消済み 17 + 未解決 18
+総数 36 = 解消済み 17 + 未解決 19
 
-状態別: BLOCKED 2 / FIXED 7 / OPEN 8 / PRODUCTION_VERIFIED 1 / ROOT_CAUSE_IDENTIFIED 1 / VERIFIED 16
+状態別: BLOCKED 2 / FIXED 8 / OPEN 8 / PRODUCTION_VERIFIED 1 / ROOT_CAUSE_IDENTIFIED 1 / VERIFIED 16
 
-深刻度別: critical 3 / high 9 / low 3 / medium 20
+深刻度別: critical 4 / high 9 / low 3 / medium 20
 
 ## 一覧
 
@@ -59,6 +59,7 @@
 | ZERO-033 | low | FIXED | 銘柄データを読めないとき /api/symbol が 404 と答える | 空のデータと存在しないを区別していなかった | 4d5474d |
 | ZERO-034 | medium | FIXED | DO のエラー応答を『壊れたストア』と誤読しうる | 応答の状態を確認していなかった | 4d5474d |
 | ZERO-035 | medium | OPEN | 壊れたストアからの作り直しの回が無料枠の CPU 上限を超える可能性 | 未確認 (疑い) | — |
+| ZERO-036 | critical | FIXED | Workers Builds が PR ブランチを本番にデプロイする | Cloudflare Workers Builds が既定ブランチ以外の push でも本番デプロイしている (ダッシュボードの設定と推定。設定画面は見られない) | cc91a8d |
 
 ## 詳細
 
@@ -81,7 +82,7 @@
 - **修正コミット**: ff9e623<br>7be98e1<br>dcb1348
 - **CI**: PR #105 (d7b96f5): 全チェック成功 (Workers Builds 含む)。マージ 7b10ca8
 - **独立検証**: 独立検証 (1〜4 回目): ゲート・埋め込み・由来の判定を攻撃。指摘はすべて修正済み
-- **本番検証**: deploy.yml run 46901017467 (7b10ca8): 'Verify the live Worker runs the verified commit' 成功 2026-12-02T14:19:42Z (本番の /api/health の build.commit = 7b10ca8 かつ verified = true)。前回 e203e08 では同じ検査が commit=null で失敗していた
+- **本番検証**: deploy.yml run 46901017467 (7b10ca8): 'Verify the live Worker runs the verified commit' 成功 2026-12-02T14:19:42Z (本番の /api/health の build.commit = 7b10ca8 かつ verified = true)。前回 e203e08 では同じ検査が commit=null で失敗していた。5e1e5c5 (#111) のデプロイでは照合が失敗し、本番がマージ前の PR ブランチの 44678cc を返したことを正しく識別した (ZERO-036 を発見)
 - **残存リスク**: Workers Builds の完了 (14:19:46Z) は照合の 4 秒後で、上書き後の本番は観測していない。設計上は同じコミットを埋め込む (隔離環境で WORKERS_CI=1 で実証済み)
 
 ### ZERO-002 CI を迂回できるデプロイ経路
@@ -831,3 +832,25 @@
 - **独立検証**: —
 - **本番検証**: 未確認
 - **残存リスク**: 初回デプロイ時と同じ経路 (空のストアからの構築) なので通る見込みはあるが、実測していない
+
+### ZERO-036 Workers Builds が PR ブランチを本番にデプロイする
+
+- **対象**: release/deploy-path
+- **深刻度**: critical
+- **状態**: FIXED
+- **発見**: 2026-12-02
+- **発生条件**: PR ブランチへの push
+- **再現手順**: deploy.yml run 46902430664 (5e1e5c5) の本番照合: 'Live Worker commit 44678cc… != verified 5e1e5c5…'。44678cc は PR #111 のブランチの先頭で、既定ブランチに存在しない
+- **期待される結果**: 本番は既定ブランチのコミットだけ
+- **実際の結果**: マージ前のブランチのコミットが本番で配信されていた (14:27:06Z 時点)
+- **影響範囲**: レビュー・マージを経ないコードが本番に出る (型検査とテストのゲートは通る)
+- **根本原因**: Cloudflare Workers Builds が既定ブランチ以外の push でも本番デプロイしている (ダッシュボードの設定と推定。設定画面は見られない)
+- **関連データ**: ZERO-001 の本番照合で発見
+- **修正**: ビルドゲートで、wrangler deploy は既定ブランチ (WORKERS_CI_BRANCH / GITHUB_REF) のときだけ許す。versions upload はブランチを問わない (cc91a8d)
+- **再発防止**: 単体テスト + 隔離環境の dry-run 4 ケース
+- **テスト**: test/build-gate.test.ts 本番デプロイは既定ブランチからだけ
+- **修正コミット**: cc91a8d
+- **CI**: 未実行
+- **独立検証**: —
+- **本番検証**: 未確認
+- **残存リスク**: この修正以降、PR ブランチの Workers Builds は (本番デプロイを試みる設定なら) 失敗として表示される。根本的にはダッシュボードで既定ブランチ以外のビルドを versions upload (プレビュー) にする設定が要る。今回の CI で、PR ブランチの Workers Builds が失敗するかどうかが、推定の裏付けになる

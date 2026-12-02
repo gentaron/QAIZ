@@ -7,3 +7,5 @@ export function renderBuildInfo(info: Record<string, unknown>): string;
 export function upstreamVerified(env: Record<string, string | undefined>, commit: string | null): boolean;
 export function untrackedAffectsBuild(path: string): boolean;
 export function workingTreeChanges(run: Runner): { tracked: string[]; untracked: string[] };
+export const PRODUCTION_BRANCH: string;
+export function productionBranchCheck(wranglerCommand: string | null | undefined, env: Record<string, string | undefined>): { ok: boolean; reason: string | null };
