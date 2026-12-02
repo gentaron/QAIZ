@@ -12,7 +12,7 @@ test("all four pages share the wordmark, theme controls, and navigation with the
  const pages = [
   ["index.html", "/"], ["worldfield.html", "/worldfield.html"], ["fx.html", "/fx.html"], ["about.html", "/about.html"],
  ];
- const links = [["/", "市場分析"], ["/worldfield.html", "世界観測"], ["/fx.html", "FX分析"], ["/about.html", "私たちについて"]];
+ const links = [["/", "Market Field"], ["/worldfield.html", "世界観測"], ["/fx.html", "FX分析"], ["/about.html", "Vault Range"]];
  const headers = pages.map(([file, route]) => {
   const html = read(file);
   const header = html.match(/<header class="qaiz-header">[\s\S]*?<\/header>/)?.[0];
