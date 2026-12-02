@@ -81,10 +81,35 @@ jobs:
           DEPLOY_SHA: ${{ github.sha }}
         run: |
           set -o pipefail
-          npx wrangler deploy | tee "$RUNNER_TEMP/qaiz-deploy.log"
+          # 検証したコミットを Worker 自身に持たせ、/api/health で照合できるようにする
+          npx wrangler deploy --var "QAIZ_COMMIT_SHA:$DEPLOY_SHA" --var "QAIZ_DEPLOY_SOURCE:github-actions" | tee "$RUNNER_TEMP/qaiz-deploy.log"
           url=$(grep -Eo 'https://[A-Za-z0-9.-]+\.workers\.dev' "$RUNNER_TEMP/qaiz-deploy.log" | head -1 || true)
           echo "worker_url=$url" >> "$GITHUB_OUTPUT"
           echo "Cloudflare deployment executed for $DEPLOY_SHA." >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify the live Worker runs the verified commit
+        if: steps.credentials.outputs.configured == 'true'
+        env:
+          WORKER_URL: ${{ steps.deploy_worker.outputs.worker_url }}
+          PUBLIC_URL: ${{ vars.QAIZ_PUBLIC_URL }}
+          DEPLOY_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          base_url="${PUBLIC_URL:-$WORKER_URL}"
+          if [ -z "$base_url" ]; then
+            echo "::error::Public Worker URL not found; deployed commit unverified."
+            exit 1
+          fi
+          curl -fsSL --retry 3 --retry-delay 2 --max-time 25 "${base_url%/}/api/health" > "$RUNNER_TEMP/qaiz-health.json"
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            const h = JSON.parse(readFileSync(process.env.RUNNER_TEMP + "/qaiz-health.json", "utf8"));
+            if (h.build?.commit !== process.env.DEPLOY_SHA)
+              throw new Error("Live Worker commit " + h.build?.commit + " != verified " + process.env.DEPLOY_SHA +
+                " (Cloudflare Workers Builds may have redeployed without provenance)");
+            console.log("Live commit verified:", h.build.commit);
+          '
+          echo "Live Worker reports the verified commit $DEPLOY_SHA." >> "$GITHUB_STEP_SUMMARY"
+
       - name: Smoke-test the deployed calendar endpoint
         if: steps.credentials.outputs.configured == 'true'
         env:

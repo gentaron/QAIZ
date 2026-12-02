@@ -30,6 +30,14 @@ export interface Env {
   FMP_KEY?: string;
   /** 公開UNDERCURRENT観測API。閲覧専用で、見通し・銘柄スコアには入力しない。 */
   UNDERCURRENT_INTELLIGENCE_URL?: string;
+  /**
+   * デプロイしたコミットの SHA。GitHub Actions の deploy.yml が `wrangler deploy --var` で入れる。
+   * Cloudflare Workers Builds (ダッシュボードの Git 連携) 経由のデプロイでは入らないので、
+   * 無ければ null を返し「不明」と表示する。推測で埋めない。
+   */
+  QAIZ_COMMIT_SHA?: string;
+  /** QAIZ_COMMIT_SHA を入れた経路 ("github-actions" など) */
+  QAIZ_DEPLOY_SOURCE?: string;
 }
 
 /* ------------------------------------------------------------------ */
