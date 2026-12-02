@@ -13,7 +13,21 @@ test("About page is reachable from both public dashboards and links back",()=>{
  const about=read("about.html");
  assert.ok(about.includes('href="/"'));assert.ok(about.includes('href="/worldfield.html"'));
  assert.ok(about.includes("創作と現実の境界"));
- for(const img of ["MinaEurekaErnst","LaylaVirelNova","KatePatton","LillieArdent","NinnyOffenbach"]) assert.ok(about.includes("/"+img+".png"));
+});
+test("About page uses same-origin portraits and the public publication links",()=>{
+ const about=read("about.html");
+ const portraits=[...about.matchAll(/<img[^>]* src="([^"]+)"/g)].map(([,src])=>src);
+ for(const src of portraits) assert.ok(src.startsWith("/portraits/"),src);
+ assert.deepEqual(portraits.map(src=>src.slice("/portraits/".length)),[
+  "MinaEurekaErnst.png","LaylaVirelNova.png","KatePatton.png","LillieArdent.png","NinnyOffenbach.png",
+ ]);
+ const note="https://note.com/gensnotes";
+ const facebook="https://www.facebook.com/share/1Kkeo4WoPd/";
+ const externalLinks=[...about.matchAll(/href="((?:[a-z]+:)?\/\/[^"]+)"/gi)].map(([,href])=>href);
+ assert.deepEqual([...new Set(externalLinks)].sort(),[note,facebook].sort());
+ const orbitalCard=about.match(/<h3>Orbital Eternity<\/h3>[\s\S]*?<\/article>/)?.[0];
+ assert.ok(orbitalCard?.includes(`href="${facebook}"`));
+ assert.doesNotMatch(about,/worldedu\.txt|character-names_JP\.txt|image リポジトリ/);
 });
 test("Theme uses six digit chart colors for both schemes",()=>{
  const css=read("eureka-theme.css");
