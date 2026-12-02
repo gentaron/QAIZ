@@ -2308,7 +2308,12 @@ function viewQuality() {
   if (d.__error) return `<div class="panel"><h3>データ品質</h3><div class="pad muted">${esc(d.__error)}</div></div>`;
   const q = d.quality || {};
   const age = (a) => a ? `中央値 ${a.p50} 時間 / 90% が ${a.p90} 時間以内 / 最大 ${a.max} 時間` : DASH;
-  const markets = (q.markets || []).map((m) => { const tot = m.atLatest + m.behind; return `<tr>
+  const marketRows = q.markets || [];
+  const matched = marketRows.reduce((sum, m) => sum + m.atLatest, 0);
+  const delayed = marketRows.reduce((sum, m) => sum + m.behind, 0);
+  const compared = matched + delayed;
+  const marketMatch = compared ? (100 * matched / compared).toFixed(1) + "%" : DASH;
+  const markets = marketRows.map((m) => { const tot = m.atLatest + m.behind; return `<tr>
     <td class="l">${esc(m.region)}</td><td class="l">${esc(m.latestBar)}</td><td>${m.atLatest}</td>
     <td class="${m.behind / tot > 0.5 ? "warn" : ""}">${m.behind}</td><td>${(m.atLatest / tot * 100).toFixed(0)}%</td></tr>`; }).join("");
   const ph = S.physStatus;
@@ -2322,9 +2327,9 @@ function viewQuality() {
     <div class="panel">
       <h3>市場に追いついているか <span class="hint">各市場で確認できている最新の取引日に対して</span></h3>
       <div class="scroll-x"><table style="font-size:11.5px">
-        <thead><tr><th class="l">地域</th><th class="l">市場の最新取引日</th><th>追いついている</th><th>まだ前の日のまま</th><th>割合</th></tr></thead>
+        <thead><tr><th class="l">地域</th><th class="l">最新観測バー日</th><th>追いついている</th><th>まだ前の日のまま</th><th>割合</th></tr></thead>
         <tbody>${markets || `<tr><td class="l muted" colspan="5">まだ集計がありません</td></tr>`}</tbody></table></div>
-      <div class="note">「まだ前の日のまま」は、市場は次の日を引けているのに取り直しが済んでいない銘柄。全銘柄の一巡に約 ${d.schedule.configuredCycleHours} 時間かかるので、引けた直後は多くなる。祝日表は持たず、実際に届いたバーの日付を基準にしている。</div>
+      <div class="note">「まだ前の日のまま」は、同じ地域で観測された最新バーより古い銘柄。取引所の違い・休場・未確定バーの可能性があり、公式な取引日や取得障害を断定しない。全銘柄の一巡に約 ${d.schedule.configuredCycleHours} 時間かかるので、引けた直後は多くなる。祝日表は持たず、実際に届いたバーの日付を基準にしている。</div>
     </div>
     <div>
       <div class="panel">
@@ -2334,6 +2339,8 @@ function viewQuality() {
           <dt>実測 (全銘柄)</dt><dd class="small">${age(q.ageHours)}</dd>
           <dt>実測 (指数・マクロ・セクター代表)</dt><dd class="small">${age(q.hotAgeHours)}</dd>
           <dt>収集済み</dt><dd>${d.covered} / ${d.universeSize}</dd>
+          <dt>最新観測バーへの追従</dt><dd class="${compared && matched / compared < 0.5 ? "warn" : ""}">${marketMatch} (${matched} / ${compared})</dd>
+          <dt>比較対象外・未判定</dt><dd>${Math.max(0, d.covered - compared)} 銘柄</dd>
           <dt>古すぎて順位から除外</dt><dd class="${q.stale ? "warn" : ""}">${isN(q.stale) ? q.stale : DASH} 銘柄 (${q.staleAfterDays} 日超)</dd>
           <dt>ファンダの被覆 (個別株)</dt><dd>${isN(q.fundamentalsCoverage) ? (q.fundamentalsCoverage * 100).toFixed(0) + "%" : DASH}</dd>
         </dl>
