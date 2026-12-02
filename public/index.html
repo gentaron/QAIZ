@@ -605,6 +605,10 @@ details>summary::marker{content:""}
 .copybtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:64px;border:none;cursor:pointer;
   border-radius:var(--r);font-size:18px;font-weight:700;letter-spacing:.04em;color:var(--accentInk);
   background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 14px 36px -16px color-mix(in srgb,var(--accent) 70%,transparent)}
+.copyactions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.copybtn.filebtn{background:var(--panel2);color:var(--text);border:1px solid var(--line2);box-shadow:none}
+.copybtn.filebtn:not(:disabled):hover{background:var(--hover)}
+@media(max-width:480px){.copyactions{grid-template-columns:1fr}}
 .copybtn:disabled{opacity:.55;cursor:default}
 .copybtn.done{background:var(--pos);animation:qzPop .45s var(--spring)}
 .copystat{margin:12px 2px 14px;color:var(--muted);font-size:12px}
@@ -2720,9 +2724,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 function viewCopy() {
   setTimeout(() => { if (COPY.state !== "busy") collectAll(); }, 0);
   return `<div class="panel copyp">
-    <h3>全部コピー <span class="hint">全ページの表示内容をまとめて 1 回でコピー</span></h3>
+    <h3>全部コピー <span class="hint">全ページの表示内容をコピーまたはファイルで取得</span></h3>
     <div class="pad">
-      <button type="button" id="copyall" class="copybtn" ${COPY.text ? "" : "disabled"}>${copyBtnLabel()}</button>
+      <div class="copyactions">
+        <button type="button" id="copyall" class="copybtn" ${COPY.text ? "" : "disabled"}>${copyBtnLabel()}</button>
+        <button type="button" id="downloadall" class="copybtn filebtn" ${COPY.text && COPY.state === "ready" ? "" : "disabled"}>ファイルで取得 (.txt)</button>
+      </div>
       <div id="copystat" class="copystat">${copyStat()}</div>
       <pre id="copypreview" class="copytext">${esc(copyPreview())}</pre>
     </div>
@@ -2739,13 +2746,15 @@ function copyStat() {
 function copyPreview() {
   if (!COPY.text) return "";
   const lines = COPY.text.split("\n");
-  return lines.slice(0, 80).join("\n") + (lines.length > 80 ? `\n\n… ほか ${lines.length - 80} 行 (コピーには全部入ります)` : "");
+  return lines.slice(0, 80).join("\n") + (lines.length > 80 ? `\n\n… ほか ${lines.length - 80} 行 (コピー・ファイルには全部入ります)` : "");
 }
 function updateCopyUI() {
   const b = document.getElementById("copyall");
   if (!b) return;
   if (!b.classList.contains("done")) b.textContent = copyBtnLabel();
   b.disabled = !COPY.text;
+  const file = document.getElementById("downloadall");
+  if (file) file.disabled = !COPY.text || COPY.state !== "ready";
   document.getElementById("copystat").textContent = copyStat();
   document.getElementById("copypreview").textContent = copyPreview();
 }
@@ -2821,6 +2830,26 @@ async function copyToClipboard(text) {
     ta.remove();
     return ok;
   }
+}
+// コピーと同じ全文を UTF-8 のテキストファイルにする。プレビューや文字数制限は使わない。
+function downloadCopyFile(text, at) {
+  const stamp = new Date(at || Date.now()).toISOString().replace(/[:.]/g, "-");
+  const filename = "QAIZ-WF-" + stamp + ".txt";
+  const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  try {
+    link.href = url;
+    link.download = filename;
+    link.style.display = "none";
+    document.body.appendChild(link);
+    link.click();
+  } finally {
+    link.remove();
+    // モバイルブラウザでもダウンロードが URL を読み取れるよう遅延して解放する。
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+  return filename;
 }
 function toast(msg) {
   let t = document.getElementById("toast");
@@ -2976,6 +3005,17 @@ function attach() {
     cb.textContent = ok ? "コピーしました" : "コピーできませんでした";
     toast(ok ? `全ページをコピーしました (${COPY.text.length.toLocaleString("ja-JP")} 文字)` : "コピーできませんでした。下のテキストを長押しして選択してください");
     setTimeout(() => { cb.classList.remove("done"); cb.textContent = copyBtnLabel(); }, 2000);
+  };
+  const file = document.getElementById("downloadall");
+  if (file) file.onclick = () => {
+    if (!COPY.text || COPY.state !== "ready") return;
+    const text = COPY.text;
+    try {
+      downloadCopyFile(text, COPY.at);
+      toast(`ファイルの取得を開始しました (${text.length.toLocaleString("ja-JP")} 文字)`);
+    } catch (e) {
+      toast("ファイルを取得できませんでした。もう一度お試しください");
+    }
   };
   const uRetry = document.getElementById("unified-retry");
   if (uRetry) uRetry.onclick = () => void loadUnified(true);
