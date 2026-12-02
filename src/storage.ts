@@ -42,7 +42,7 @@ const SESSION_KEY = "session:yahoo";
 type MetaSnapshot = Omit<Snapshot, "records" | "outlook">;
 
 interface RpcRequest {
-  op: "get" | "put" | "delete" | "list" | "keys" | "mget" | "mput" | "deletePrefix";
+  op: "get" | "put" | "putIfAbsent" | "delete" | "list" | "keys" | "mget" | "mput" | "deletePrefix";
   key?: string;
   keys?: string[];
   prefix?: string;
@@ -99,6 +99,13 @@ export class AnalyticsStore {
       case "put":
         await this.storage.put(req.key!, req.value);
         return json({ ok: true });
+      case "putIfAbsent": {
+        // The DO input gate serialises the storage read and ensuing write.
+        const key = req.key!;
+        if (await this.storage.get(key) !== undefined) return json({ written: false });
+        await this.storage.put(key, req.value);
+        return json({ written: true });
+      }
       case "mput": {
         // DO の put/delete は 128 キーまでまとめて渡せる。超える場合は分割する。
         const entries = Object.entries(req.entries ?? {});
@@ -185,6 +192,11 @@ export async function kvGet<T>(env: Env, key: string): Promise<T | null> {
 
 export async function kvPut(env: Env, key: string, value: unknown): Promise<void> {
   await rpc(env, { op: "put", key, value });
+}
+
+export async function kvPutIfAbsent(env: Env, key: string, value: unknown): Promise<boolean> {
+  const { written } = await rpc<{ written: boolean }>(env, { op: "putIfAbsent", key, value });
+  return written;
 }
 
 export async function kvDelete(env: Env, key: string): Promise<void> {

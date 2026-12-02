@@ -46,6 +46,7 @@ import type { StoredSeries } from "./physical/store.ts";
 import { kvGet } from "./storage.ts";
 
 import { capture as captureWorldField, current as currentWorldField, history as worldFieldHistory } from "./worldfield/archive.ts";
+import { captureFX, fxDesk, parseFXQuery } from "./fx/desk.ts";
 
 export { AnalyticsStore };
 
@@ -77,6 +78,7 @@ export const PHYSICAL_CRON = "23 */3 * * *";
  *   GET  /api/correlation           相関行列・主成分・クラスタ
  *   GET  /api/factors?group=equity  ファクターランキング (個別株 / fund で土俵を分ける)
  *   GET  /api/atlas                 全銘柄の地形を 1 往復で配る束 (保有を問い合わせに載せない連携用)
+ *   GET  /api/fx                    通貨強弱・通貨ペア履歴・FX要因分解・ニュース観測記録
  *   GET  /api/unified               市場×世界潮流×物理観測×研究フロンティアの読み取り専用統合束 (予測に非接続)
  *   GET  /api/frontier              MPL・Orbital Eternity のレーダー digest を検証して返す (予測に非接続)
  *   GET  /api/forecasts             予測履歴の採点 (書き換えない台帳からの集計)
@@ -234,6 +236,21 @@ async function handleApi(
   url: URL
 ): Promise<Response> {
   const path = url.pathname;
+
+  if (path === "/api/fx" && request.method === "GET") {
+    const now = Date.now();
+    let query: ReturnType<typeof parseFXQuery>;
+    try { query = parseFXQuery(url, now); }
+    catch (error) {
+      if (error instanceof RangeError) return json({ error: error.message }, 400);
+      throw error;
+    }
+    const key = new URL(path, url.origin);
+    key.search = new URLSearchParams({
+      base: query.base, quote: query.quote, date: query.asOf, horizon: String(query.horizon),
+    }).toString();
+    return cached(new Request(key), ctx, 180, async () => json(await fxDesk(env, query, now), 200, 180));
+  }
 
   if (path === "/api/worldfield" && request.method === "GET") {
     return cached(new Request(url.origin + path), ctx, 300, async () => json(await currentWorldField(env), 200, 300));
@@ -888,6 +905,7 @@ export default {
       // World Field の日次記録はここに相乗りする (その UTC 日の初回だけ書く。cron を増やさない)
       ctx.waitUntil(runPhysical(env).then(() => undefined));
       ctx.waitUntil(captureWorldField(env).then(() => undefined, () => undefined));
+      ctx.waitUntil(captureFX(env, c.scheduledTime).catch(error => console.error("FX schedule", error)));
       return;
     }
     ctx.waitUntil(runPipeline(env));
