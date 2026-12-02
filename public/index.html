@@ -72,6 +72,24 @@ button.icon{width:34px;height:34px;padding:0;display:inline-grid;place-items:cen
 #nav button.on svg{opacity:1}
 
 main{padding:18px 20px 64px;max-width:1900px;margin:0 auto}
+.market-field-title{margin:0 0 16px;padding:8px 0 14px;border-bottom:1px solid var(--line);line-height:1.15}
+.market-field-title h1{margin:0 0 7px;color:var(--text);font-size:15px;font-weight:750}
+.market-field-wordmark{margin:0;color:var(--accent);font:900 clamp(24px,4.4vw,44px)/1.18 var(--qaiz-display);letter-spacing:.04em}
+.market-review{margin:0 0 14px}
+.market-review-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.market-review-grid section{padding:12px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel2);min-width:0}
+.market-review-grid h4{margin:0 0 6px;color:var(--accent);font-size:13px}
+.market-review-grid p{margin:0;color:var(--muted);font-size:13px}
+.market-review-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+.market-review-actions .act{min-height:36px}
+.market-review-details{margin:10px 0 0;color:var(--muted);overflow-wrap:anywhere}
+.market-review-details summary{cursor:pointer;color:var(--accent)}
+.market-review-details > p{margin:7px 0 0}
+.market-review-signals{margin:10px 0 0;padding-left:1.3em}
+.market-review-meta{margin:0 0 10px}
+.market-review-grid .kv{margin:0;gap:4px 12px}
+.market-review-grid .kv dd{white-space:nowrap}
+@media(max-width:700px){.market-review-grid{grid-template-columns:1fr}}
 .grid{display:grid;gap:14px}
 /* グリッドの子は既定で min-width:auto。中に広い表があると列ごと押し広げられ、ページ全体が横に伸びる */
 .grid>*{min-width:0}
@@ -589,12 +607,12 @@ details>summary::marker{content:""}
 <link rel="stylesheet" href="/qaiz-shell.css">
 </head>
 <body class="qaiz-page qaiz-market">
-<a class="qaiz-skip" href="#view">本文へ</a>
+<a class="qaiz-skip" href="#market-content">本文へ</a>
 <header class="qaiz-header">
   <div class="qaiz-header-inner">
-    <a class="qaiz-brand" href="/" aria-label="QAIZ WF – Market Field">QAIZ <span class="qaiz-brand-suffix">WF</span></a>
+    <a class="qaiz-brand" href="/" aria-label="QAIZ WF – 市場分析 Market Field">QAIZ <span class="qaiz-brand-suffix">WF</span></a>
     <nav class="qaiz-nav" aria-label="サイト案内">
-      <a href="/" aria-current="page">Market Field</a>
+      <a href="/" class="qaiz-market-link" aria-current="page"><span>市場分析</span><span class="qaiz-market-link-mark">Market Field</span></a>
       <a href="/worldfield.html">世界観測</a>
       <a href="/fx.html">FX分析</a>
       <a href="/about.html">Vault Range</a>
@@ -620,7 +638,13 @@ details>summary::marker{content:""}
   </div>
   <nav id="nav" aria-label="タブ"></nav>
 </div>
-<main id="view"><div class="loading">読み込み中…</div></main>
+<main id="market-content">
+  <div class="market-field-title">
+    <h1>市場分析</h1>
+    <p class="market-field-wordmark">Market Field</p>
+  </div>
+  <div id="view"><div class="loading">読み込み中…</div></div>
+</main>
 <div id="modal"><div class="sheet" id="sheet"></div></div>
 
 <script src="/unified.js"></script>
@@ -793,6 +817,7 @@ function viewOverview() {
   ensureAgendaFresh();
   const jumps = [["ov-outlook", "見通し"], ["ov-heat", "ヒートマップ"], ["ov-rank", "ランキング"], ["ov-news", "ニュース"], ["ov-market", "相場の地合い"], ["ov-data", "データ状態"]];
   return `
+  ${panelMarketResearch()}
   ${panelSummary(d)}
   <div class="jump" role="navigation" aria-label="概況内の移動">${jumps.map(([id, t]) => `<a href="#${id}" data-jump="${id}">${t}</a>`).join("")}</div>
   ${panelSchedule(S.calendar, true)}
@@ -813,6 +838,28 @@ function viewOverview() {
   </div>
   <div class="sec-title" id="ov-data">データの状態</div>
   ${panelPipeline(d.meta, d.generatedAt)}`;
+}
+
+function panelMarketResearch() {
+  return `<section class="panel market-review" aria-labelledby="market-research-title">
+    <h3 id="market-research-title">事業価値の読み方</h3>
+    <div class="pad">
+      <div class="market-review-grid">
+        <section><h4>稼ぐ力</h4><p>何に顧客がお金を払い、競合に乗り換えずに残るのか。営業利益率とフリーCFを事業の仕組みと突き合わせる。</p></section>
+        <section><h4>資本配分と財務の余力</h4><p>再投資の収益性と、配当・自社株買い・負債返済への配分を見る。利益が落ちても資金が回るかを考える。</p></section>
+        <section><h4>価格と安全域</h4><p>今の価格に必要な成長を逆算する。成長が鈍る場合や、前提が外れる材料を先に探す。</p></section>
+      </div>
+      <div class="market-review-actions">
+        <button type="button" class="act" data-tab-go="screener">個別株を調べる</button>
+        <button type="button" class="act" data-tab-go="expect">価格が織り込む成長を見る</button>
+      </div>
+      <details class="market-review-details">
+        <summary>判断の根拠と反証</summary>
+        <p>顧客が残る理由、維持投資額、経営陣の資本配分は開示資料で照合する。結論を変える証拠と、確認できていないことを分けて記録する。</p>
+        <p><a href="https://www.berkshirehathaway.com/letters/1992.html">バークシャー・ハサウェイの株主書簡（1992年）</a></p>
+      </details>
+    </div>
+  </section>`;
 }
 
 /* 概況の先頭に置く要約タイル。各タイルは対応する詳細パネルへ移動する。
@@ -1651,6 +1698,7 @@ function closeModal() {
 
 function symbolSheet(d, hist) {
   const r = d.record, i = r.instrument, p = r.price, t = r.technicals, k = r.risk, f = r.fundamentals, c = r.consensus;
+  const equity = i.assetClass === "equity";
   return `
   <div class="sheet-h">
     <h2>${esc(i.nameJa)}</h2>
@@ -1665,6 +1713,8 @@ function symbolSheet(d, hist) {
     <button class="close" data-close>✕</button>
   </div>
   <div style="padding:12px">
+    ${equity ? panelBusinessValue(i, f, d.expectations) : ""}
+    ${equity && d.expectations ? panelExpectations(d.expectations) + '<div class="gap"></div>' : ""}
     ${hist ? `<div class="panel" style="margin-bottom:12px"><h3>チャート <span class="hint">終値 + 50/200日線 / 出来高 / RSI(14)</span></h3><div class="pad">${priceChart(hist, t)}</div></div>` : ""}
 
     <div class="grid cols-cards">
@@ -1677,7 +1727,7 @@ function symbolSheet(d, hist) {
     </div>
 
     <div class="gap"></div>
-    ${panelExpectations(d.expectations)}
+    ${equity ? "" : panelExpectations(d.expectations)}
     <div class="gap"></div>
     <div class="grid cols-main-side-narrow">
       ${panelSignals(r.signals)}
@@ -1692,6 +1742,54 @@ function symbolSheet(d, hist) {
       </div>
     </div>
   </div>`;
+}
+
+function panelBusinessValue(instrument, f, expectations) {
+  const financial = ["banks", "financials"].includes(instrument.sector) ||
+    ["banks", "insurance", "financial-services"].includes(instrument.industry);
+  const implied = expectations?.implied?.find(row => row.discountRate === 0.1);
+  const cash = isN(f?.freeCashflowValue) && f.currency
+    ? `${bigNum(f.freeCashflowValue)} ${esc(f.currency)}` : DASH;
+  const group = (title, rows) => `<section><h4>${title}</h4><dl class="kv">${rows.map(
+    ([label, value]) => `<dt>${label}</dt><dd>${value}</dd>`).join("")}</dl></section>`;
+  const risks = (expectations?.checks ?? []).filter(check => check.status === "flag" &&
+    (!financial || !["fcf-negative", "fcf-conversion", "leverage", "interest-coverage", "expectation-gap"].includes(check.id)));
+  return `<section class="panel market-review" aria-labelledby="symbol-business-title">
+    <h3 id="symbol-business-title">事業価値</h3>
+    <div class="pad">
+      <p class="market-review-meta muted small">${f ? `財務データ取得 ${esc(when(f.asOf))} · ${esc(f.source)}` : "財務データ未取得"}</p>
+      <div class="market-review-grid">
+        ${group("稼ぐ力", financial ? [
+          ["ROE", pctPlain(f?.returnOnEquity)],
+          ["純利益率", pctPlain(f?.profitMargin)],
+        ] : [
+          ["営業利益率", pctPlain(f?.operatingMargin)],
+          ["フリーCF（直近12か月）", cash],
+          ["ROIC（概算）", pctPlain(f?.returnOnInvestedCapital)],
+        ])}
+        ${group("資本配分と財務", [
+          ["配当性向", pctPlain(f?.payoutRatio)],
+          ["自社株買い利回り", pctPlain(f?.buybackYield)],
+          ...(financial ? [] : [
+            ["純有利子負債／EBITDA", mult(f?.netDebtToEbitda)],
+            ["利払い余力", mult(f?.interestCoverage)],
+          ]),
+        ])}
+        ${group("支払う価格", financial ? [
+          ["PBR", mult(f?.priceToBook)],
+          ["実績PER", mult(f?.trailingPE)],
+        ] : [
+          ["FCF利回り", pctPlain(expectations?.fcfYield)],
+          ["FCF要求成長（割引率10%）", implied ? gText(implied.growth, implied.beyond) : DASH],
+          ["売上の3年平均成長率", pctPlain(f?.revenue3yCagr)],
+        ])}
+      </div>
+      ${financial ? '<p class="market-review-details">金融業の財務余力は、自己資本規制・資産の質・資金調達の構成を決算資料で確認する。</p>'
+        : '<p class="market-review-details">要求成長は株価から逆算した前提。安全域を調べるときは、維持投資と景気悪化時のCFも確認する。</p>'}
+      ${risks.length ? `<ul class="market-review-signals">${risks.slice(0, 3).map(check =>
+        `<li><strong>${esc(check.label)}</strong> <span class="muted">${esc(check.rule)}</span></li>`).join("")}</ul>` : ""}
+    </div>
+  </section>`;
 }
 
 function priceChart(hist, t) {
