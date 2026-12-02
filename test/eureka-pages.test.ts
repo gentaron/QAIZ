@@ -12,7 +12,7 @@ test("all four pages share the wordmark, theme controls, and navigation with the
  const pages = [
   ["index.html", "/"], ["worldfield.html", "/worldfield.html"], ["fx.html", "/fx.html"], ["about.html", "/about.html"],
  ];
- const links = [["/", "Market Field"], ["/worldfield.html", "世界観測"], ["/fx.html", "FX分析"], ["/about.html", "Vault Range"]];
+ const links = [["/", "市場分析 Market Field"], ["/worldfield.html", "世界観測"], ["/fx.html", "FX分析"], ["/about.html", "Vault Range"]];
  const headers = pages.map(([file, route]) => {
   const html = read(file);
   const header = html.match(/<header class="qaiz-header">[\s\S]*?<\/header>/)?.[0];
@@ -21,11 +21,17 @@ test("all four pages share the wordmark, theme controls, and navigation with the
   assert.match(html, /src="\/qaiz-theme\.js"/);
   assert.match(header, /QAIZ <span class="qaiz-brand-suffix">WF<\/span>/);
   const nav = header.match(/<nav[^>]*>[\s\S]*?<\/nav>/)?.[0] ?? "";
-  assert.deepEqual([...nav.matchAll(/<a href="([^"]+)"([^>]*)>([^<]+)<\/a>/g)].map(([, url, attrs, title]) =>
-   [url, title, attrs.includes('aria-current="page"')]), links.map(([url, title]) => [url, title, url === route]), file);
+  assert.deepEqual([...nav.matchAll(/<a href="([^"]+)"([^>]*)>([\s\S]*?)<\/a>/g)].map(([, url, attrs, title]) =>
+   [url, title.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(), attrs.includes('aria-current="page"')]),
+   links.map(([url, title]) => [url, title, url === route]), file);
   return header.replace(' aria-current="page"', "");
  });
  assert.equal(new Set(headers).size, 1);
+});
+test("Market Field leaves the Japanese section name above the identity mark", () => {
+ const market = read("index.html");
+ assert.match(market, /<h1>市場分析<\/h1>\s*<p class="market-field-wordmark">Market Field<\/p>/);
+ assert.match(market, /\$\{panelMarketResearch\(\)\}\s*\$\{panelSummary\(d\)\}/);
 });
 test("About page is reachable from both public dashboards and links back",()=>{
  for(const p of ["index.html","worldfield.html"]) assert.ok(read(p).includes('href="/about.html"'));
