@@ -306,3 +306,35 @@ test("ZERO-012: PBR 0.0011 倍 (BRK-B 型) は欠損として扱い、割安の�
   const pb = cards.get("BRK-B")!.metrics.find((m) => m.key === "priceToBook")!;
   assert.equal(pb.value, null, "定義域外の PBR がスコアに入った");
 });
+
+test("ZERO-011 (再検証): #97 以降に直した PER を、移行で消さない", () => {
+  // #97 以降・目印導入前に取得: PER は既に作り直してあり、出所は derived:
+  const afterFix = fund({
+    ...gskStored(), trailingEps: 1.0, forwardEps: 1.1, trailingPE: 15, forwardPE: 15 / 1.1, earningsYield: 1 / 15,
+    fieldSources: {
+      priceToBook: "yahoo:defaultKeyStatistics",
+      trailingPE: "derived:株価(GBp→GBP)/EPS (Yahoo 値が100倍ずれていた)",
+      forwardPE: "derived:株価(GBp→GBP)/EPS (Yahoo 値が100倍ずれていた)",
+      earningsYield: "derived:1/PER",
+    },
+  });
+  const out = migrateStoredFundamentals(afterFix, { last: 1500, currency: "GBp" });
+  assert.equal(out.trailingPE, 15, "直した PER が消えた");
+  assert.ok(near(out.forwardPE, 15 / 1.1));
+  assert.ok(near(out.earningsYield, 1 / 15), "PER から益利回りを作り直せていない");
+});
+
+test("ZERO-011 (再検証): 単位を検算できない記録に何度当てても、PER は残り、出所の文字列は伸びない", () => {
+  let f = fund({
+    ...gskStored(), sharesOutstanding: null, trailingEps: 1.0, trailingPE: 15,
+    fieldSources: { marketCap: "yahoo:summaryDetail", trailingPE: "derived:株価(GBp→GBP)/EPS (Yahoo 値が100倍ずれていた)" },
+  });
+  const lengths: number[] = [];
+  for (let i = 0; i < 4; i++) {
+    f = migrateStoredFundamentals(f, { last: 1500, currency: "GBp" });
+    lengths.push(f.fieldSources.marketCap.length);
+    assert.equal(f.trailingPE, 15, `${i + 1} 回目で PER が消えた`);
+    assert.equal(f.unitNormalization, undefined, "検算できないのに目印を付けた");
+  }
+  assert.equal(new Set(lengths).size, 1, `出所の文字列が伸びた: ${lengths.join(", ")}`);
+});

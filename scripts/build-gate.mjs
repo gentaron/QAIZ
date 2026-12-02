@@ -47,13 +47,39 @@ export function resolveCommit(run, env) {
 }
 
 /**
- * 追跡中のファイルの変更 **と未追跡のファイル** があれば dirty。未追跡でも public/ に置けば
- * 成果物としてアップロードされるので、コミットと一致しない (独立検証で確認)。.gitignore 済みは除く
+ * 成果物の入力になりうる未追跡のファイルか。public/ (静的アセットとしてアップロード)、src/ と scripts/
+ * (バンドルとビルド)、ルート直下 (wrangler の設定ファイル等) だけを数える。
+ * research/ や lab/ の出力のように成果物に入らないものでは止めない (再検証の指摘)
+ */
+export function untrackedAffectsBuild(p) {
+  return !p.includes("/") || /^(src|public|scripts)\//.test(p);
+}
+
+/** 変更の内訳。tracked = 追跡中のファイルの変更、untracked = 成果物に入りうる未追跡のファイル */
+export function workingTreeChanges(run) {
+  const out = run("git", ["status", "--porcelain", "--untracked-files=all"]);
+  const tracked = [];
+  const untracked = [];
+  for (const line of out.split("\n")) {
+    if (!line.trim()) continue;
+    const p = line.slice(3).trim();
+    if (!p || p === OUT_REL) continue;
+    if (line.startsWith("??")) {
+      if (untrackedAffectsBuild(p)) untracked.push(p);
+    } else tracked.push(p);
+  }
+  return { tracked, untracked };
+}
+
+/**
+ * 追跡中のファイルの変更、または成果物に入りうる未追跡のファイルがあれば dirty。
+ * 未追跡でも public/ に置けばアップロードされるので、コミットと一致しない (独立検証で確認)。
+ * 確認できなければ null (clean と見なさない)
  */
 export function isDirty(run) {
   try {
-    const out = run("git", ["status", "--porcelain", "--untracked-files=all"]);
-    return out.split("\n").map((l) => l.slice(3).trim()).filter((p) => p && p !== OUT_REL).length > 0;
+    const { tracked, untracked } = workingTreeChanges(run);
+    return tracked.length + untracked.length > 0;
   } catch {
     return null;
   }
@@ -96,7 +122,15 @@ function main() {
   const checks = [];
   if (mode === "release") {
     if (!commit) fail("ビルドするコミットを特定できない (git も CI の環境変数も無い)。由来の分からない成果物は出さない");
-    if (dirty !== false) fail(dirty === null ? "作業ツリーの状態を確認できない" : "追跡中のファイルに未コミットの変更がある。コミットと一致しない成果物は出さない");
+    if (dirty === null) fail("作業ツリーの状態を確認できない");
+    if (dirty) {
+      const { tracked, untracked } = workingTreeChanges(run);
+      const parts = [
+        ...(tracked.length ? [`未コミットの変更: ${tracked.slice(0, 5).join(", ")}`] : []),
+        ...(untracked.length ? [`成果物に入りうる未追跡のファイル: ${untracked.slice(0, 5).join(", ")}`] : []),
+      ];
+      fail(`${parts.join(" / ")}。コミットと一致しない成果物は出さない`);
+    }
     if (upstreamVerified(env, commit)) {
       gate = "verified-upstream";
       checks.push("github-actions:verify");

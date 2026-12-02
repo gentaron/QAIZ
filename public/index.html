@@ -2802,23 +2802,26 @@ function classifyCopyPage(p) {
 }
 const COPY_PAGE_LABEL = { ok: "完了", loading: "読み込み未完了", error: "エラー" };
 // 画面が読み込んだデータセットごとの時刻。全ページに共通の時点は無いので、統一時刻を作らずに並べる
-// [S のキー, 名前, 下位キー]。予測検証は 2 つの取得 (r002 / fc) をまとめて持つので分けて見る
+// [S のキー, 名前, 下位キー, null が「取得失敗」を意味するか]。
+// 予測検証は 2 つの取得 (r002 / fc) をまとめて持つので分けて見る。
+// null の意味はデータセットで違う: 概況とスクリーナーは最初から null (未読込)。
+// 相関レポート・収集状態・予測検証は、取得に失敗したときに null を入れる (loadCorrReport / loadQuality / loadValidation)
 const COPY_DATASETS = [
   ["overview", "概況"], ["expectations", "期待の検証"], ["quality", "データ品質"],
-  ["validation", "予測検証: R002", "r002"], ["validation", "予測検証: 予測履歴", "fc"],
-  ["physical", "現実世界"], ["physStatus", "現実世界の収集状態"], ["social", "SNS"], ["corrReport", "相関レポート"],
-  ["calendar", "予定"], ["almanac", "暦"], ["screener", "スクリーナー"],
+  ["validation", "予測検証: R002", "r002", true], ["validation", "予測検証: 予測履歴", "fc", true],
+  ["physical", "現実世界"], ["physStatus", "現実世界の収集状態", null, true], ["social", "SNS"],
+  ["corrReport", "相関レポート", null, true], ["calendar", "予定"], ["almanac", "暦"], ["screener", "スクリーナー"],
 ];
 const COPY_TIME_KEYS = ["generatedAt", "asOf", "fetchedAt", "updatedAt", "at"];
 function datasetCatalog(state) {
-  return COPY_DATASETS.map(([top, name, sub]) => {
+  return COPY_DATASETS.map(([top, name, sub, nullIsFailure]) => {
     const key = sub ? `${top}.${sub}` : top;
     const parent = state[top];
     const tried = sub ? parent && typeof parent === "object" && sub in parent : top in state;
     const d = sub ? (parent && typeof parent === "object" ? parent[sub] : undefined) : parent;
     // 取得を試みて失敗した読み込みは null を入れる (loadCorrReport / loadQuality / loadValidation)。
     // 一度も試していない undefined とは区別する
-    if (d === null && tried) return { key, name, status: "取得失敗", at: null };
+    if (d === null && tried && nullIsFailure) return { key, name, status: "取得失敗", at: null };
     if (!d || typeof d !== "object") return { key, name, status: "未読込", at: null };
     if (d.__error) return { key, name, status: "取得失敗", at: null };
     const k = COPY_TIME_KEYS.find((t) => typeof d[t] === "string" && !Number.isNaN(Date.parse(d[t])));

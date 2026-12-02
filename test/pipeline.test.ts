@@ -507,3 +507,33 @@ test("品質: 決算通貨の被覆は、取引通貨で代用した値を数え
   assert.equal(q.fundamentalsFieldCoverage!.currency, 0.5, "代用・出所不明を決算通貨として数えた");
   assert.equal(q.fundamentalsFieldCoverage!.currencyFallback, 0.25);
 });
+
+test("パイプライン: レコードの分割片が欠けた (壊れた) ストアを空と見なさず、中断して上書きしない (ZERO-024)", async (t) => {
+  installFetch();
+  t.after(() => { globalThis.fetch = realFetch; });
+  const { env, storage } = makeEnv();
+  await runPipeline(env, { shard: shardOf("^GSPC") });
+  const parts = [...storage.data.keys()].filter((k) => k.startsWith("records:v2") && k !== "records:v2");
+  assert.ok(parts.length > 0, "テストの前提: 分割片がある");
+  const snapshot = new Map(storage.data);
+  storage.data.delete(parts[0]);
+  await assert.rejects(runPipeline(env, { shard: shardOf("XLK") }), /load-records failed; nothing overwritten/);
+  for (const k of parts.slice(1)) assert.equal(storage.data.get(k), snapshot.get(k), `${k} が上書きされた`);
+  assert.deepEqual(storage.data.get("records:v2"), snapshot.get("records:v2"));
+});
+
+test("パイプライン: 価格系列の保存失敗を黙殺せず、種類別に数える", async (t) => {
+  installFetch();
+  t.after(() => { globalThis.fetch = realFetch; });
+  const { env, storage } = makeEnv();
+  const { loadMeta } = await import("../src/storage.ts");
+  const put = storage.put.bind(storage);
+  storage.put = async (k: string | Record<string, unknown>, v?: unknown) => {
+    const keys = typeof k === "string" ? [k] : Object.keys(k);
+    if (keys.some((x) => x.startsWith("bars:"))) throw new Error("simulated series write failure");
+    return put(k, v);
+  };
+  await runPipeline(env, { shard: shardOf("^GSPC") });
+  const m = (await loadMeta(env))!.meta;
+  assert.ok((m.errorByKind!["save-series"] ?? 0) > 0, JSON.stringify(m.errorByKind));
+});

@@ -5,3 +5,5 @@ export function resolveCommit(run: Runner, env: Record<string, string | undefine
 export function isDirty(run: Runner): boolean | null;
 export function renderBuildInfo(info: Record<string, unknown>): string;
 export function upstreamVerified(env: Record<string, string | undefined>, commit: string | null): boolean;
+export function untrackedAffectsBuild(path: string): boolean;
+export function workingTreeChanges(run: Runner): { tracked: string[]; untracked: string[] };

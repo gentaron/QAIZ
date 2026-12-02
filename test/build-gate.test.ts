@@ -39,6 +39,10 @@ test("gate: 生成ファイル自身の変更は無視し、それ以外の追�
   assert.equal(isDirty(st(" M src/build-info.ts\n M src/index.ts\n")), true);
   // 未追跡のファイルも成果物に入りうる (public/ に置けばアップロードされる)
   assert.equal(isDirty(st("?? public/untracked.html\n")), true);
+  assert.equal(isDirty(st("?? src/new.ts\n")), true);
+  assert.equal(isDirty(st("?? wrangler.jsonc\n")), true, "ルート直下の未追跡ファイル (設定) は成果物に効きうる");
+  // 成果物に入らない研究の出力では止めない
+  assert.equal(isDirty(st("?? research/experiments/R001_x.json\n?? lab/out.csv\n")), false);
   assert.equal(isDirty(gitOk({})), null, "確認できなければ null (clean と見なさない)");
 });
 

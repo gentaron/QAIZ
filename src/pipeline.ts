@@ -520,9 +520,12 @@ export async function runPipeline(
       fetchedSeries.set(s.symbol, s);
       hotRefreshed++;
     }
-    await kvPut(env, HOT_CURSOR_KEY, next).catch(() => {});
+    await kvPut(env, HOT_CURSOR_KEY, next).catch((e) => { errors.push(`save-hot-cursor:${errorLabel(e, 60)}`); });
   }
-  await Promise.all([...fetchedSeries.values()].map((s) => saveSeries(env, s).catch(() => {})));
+  // 価格系列の保存失敗も数える (黙殺していた: 再検証の指摘)。失敗した系列は次回の分析で古い系列が使われる
+  await Promise.all([...fetchedSeries.values()].map((s) => saveSeries(env, s).catch((e) => {
+    errors.push(`save-series:${s.symbol}:${errorLabel(e, 60)}`);
+  })));
 
   /* ---------- 4.5 PIT ジャーナルへの記録 ----------
    *
@@ -549,7 +552,10 @@ export async function runPipeline(
     }
   }
   // 保持期限を過ぎた日付を少しずつ掃除する。失敗しても分析は続ける。
-  const pruned = await prunePit(env).catch(() => ({ deleted: 0, cutoff: "" }));
+  const pruned = await prunePit(env).catch((e) => {
+    errors.push(`pit-prune:${errorLabel(e, 60)}`);
+    return { deleted: 0, cutoff: "" };
+  });
 
   phase("hot+pit");
   /* ---------- 5. 分析 ----------
@@ -570,7 +576,10 @@ export async function runPipeline(
     loaded = await loadRecordsWithSource(env);
   } catch (e) {
     const failure = { at: new Date().toISOString(), shard, stage: "load-records", error: errorLabel(e, 120) };
-    await kvPut(env, LAST_FAILURE_KEY, failure).catch(() => {});
+    // 失敗した Durable Object に書くので、この記録も失われうる (再検証の指摘)。
+    // ログ (wrangler tail / Workers のログ) には必ず出し、DO への記録はできる範囲で残す
+    console.error("pipeline aborted", JSON.stringify(failure));
+    await kvPut(env, LAST_FAILURE_KEY, failure).catch((w) => console.error("abort record not saved", String(w)));
     throw new Error(`load-records failed; nothing overwritten (shard ${shard}): ${failure.error}`);
   }
   const { records: previous, legacy: legacyRecords } = loaded;

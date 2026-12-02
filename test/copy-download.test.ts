@@ -154,6 +154,10 @@ test("copy: データセット目録は、読込済み・時刻なし・未読�
   assert.equal(f("validation.r002").status, "取得失敗", "予測検証の片方が失敗しても読込済と出していた");
   assert.equal(f("validation.fc").status, "読込済");
   assert.equal(f("screener").status, "未読込");
+  // 概況とスクリーナーは最初から null。読み込み中・未実行を「取得失敗」と言わない (再検証の指摘)
+  const initial = datasetCatalog({ overview: null, screener: null });
+  assert.equal(initial.find((c) => c.key === "overview")!.status, "未読込");
+  assert.equal(initial.find((c) => c.key === "screener")!.status, "未読込");
   const out = await buildCopyText([{ title: "概況", status: "ok", text: "x" }], { ...info, datasets: cat } as never);
   assert.match(out.text, /データセット目録:\n  - 概況 \[overview\]: 読込済 generatedAt=2026-12-02T09:15:00.000Z/);
   assert.match(out.text, /期待の検証 \[expectations\]: 取得失敗/);

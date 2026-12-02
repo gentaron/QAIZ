@@ -172,6 +172,12 @@ const near = (a: number, b: number) => b > 0 && Math.abs(a / b - 1) <= 0.15;
  */
 export const UNIT_NORMALIZATION = "minor-unit/v1";
 
+/** 移行で消して作り直す派生項目。deriveFundamentals (put) と normalizeMinorUnit (自己資本) が必ず作り直すもの */
+const REBUILT_BY_MIGRATION = [
+  "earningsYield", "fcfYield", "evToFcf", "evToSales", "ebitdaMargin", "netDebtToEbitda",
+  "returnOnInvestedCapital", "interestCoverage", "totalEquityValue",
+] as const satisfies readonly (keyof Fundamentals)[];
+
 export function normalizeMinorUnit(f: Fundamentals, priceMinor: number | null): Fundamentals {
   const unit = f.priceCurrency ? MINOR_UNITS[f.priceCurrency] : undefined;
   if (!unit) return f;
@@ -188,7 +194,10 @@ export function normalizeMinorUnit(f: Fundamentals, priceMinor: number | null): 
     else if (near(perShare, px * unit.factor)) scale = 1 / unit.factor;
   }
   if (scale === null) {
-    src.marketCap = `${src.marketCap ?? "?"} / 単位未検算 (${tag})`;
+    // 何度当てても注記が伸びないようにする (移行の再挑戦で毎回付け足していた: 独立検証の再検証)
+    const note = `単位未検算 (${tag})`;
+    const base = src.marketCap ?? "?";
+    src.marketCap = base.includes(note) ? base : `${base} / ${note}`;
   } else {
     out.valueCurrency = unit.major;
     if (scale !== 1) {
@@ -262,15 +271,16 @@ export function migrateStoredFundamentals(f: Fundamentals, price: { last: number
   if (f.unitNormalization === UNIT_NORMALIZATION) return f;
   const pc = f.priceCurrency ?? price.currency ?? null;
   if (!pc || !MINOR_UNITS[pc]) return f;
-  // 古い式で作った派生値 (出所が derived: / skipped:) を消してから作り直す。
-  // deriveFundamentals は空欄しか埋めないので、消さないと 100 倍の PER から作った益利回りや、
-  // 古い自己資本から作った ROIC が残る (独立検証で確認)
+  // 古い式で作った派生値を消してから作り直す。deriveFundamentals は空欄しか埋めないので、消さないと
+  // 100 倍の PER から作った益利回りや、古い自己資本から作った ROIC が残る (独立検証で確認)。
+  // 消すのは「この後で必ず作り直せる」項目だけ (許可リスト)。PER・PBR は消さない:
+  // normalizeMinorUnit は Yahoo の値が無いと PER を作れないので、#97 以降に直した PER を消すと戻らない
+  // (再検証で確認: 移行で正しい PER が null になっていた)
   const cleared: Fundamentals = { ...f, priceCurrency: pc, fieldSources: { ...f.fieldSources } };
-  for (const [k, how] of Object.entries(f.fieldSources)) {
-    if (!/^(derived|skipped):/.test(how)) continue;
-    if (k in cleared && (typeof (cleared as unknown as Record<string, unknown>)[k] === "number" || (cleared as unknown as Record<string, unknown>)[k] === null)) {
-      (cleared as unknown as Record<string, unknown>)[k] = null;
-    }
+  for (const k of REBUILT_BY_MIGRATION) {
+    const how = f.fieldSources[k];
+    if (how === undefined || !/^(derived|skipped):/.test(how)) continue;
+    (cleared[k] as number | null) = null;
     delete cleared.fieldSources[k];
   }
   const out = deriveFundamentals(normalizeMinorUnit(cleared, isNum(price.last) ? price.last : null));
