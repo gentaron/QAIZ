@@ -337,3 +337,28 @@ test("品質: 古い銘柄はピア集団と再利用されたスコアカード
   const pe = missing.valuation?.metrics.find((m) => m.key === "trailingPE");
   assert.ok(!pe || pe.value === null, "欠損の PER に値が入った");
 });
+
+test("品質: 「被覆 100%」と項目別の被覆を分け、異常値は総数と種類別件数を必ず出す", async () => {
+  const { analyzeInstrument, isStale, STALE_AFTER_DAYS } = await import("../src/pipeline.ts");
+  const { computeQuality, ANOMALY_SAMPLE } = await import("../src/quality.ts");
+  const now = Date.parse("2026-12-02T08:00:00Z");
+  const end = Date.parse("2026-12-01T14:30:00Z") / 1000;
+  const bars = walk(300, 3).map((c, i) => ({ t: end - (299 - i) * 86400, o: c, h: c, l: c, c, v: 1 }));
+  const records: Record<string, InstrumentRecord> = {};
+  for (let i = 0; i < ANOMALY_SAMPLE + 10; i++) {
+    const symbol = `E${i}`;
+    const inst: Instrument = { symbol, name: symbol, nameJa: symbol, region: "US", sector: "broad",
+      role: "constituent", assetClass: "equity", currency: "USD" };
+    const r = analyzeInstrument(inst, { symbol, name: symbol, currency: "USD", bars, source: "yahoo", fetchedAt: "2026-12-02T07:00:00Z" }, null);
+    // 全銘柄にファンダのオブジェクトはあるが、FCF は半分にしか無い。PBR は全銘柄が定義域外
+    r.fundamentals = { priceToBook: 142, freeCashflowValue: i % 2 === 0 ? 1e9 : null } as Fundamentals;
+    records[symbol] = r;
+  }
+  const q = computeQuality(records, [] as never, now, isStale, STALE_AFTER_DAYS);
+  assert.equal(q.fundamentalsCoverage, 1);
+  assert.equal(q.fundamentalsFieldCoverage!.freeCashflowValue, 0.5);
+  assert.equal(q.fundamentalsFieldCoverage!.marketCap, 0, "欠損を 0 件として数える (100% にしない)");
+  assert.equal(q.anomalies!.length, ANOMALY_SAMPLE);
+  assert.equal(q.anomalyTotal, ANOMALY_SAMPLE + 10, "標本数を総数として報告している");
+  assert.equal(Object.values(q.anomalyByKind!).reduce((a, b) => a + b, 0), q.anomalyTotal);
+});

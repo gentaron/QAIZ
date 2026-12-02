@@ -9,6 +9,16 @@
  *    ファンダメンタルズは検証できない = 分析に使ってはいけない。
  */
 
+/**
+ * 異常値の分類。「値が極端」はそれだけで誤りの証拠にしない。
+ *  out-of-domain   定義域外 (価格 ≤ 0、スコア計算の定義域の外)
+ *  unit-suspect    単位不一致の疑い (% と比率の取り違え等)
+ *  not-computable  計算不能 (赤字の PER など。データの誤りではない)
+ *  extreme         正常な極端値の可能性がある
+ *  unexplained     原因未特定の異常 (分割の未調整・別銘柄の取り違えの疑い)
+ */
+export type AnomalyClass = "out-of-domain" | "unit-suspect" | "not-computable" | "extreme" | "unexplained";
+
 export interface Env {
   ASSETS: Fetcher;
   AI: Ai;
@@ -759,6 +769,13 @@ export interface NewsBrief {
   sourceCount: number;
   /** AI を使えなかった理由 (使えた場合は null)。黙って劣化させない */
   degradedReason: string | null;
+  /** 失敗の分類 (src/ai/errors.ts)。AI が使えた場合は null */
+  failureClass?: string | null;
+  /**
+   * method が workers-ai でも、AI が埋めなかったので機械集計で埋めた項目。
+   * 出所の違う値が同じ見出しの下に並ぶので、どれがそうかを必ず開示する
+   */
+  ruleFilled?: string[];
 }
 
 /* ------------------------------------------------------------------ */
@@ -972,10 +989,19 @@ export interface Snapshot {
       hotAgeHours?: { p50: number; p90: number; max: number };
       /** 地域ごとの「市場の最新取引日」と、そこに追いついている銘柄数 */
       markets?: { region: string; latestBar: string; atLatest: number; behind: number }[];
-      /** 値として怪しいもの (推定で直さず、列挙するだけ) */
-      anomalies?: { symbol: string; kind: string; value: number | null }[];
-      /** ファンダメンタルズが取れている個別株の割合 */
+      /**
+       * 値として怪しいもの (推定で直さず、列挙するだけ)。保存量の上限 (DO 1 値 128 KiB) のため
+       * 先頭 ANOMALY_SAMPLE 件だけ。総数は anomalyTotal、種類別は anomalyByKind に必ず出す
+       */
+      anomalies?: { symbol: string; kind: string; class?: AnomalyClass; value: number | null }[];
+      /** 検出した異常の総数 (anomalies は標本) */
+      anomalyTotal?: number;
+      /** 種類 (kind) 別の件数。標本に入らなかった分も数える */
+      anomalyByKind?: Record<string, number>;
+      /** ファンダメンタルズのオブジェクトが 1 項目でもある個別株の割合 (項目が揃っている割合ではない) */
       fundamentalsCoverage?: number | null;
+      /** 主要項目ごとの被覆率。「被覆 100%」でも FCF が無い、という食い違いを見えるようにする */
+      fundamentalsFieldCoverage?: Record<string, number>;
     };
     /** 予測履歴: 今回記録した件数と、満期が来て採点した件数 */
     forecasts?: { recorded: number; scored: number };
