@@ -30,6 +30,7 @@ import {
   QUALITY_METRICS,
   VALUATION_METRICS,
   buildScorecards,
+  migrateStoredFundamentals,
 } from "./analytics/fundamentals.ts";
 import {
   EQUITY_MIN_COVERAGE,
@@ -47,6 +48,7 @@ import { rotationPoint } from "./analytics/rotation.ts";
 import { generateSignals } from "./analytics/signals.ts";
 import { computeTechnicals, sparkline } from "./analytics/technicals.ts";
 import {
+  CorruptValueError,
   kvGet,
   kvPut,
   loadMeta,
@@ -101,6 +103,8 @@ export const NEWS_EVERY = 4;
 const NEWS_MAX_AGE_MS = 3 * 3600_000;
 
 const HOT_CURSOR_KEY = "cursor:hot:v1";
+/** 中断した回の記録 (前回のレコードを読めなかった等)。/api/quality で見える */
+export const LAST_FAILURE_KEY = "run:last-failure:v1";
 
 /**
  * 指数・マクロ・セクター代表 (約 100 本)。個別株と同じ 24 時間周期で回すと、
@@ -282,6 +286,20 @@ export function isStale(rec: InstrumentRecord, now: number): boolean {
 
 const STALE_WARNING = `価格が ${STALE_AFTER_DAYS} 日以上更新されていないため、順位から除外`;
 
+/**
+ * エラーの種類別件数。種類はラベルの ":" より前 (yahoo / stooq / no-price / fundamentals …)。
+ * 予算切れは FetchBudget が別に数えた総数を "budget-skip" に入れる (標本の上限で切れないように)
+ */
+export function summarizeErrors(errors: string[], budgetSkipped = 0): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const e of errors) {
+    const k = e.split(":")[0] || "unknown";
+    out[k] = (out[k] ?? 0) + 1;
+  }
+  if (budgetSkipped > 0) out["budget-skip"] = (out["budget-skip"] ?? 0) + budgetSkipped;
+  return out;
+}
+
 export function applyCrossSection(
   records: Record<string, InstrumentRecord>,
   weightsJson: string | undefined,
@@ -421,6 +439,14 @@ export async function runPipeline(
   opts: PipelineOptions = {}
 ): Promise<Snapshot> {
   const started = Date.now();
+  // 段階ごとの壁時計 (ZERO-009)。区切りごとに前回からの差を記録する
+  const phaseMs: Record<string, number> = {};
+  let phaseAt = started;
+  const phase = (name: string) => {
+    const t = Date.now();
+    phaseMs[name] = (phaseMs[name] ?? 0) + (t - phaseAt);
+    phaseAt = t;
+  };
   const errors: string[] = [];
   const shards = envInt(env.SHARDS, DEFAULT_SHARDS);
   // AI 呼び出し (セクターセンチメント最大 6 + 概況要約 1) の枠を先に取り置く。
@@ -442,6 +468,7 @@ export async function runPipeline(
     ? await fetchNews(budget).catch(() => [] as NewsItem[])
     : prevMeta?.news ?? [];
 
+  phase("setup+news");
   /* ---------- 2. Yahoo セッション (ファンダ取得用) ---------- */
   let session = await loadSession(env).catch(() => null);
   const needFundamentals = targets.some(wantsFundamentals);
@@ -451,6 +478,7 @@ export async function runPipeline(
     else errors.push("yahoo:crumb取得に失敗 — 今回はファンダメンタルズ無しで続行");
   }
 
+  phase("yahoo-session");
   /* ---------- 3. 価格の取得 ---------- */
   const fetched = await mapWithConcurrency(targets, 4, (inst) =>
     fetchOne(inst, budget, errors)
@@ -458,6 +486,7 @@ export async function runPipeline(
   const fetchedSeries = new Map<string, Series>();
   for (const s of fetched) if (s) fetchedSeries.set(s.symbol, s);
 
+  phase("prices");
   /* ---------- 4. ファンダメンタルズ ---------- */
   const fundamentals = new Map<
     string,
@@ -477,6 +506,7 @@ export async function runPipeline(
     });
   }
 
+  phase("fundamentals");
   /* ---------- 4.2 指数・マクロ・セクター代表の取り直し ----------
    * シャードとファンダを取り終えて余った予算を使う (2 本は Stooq への退避用に残す)。
    * ニュースを回さない回は 15 本ほど余るので、約 100 本が 2 時間あまりで一巡する。 */
@@ -491,9 +521,12 @@ export async function runPipeline(
       fetchedSeries.set(s.symbol, s);
       hotRefreshed++;
     }
-    await kvPut(env, HOT_CURSOR_KEY, next).catch(() => {});
+    await kvPut(env, HOT_CURSOR_KEY, next).catch((e) => { errors.push(`save-hot-cursor:${errorLabel(e, 60)}`); });
   }
-  await Promise.all([...fetchedSeries.values()].map((s) => saveSeries(env, s).catch(() => {})));
+  // 価格系列の保存失敗も数える (黙殺していた: 再検証の指摘)。失敗した系列は次回の分析で古い系列が使われる
+  await Promise.all([...fetchedSeries.values()].map((s) => saveSeries(env, s).catch((e) => {
+    errors.push(`save-series:${s.symbol}:${errorLabel(e, 60)}`);
+  })));
 
   /* ---------- 4.5 PIT ジャーナルへの記録 ----------
    *
@@ -520,8 +553,12 @@ export async function runPipeline(
     }
   }
   // 保持期限を過ぎた日付を少しずつ掃除する。失敗しても分析は続ける。
-  const pruned = await prunePit(env).catch(() => ({ deleted: 0, cutoff: "" }));
+  const pruned = await prunePit(env).catch((e) => {
+    errors.push(`pit-prune:${errorLabel(e, 60)}`);
+    return { deleted: 0, cutoff: "" };
+  });
 
+  phase("hot+pit");
   /* ---------- 5. 分析 ----------
    *
    * 以前は毎回 DO から **全銘柄の** 価格系列を読んでいた。~850 銘柄だと
@@ -531,9 +568,36 @@ export async function runPipeline(
    *   - 相関行列の対象
    *   - 前回の結果が無い (or 全再計算する) 銘柄
    * だけ。これらだけを小分けに読む。 */
-  const { records: previous, legacy: legacyRecords } = await loadRecordsWithSource(env).catch(
-    () => ({ records: {} as Record<string, InstrumentRecord>, legacy: false })
-  );
+  // 読み込みの失敗を「空のストア」として扱わない。以前は空として進み、このシャード以外の全銘柄を
+  // ファンダなしで作り直して保存し、保存済みのデータを上書きしていた (独立検証の指摘)。
+  // 失敗したら何も上書きせずに中断し、最後の正常なスナップショットを残す。
+  // 価格系列はこの時点で保存済みなので、今回取得した価格は失われない
+  //
+  // ただし保存値そのものが壊れている (分割片の欠け) 場合は、中断し続けても直らず更新が永久に止まる
+  // (再検証の 3 回目の指摘)。読めないデータは既に失われているので、価格系列から作り直し、
+  // そのことを記録する (ファンダは巡回の中で取り直される)。一時的な読み込み失敗は中断のまま
+  let loaded: Awaited<ReturnType<typeof loadRecordsWithSource>>;
+  let recoveredFromCorruption = false;
+  try {
+    loaded = await loadRecordsWithSource(env);
+  } catch (e) {
+    if (e instanceof CorruptValueError) {
+      const failure = { at: new Date().toISOString(), shard, stage: "records-corrupt-rebuilt", error: errorLabel(e, 120) };
+      console.error("records store corrupt; rebuilding from price series", JSON.stringify(failure));
+      await kvPut(env, LAST_FAILURE_KEY, failure).catch((w) => console.error("corruption record not saved", String(w)));
+      errors.push(`records-corrupt:${failure.error}`);
+      recoveredFromCorruption = true;
+      loaded = { records: {}, legacy: false };
+    } else {
+    const failure = { at: new Date().toISOString(), shard, stage: "load-records", error: errorLabel(e, 120) };
+    // 失敗した Durable Object に書くので、この記録も失われうる (再検証の指摘)。
+    // ログ (wrangler tail / Workers のログ) には必ず出し、DO への記録はできる範囲で残す
+    console.error("pipeline aborted", JSON.stringify(failure));
+    await kvPut(env, LAST_FAILURE_KEY, failure).catch((w) => console.error("abort record not saved", String(w)));
+    throw new Error(`load-records failed; nothing overwritten (shard ${shard}): ${failure.error}`);
+    }
+  }
+  const { records: previous, legacy: legacyRecords } = loaded;
   const records: Record<string, InstrumentRecord> = {};
 
   const benchSymbols = new Set<string>(["^GSPC"]);
@@ -610,6 +674,14 @@ export async function runPipeline(
     }
   }
 
+  // 保存時の古い式で作ったファンダを、今の単位正規化で移行する (ZERO-011)。
+  // 全レコードに当てる: 引き継いだ記録は { ...prev } で作られていてファンダが既に入っているので、
+  // 引き継ぎの分岐の中で ?? を使うと移行が一度も走らなかった (独立検証で確認)。
+  // 目印付き・補助単位でない記録には何もしない
+  for (const rec of Object.values(records)) {
+    if (rec.fundamentals) rec.fundamentals = migrateStoredFundamentals(rec.fundamentals, rec.price);
+  }
+
   applyCrossSection(records, env.FACTOR_WEIGHTS, { now: started });
 
   /* ---------- 6. 集計 ---------- */
@@ -667,6 +739,7 @@ export async function runPipeline(
   );
   const regime = computeRegime(records, breadthOf("US"), regionalTrends);
 
+  phase("analysis");
   /* ---------- 9-b. ニュース概況の要約 ---------- *
    * レジームと幅が出てからでないと「数字と突き合わせた要約」が書けないので、
    * センチメント判定より後ろに置いている。AI が使えなくても必ず値を返す。
@@ -684,6 +757,7 @@ export async function runPipeline(
     newsBrief = ruleBasedBrief(news, briefContext, "サブリクエスト予算切れで AI を呼べなかった");
   }
 
+  phase("ai-brief");
   /* ---------- 9-c. セクター見通し ---------- *
    * 外部フェッチも AI も使わない純粋な計算。予算切れでも必ず出る。
    */
@@ -714,6 +788,7 @@ export async function runPipeline(
     .map((x) => ({ symbol: x.s, label: x.inst!.nameJa, bars: x.series!.bars }));
   const correlation = correlationMatrix(corrInputs, 126);
 
+  phase("outlook+forecast+quality+correlation");
   /* ---------- 11. 保存 ---------- */
   const covered = Object.keys(records).length;
   const meta: Omit<Snapshot, "records" | "outlook"> = {
@@ -735,7 +810,7 @@ export async function runPipeline(
       aiModel: env.SENTIMENT_MODEL,
       dataSources: ["yahoo-finance", "stooq", "rss"],
       elapsedMs: Date.now() - started,
-      errors: [...errors, ...budget.skipped.map((s) => `budget-skip:${s}`)].slice(0, 30),
+      errors: [], // 保存の結果まで含めてから下で埋める
       pit: { written: pitWritten, pruned: pruned.deleted },
       newsRefreshed: newsRun,
       hotRefreshed,
@@ -748,14 +823,35 @@ export async function runPipeline(
   // 1 値あたりの上限 (128 KiB) に当たるので、別キーに分けて保存する。
   // 銘柄レコードは 1 銘柄 1 キーではなく束ねて保存する (DO 無料枠の書き込み行数対策。
   // storage.ts の冒頭を参照)。
-  await Promise.all([
-    saveMeta(env, meta),
-    saveOutlook(env, outlook),
-    saveRecords(env, records, { dropLegacy: legacyRecords }).catch((e) => {
-      errors.push(`save-records:${errorLabel(e, 60)}`);
-      return 0;
-    }),
-  ]);
+  // 銘柄レコードを先に保存し、その成否を meta に書いてから meta を保存する。
+  // 以前は 3 つを並行に保存していたので、レコードの保存失敗が meta の errors に入らず、
+  // 新しい meta と古いレコードの組み合わせが「正常な更新」として公開されていた
+  let recordsSaved = true;
+  await saveRecords(env, records, { dropLegacy: legacyRecords }).catch((e) => {
+    recordsSaved = false;
+    errors.push(`save-records:${errorLabel(e, 60)}`);
+    return 0;
+  });
+  phase("save-records");
+  // 見通しも meta より先に保存し、成否を meta に書く。meta は最後に書く (確定の印)。
+  // 以前は meta と並行に保存していたので、見通しだけ失敗しても meta は正常として保存され、失敗は残らなかった
+  let outlookSaved = true;
+  await saveOutlook(env, outlook).catch((e) => {
+    outlookSaved = false;
+    errors.push(`save-outlook:${errorLabel(e, 60)}`);
+  });
+  const allErrors = [...errors, ...budget.skipped.map((s) => `budget-skip:${s}`)];
+  meta.meta.errors = allErrors.slice(0, 30);
+  meta.meta.errorTotal = errors.length + budget.skippedCount;
+  meta.meta.errorByKind = summarizeErrors(errors, budget.skippedCount);
+  meta.meta.budgetSkippedTotal = budget.skippedCount;
+  meta.meta.budgetSkippedByKind = { ...budget.skippedByKind };
+  meta.meta.recordsSaved = recordsSaved;
+  if (recoveredFromCorruption) meta.meta.recordsRebuiltFromCorruption = true;
+  meta.meta.outlookSaved = outlookSaved;
+  meta.meta.phaseMs = phaseMs;
+  meta.meta.elapsedMs = Date.now() - started;
+  await saveMeta(env, meta);
 
   return { ...meta, outlook, records };
 }

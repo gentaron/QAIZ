@@ -182,6 +182,9 @@ async function rpc<T>(env: Env, body: RpcRequest): Promise<T> {
     method: "POST",
     body: JSON.stringify(body),
   });
+  // エラー応答 ({error} の 400 等) を値として読まない。読むと mget の values が空になり、
+  // 全分割片が「欠けた」ように見えて CorruptValueError → 破壊的な作り直し、に化けうる (4 回目の検証の指摘)
+  if (!res.ok) throw new Error(`store rpc ${body.op}: HTTP ${res.status}`);
   return res.json<T>();
 }
 
@@ -269,7 +272,15 @@ export async function kvPutLarge(env: Env, key: string, value: unknown): Promise
  * 分割保存した値を読む。ヘッダでない値がそのまま入っていれば
  * (分割保存を始める前の旧形式) それをそのまま返す。
  */
-export async function kvGetLarge<T>(env: Env, key: string): Promise<T | null> {
+/** 分割保存の値が壊れている (片の欠け・長さの不一致)。一時的な読み込み失敗とは区別する */
+export class CorruptValueError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "CorruptValueError";
+  }
+}
+
+export async function kvGetLarge<T>(env: Env, key: string, opts: { strict?: boolean } = {}): Promise<T | null> {
   const head = await kvGet<unknown>(env, key);
   if (head === null || head === undefined) return null;
   if (!isLargeHeader(head)) return head as T;
@@ -278,11 +289,18 @@ export async function kvGetLarge<T>(env: Env, key: string): Promise<T | null> {
   let text = "";
   for (const k of keys) {
     const part = got[k];
-    // 片が欠けていたら壊れた値を返さない (途中で切れた JSON を読むより null のほうが安全)
-    if (typeof part !== "string") return null;
+    // 片が欠けていたら壊れた値を返さない (途中で切れた JSON を読むより null のほうが安全)。
+    // strict なら「無い」と「壊れている」を区別して例外にする (読めなかったものを空として扱わない)
+    if (typeof part !== "string") {
+      if (opts.strict) throw new CorruptValueError(`${key}: 分割片 ${k} が無い (保存値が壊れている)`);
+      return null;
+    }
     text += part;
   }
-  if (text.length !== head.chars) return null;
+  if (text.length !== head.chars) {
+    if (opts.strict) throw new CorruptValueError(`${key}: 長さが合わない (${text.length} ≠ ${head.chars})`);
+    return null;
+  }
   return JSON.parse(text) as T;
 }
 
@@ -312,7 +330,8 @@ export async function loadRecords(env: Env): Promise<Record<string, InstrumentRe
 export async function loadRecordsWithSource(
   env: Env
 ): Promise<{ records: Record<string, InstrumentRecord>; legacy: boolean }> {
-  const packed = await kvGetLarge<Record<string, InstrumentRecord>>(env, RECORDS_KEY);
+  // strict: 片の欠けたレコードを「空のストア」と誤認すると、保存済みのファンダを上書きで失う (ZERO-024)
+  const packed = await kvGetLarge<Record<string, InstrumentRecord>>(env, RECORDS_KEY, { strict: true });
   if (packed) return { records: packed, legacy: false };
   const raw = await kvList<InstrumentRecord>(env, LEGACY_RECORD_PREFIX);
   const out: Record<string, InstrumentRecord> = {};

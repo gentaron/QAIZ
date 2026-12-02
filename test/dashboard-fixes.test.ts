@@ -221,3 +221,120 @@ test("PortWatch: ArcGIS の一時的な Invalid URL だけを再試行の対象�
   assert.equal(isTransientArcgisError({ error: { code: 400, message: "Invalid query parameters" } }), false);
   assert.equal(isTransientArcgisError({ features: [] }), false);
 });
+
+/* ---------------- ZERO-011: 保存済みファンダの移行 ---------------- */
+
+import { migrateStoredFundamentals, UNIT_NORMALIZATION } from "../src/analytics/fundamentals.ts";
+import { readFileSync } from "node:fs";
+
+// GSK.L 型: 株価 1,500p、GBP 決算、1 株純資産 £3.69。Yahoo の PBR はペンスで割った 406 倍のまま保存されている
+const gskStored = () => fund({
+  sharesOutstanding: 4.0e9, marketCap: 4.0e9 * 15, bookValuePerShare: 3.69, priceToBook: 1500 / 3.69,
+  freeCashflowValue: 3.0e9, fieldSources: { priceToBook: "yahoo:defaultKeyStatistics" },
+});
+
+test("ZERO-011: 修正前に保存された GBp 銘柄の PBR を、株価と 1 株純資産から作り直す", () => {
+  const out = migrateStoredFundamentals(gskStored(), { last: 1500, currency: "GBp" });
+  assert.ok(near(out.priceToBook, 15 / 3.69), String(out.priceToBook));
+  assert.equal(out.unitNormalization, UNIT_NORMALIZATION);
+  assert.equal(out.valueCurrency, "GBP");
+  assert.ok(near(out.fcfYield, 3.0e9 / (4.0e9 * 15)), "検算できた銘柄は FCF 利回りも計算される");
+});
+
+test("ZERO-011: 移行は 1 回だけ (目印があれば何もしない)。2 回当てても値は変わらない", () => {
+  const once = migrateStoredFundamentals(gskStored(), { last: 1500, currency: "GBp" });
+  const twice = migrateStoredFundamentals(once, { last: 1600, currency: "GBp" });
+  assert.equal(twice, once, "目印があるのに作り直した");
+  // 目印を外して強制的にもう一度当てても、PBR を 100 で割り直したりはしない (冪等)
+  const forced = migrateStoredFundamentals({ ...once, unitNormalization: undefined }, { last: 1500, currency: "GBp" });
+  assert.ok(near(forced.priceToBook, once.priceToBook!));
+  assert.ok(near(forced.marketCap, once.marketCap!), "時価総額を二重に 100 で割った");
+});
+
+test("ZERO-011: priceCurrency の無い古い記録は、取得元が返した価格系列の通貨で判断する", () => {
+  const old = gskStored();
+  delete old.priceCurrency;
+  const out = migrateStoredFundamentals(old, { last: 1500, currency: "GBp" });
+  assert.ok(near(out.priceToBook, 15 / 3.69));
+  // 価格系列の通貨も分からなければ、仮定せずに触らない
+  const unknown = migrateStoredFundamentals(old, { last: 1500, currency: null });
+  assert.equal(unknown, old);
+});
+
+test("ZERO-011: EUR 決算 (ULVR.L 型)・USD 決算 (BP.L 型) は作り直せないので、100 倍の値を残さず null にする", () => {
+  for (const ccy of ["EUR", "USD"]) {
+    const out = migrateStoredFundamentals({ ...gskStored(), currency: ccy, priceToBook: 790.25 }, { last: 1500, currency: "GBp" });
+    assert.equal(out.priceToBook, null, ccy);
+    assert.match(out.fieldSources.priceToBook, /^skipped:/);
+  }
+});
+
+test("ZERO-011: 補助単位でない銘柄には何もしない (目印も付けない)", () => {
+  const us = fund({ priceCurrency: "USD", currency: "USD", priceToBook: 0.0011 });
+  assert.equal(migrateStoredFundamentals(us, { last: 480, currency: "USD" }), us);
+});
+
+test("ZERO-011: 移行は古い式で作った派生値 (益利回り・自己資本) も作り直す", () => {
+  // 100 倍の PER (1500) と、そこから作った益利回り (1/1500) が保存されている形
+  const old = fund({
+    ...gskStored(), trailingEps: 1.0, trailingPE: 1500, earningsYield: 1 / 1500, totalEquityValue: 1,
+    fieldSources: { priceToBook: "yahoo:defaultKeyStatistics", earningsYield: "derived:1/PER", totalEquityValue: "derived:時価総額/PBR" },
+  });
+  const out = migrateStoredFundamentals(old, { last: 1500, currency: "GBp" });
+  assert.ok(near(out.trailingPE, 15), String(out.trailingPE));
+  assert.ok(near(out.earningsYield, 1 / 15), `益利回りが古い PER のまま: ${out.earningsYield}`);
+  assert.ok(near(out.totalEquityValue, (4.0e9 * 15) / (15 / 3.69)), `自己資本が古いまま: ${out.totalEquityValue}`);
+});
+
+test("ZERO-011: 時価総額の単位を検算できなかった記録には目印を付けず、次の回に再挑戦する", () => {
+  // 株価が保存時から大きく動いた (1500p → 3000p) ので、時価総額 ÷ 株数 が株価と合わない
+  const out = migrateStoredFundamentals(gskStored(), { last: 3000, currency: "GBp" });
+  assert.equal(out.unitNormalization, undefined);
+  assert.equal(out.valueCurrency, undefined);
+});
+
+/* ---------------- ZERO-012: 定義域外の PBR は順位に入らない ---------------- */
+
+import { buildScorecards, VALUATION_METRICS } from "../src/analytics/fundamentals.ts";
+
+test("ZERO-012: PBR 0.0011 倍 (BRK-B 型) は欠損として扱い、割安の根拠にしない", () => {
+  const peers = Array.from({ length: 8 }, (_, i) => ({
+    symbol: `P${i}`, fundamentals: fund({ priceCurrency: "USD", currency: "USD", priceToBook: 1 + i, trailingPE: 10 + i, forwardPE: 10 + i }), consensus: null,
+  }));
+  peers.push({ symbol: "BRK-B", fundamentals: fund({ priceCurrency: "USD", currency: "USD", priceToBook: 0.0011, trailingPE: 12, forwardPE: 12 }), consensus: null });
+  const cards = buildScorecards(peers, VALUATION_METRICS);
+  const pb = cards.get("BRK-B")!.metrics.find((m) => m.key === "priceToBook")!;
+  assert.equal(pb.value, null, "定義域外の PBR がスコアに入った");
+});
+
+test("ZERO-011 (再検証): #97 以降に直した PER を、移行で消さない", () => {
+  // #97 以降・目印導入前に取得: PER は既に作り直してあり、出所は derived:
+  const afterFix = fund({
+    ...gskStored(), trailingEps: 1.0, forwardEps: 1.1, trailingPE: 15, forwardPE: 15 / 1.1, earningsYield: 1 / 15,
+    fieldSources: {
+      priceToBook: "yahoo:defaultKeyStatistics",
+      trailingPE: "derived:株価(GBp→GBP)/EPS (Yahoo 値が100倍ずれていた)",
+      forwardPE: "derived:株価(GBp→GBP)/EPS (Yahoo 値が100倍ずれていた)",
+      earningsYield: "derived:1/PER",
+    },
+  });
+  const out = migrateStoredFundamentals(afterFix, { last: 1500, currency: "GBp" });
+  assert.equal(out.trailingPE, 15, "直した PER が消えた");
+  assert.ok(near(out.forwardPE, 15 / 1.1));
+  assert.ok(near(out.earningsYield, 1 / 15), "PER から益利回りを作り直せていない");
+});
+
+test("ZERO-011 (再検証): 単位を検算できない記録に何度当てても、PER は残り、出所の文字列は伸びない", () => {
+  let f = fund({
+    ...gskStored(), sharesOutstanding: null, trailingEps: 1.0, trailingPE: 15,
+    fieldSources: { marketCap: "yahoo:summaryDetail", trailingPE: "derived:株価(GBp→GBP)/EPS (Yahoo 値が100倍ずれていた)" },
+  });
+  const lengths: number[] = [];
+  for (let i = 0; i < 4; i++) {
+    f = migrateStoredFundamentals(f, { last: 1500, currency: "GBp" });
+    lengths.push(f.fieldSources.marketCap.length);
+    assert.equal(f.trailingPE, 15, `${i + 1} 回目で PER が消えた`);
+    assert.equal(f.unitNormalization, undefined, "検算できないのに目印を付けた");
+  }
+  assert.equal(new Set(lengths).size, 1, `出所の文字列が伸びた: ${lengths.join(", ")}`);
+});

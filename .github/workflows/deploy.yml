@@ -79,6 +79,8 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           DEPLOY_SHA: ${{ github.sha }}
+          # verify ジョブが同じコミットを検査済み。ビルドゲートはこれと一致するときだけ再検査を省く
+          QAIZ_VERIFIED_SHA: ${{ github.sha }}
         run: |
           set -o pipefail
           # 検証したコミットを Worker 自身に持たせ、/api/health で照合できるようにする
@@ -103,7 +105,7 @@ jobs:
           node --input-type=module -e '
             import { readFileSync } from "node:fs";
             const h = JSON.parse(readFileSync(process.env.RUNNER_TEMP + "/qaiz-health.json", "utf8"));
-            if (h.build?.commit !== process.env.DEPLOY_SHA)
+            if (h.build?.commit !== process.env.DEPLOY_SHA || h.build?.verified !== true)
               throw new Error("Live Worker commit " + h.build?.commit + " != verified " + process.env.DEPLOY_SHA +
                 " (Cloudflare Workers Builds may have redeployed without provenance)");
             console.log("Live commit verified:", h.build.commit);

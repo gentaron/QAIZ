@@ -5,7 +5,7 @@ import path from "node:path";
 import { buildState, stateChange, SCHEMA, MAX_TRENDS } from "../src/worldfield/state.ts";
 import type { State } from "../src/worldfield/state.ts";
 import { capture, history, PREFIX } from "../src/worldfield/archive.ts";
-import { PHYSICAL_CRON } from "../src/index.ts";
+import { PHYSICAL_CRON } from "../src/crons.ts";
 import type { FederatedTrend, WorldFeed } from "../src/integration.ts";
 import type { Env, Snapshot } from "../src/types.ts";
 
@@ -27,7 +27,7 @@ function fakeEnv() {
       if (r.op === "get") payload = { value: store.get(r.key!) ?? null };
       if (r.op === "put") { store.set(r.key!, r.value); payload = { ok: true }; }
       if (r.op === "mget") payload = { values: Object.fromEntries((r.keys ?? []).filter((k) => store.has(k)).map((k) => [k, store.get(k)])) };
-      return { json: async () => payload } as unknown as Response;
+      return new Response(JSON.stringify(payload), { status: 200 });
     },
   };
   const env = { STORE: { idFromName: () => ({}), get: () => stub } } as unknown as Env;

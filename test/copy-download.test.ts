@@ -60,10 +60,14 @@ function loadCopyBuilders() {
     pick(/const COPY_SCHEMA = [^\n]+/),
     pick(/function classifyCopyPage\(p\) \{[\s\S]*?\n\}/),
     pick(/const COPY_PAGE_LABEL = [^\n]+/),
+    pick(/const COPY_DATASETS = \[[\s\S]*?\n\];/),
+    pick(/const COPY_TIME_KEYS = [^\n]+/),
+    pick(/function datasetCatalog\(state\) \{[\s\S]*?\n\}/),
     pick(/async function sha256Hex\(text\) \{[\s\S]*?\n\}/),
     pick(/async function buildCopyText\(pages, info\) \{[\s\S]*?\n\}/),
   ].join("\n");
-  return new Function(src + "\nreturn { classifyCopyPage, buildCopyText, COPY_SCHEMA };")() as {
+  return new Function(src + "\nreturn { classifyCopyPage, buildCopyText, COPY_SCHEMA, datasetCatalog };")() as {
+    datasetCatalog: (state: Record<string, unknown>) => { key: string; status: string; at: string | null }[];
     classifyCopyPage: (p: { renderError?: boolean; hasError?: boolean; hasLoading?: boolean }) => string;
     buildCopyText: (pages: { title: string; status: string; text: string }[], info: Record<string, string | null>) =>
       Promise<{ text: string; complete: boolean; failed: number }>;
@@ -118,4 +122,43 @@ test("copy: 未完了・エラーのページがあれば complete=false で、�
   assert.match(out.text, /==== 期待の検証 \[読み込み未完了\] ====/);
   assert.match(out.text, /単一時点の観測ではない/);
   assert.match(out.text, /コード: 不明/);
+});
+
+test("copy: スナップショット時刻は /api/meta から取り、存在しない S.meta を読まない (ZERO-004)", () => {
+  assert.doesNotMatch(html, /S\.meta &&|S\.meta\.generatedAt/);
+  assert.match(html, /const meta = await api\("\/api\/meta"\)/);
+  assert.match(html, /generatedAt: meta && meta\.generatedAt/);
+});
+
+test("copy: データセット目録は、読込済み・時刻なし・未読込・取得失敗を区別し、統一時刻を作らない", async () => {
+  const { datasetCatalog, buildCopyText } = loadCopyBuilders();
+  const cat = datasetCatalog({
+    overview: { generatedAt: "2026-12-02T09:15:00.000Z" },
+    quality: { asOf: "2026-12-02T09:00:00.000Z" },
+    physical: { series: [] },
+    expectations: { __error: "HTTP 500" },
+    calendar: { asOf: "not-a-date" },
+  });
+  const by = (k: string) => cat.find((c) => c.key === k)!;
+  assert.deepEqual([by("overview").status, by("overview").at], ["読込済", "2026-12-02T09:15:00.000Z"]);
+  assert.equal(by("quality").at, "2026-12-02T09:00:00.000Z");
+  assert.equal(by("physical").status, "読込済 (時刻なし)");
+  assert.equal(by("expectations").status, "取得失敗");
+  assert.equal(by("calendar").status, "読込済 (時刻なし)", "日付として読めない値を時刻扱いしない");
+  assert.equal(by("social").status, "未読込");
+  // 失敗した読み込みは null を入れる。未読込 (undefined) と区別して「取得失敗」
+  const failed = datasetCatalog({ corrReport: null, physStatus: null, validation: { r002: null, fc: { generatedAt: "2026-12-02T09:00:00.000Z" } } });
+  const f = (k: string) => failed.find((c) => c.key === k)!;
+  assert.equal(f("corrReport").status, "取得失敗");
+  assert.equal(f("physStatus").status, "取得失敗");
+  assert.equal(f("validation.r002").status, "取得失敗", "予測検証の片方が失敗しても読込済と出していた");
+  assert.equal(f("validation.fc").status, "読込済");
+  assert.equal(f("screener").status, "未読込");
+  // 概況とスクリーナーは最初から null。読み込み中・未実行を「取得失敗」と言わない (再検証の指摘)
+  const initial = datasetCatalog({ overview: null, screener: null });
+  assert.equal(initial.find((c) => c.key === "overview")!.status, "未読込");
+  assert.equal(initial.find((c) => c.key === "screener")!.status, "未読込");
+  const out = await buildCopyText([{ title: "概況", status: "ok", text: "x" }], { ...info, datasets: cat } as never);
+  assert.match(out.text, /データセット目録:\n  - 概況 \[overview\]: 読込済 generatedAt=2026-12-02T09:15:00.000Z/);
+  assert.match(out.text, /期待の検証 \[expectations\]: 取得失敗/);
 });

@@ -793,6 +793,7 @@ function viewOverview() {
   ensureAgendaFresh();
   const jumps = [["ov-outlook", "見通し"], ["ov-heat", "ヒートマップ"], ["ov-rank", "ランキング"], ["ov-news", "ニュース"], ["ov-market", "相場の地合い"], ["ov-data", "データ状態"]];
   return `
+  ${d.recordsError ? `<div class="banner warn">銘柄データを読み込めなかったため、銘柄の表は空になっている (データが無いのではない): ${esc(d.recordsError)}</div>` : ""}
   ${panelSummary(d)}
   <div class="jump" role="navigation" aria-label="概況内の移動">${jumps.map(([id, t]) => `<a href="#${id}" data-jump="${id}">${t}</a>`).join("")}</div>
   ${panelSchedule(S.calendar, true)}
@@ -2082,7 +2083,7 @@ function physItem(i) {
         <span>前年同期比 ${physChange(f.yoy)}</span>
         <span>直前28日比 ${physChange(f.vsPrev28)}</span>
         ${isN(share) ? `<span title="この海峡が、28 か所の積載能力の合計に占める割合 (2019年以降の平均)。観測の規模であって、市場への影響の大きさではない">物流上の規模 ${(share * 100).toFixed(1)}%</span>` : ""}
-        <span class="muted">${esc(f.lastDate || DASH)} まで (${isN(f.lagDays) ? f.lagDays + "日前" : DASH}) / 有効 ${f.days7}/7日</span>
+        <span class="muted">${(f.lastDate ? esc(f.lastDate) : DASH)} まで (${isN(f.lagDays) ? f.lagDays + "日前" : DASH}) / 有効 ${f.days7}/7日</span>
       </div>
       ${sh ? `<div class="ometa"><span style="color:var(--warn)">水準の段差: ${esc(sh.since)} ごろ、正常水準比 ${(sh.before * 100).toFixed(0)}% → ${(sh.after * 100).toFixed(0)}% に移ったまま</span></div>` : ""}
     </summary>
@@ -2107,7 +2108,7 @@ function viewPhysical() {
   const events = b.events.map((e) => `<tr>
       <td class="l">${esc(e.t.slice(0, 10))}</td>
       <td class="l" style="white-space:normal">${e.url ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.title)}</a>` : esc(e.title)}</td>
-      <td class="l">${esc(e.alert || DASH)}</td>
+      <td class="l">${(e.alert ? esc(e.alert) : DASH)}</td>
       <td class="l" style="white-space:normal">${e.near.length ? e.near.map((n) => `${esc(n.hub)} (${n.km}km)`).join("、") : '<span class="muted">近くに集積地なし</span>'}</td>
       <td class="l" style="white-space:normal">${physMarket(e.market)}</td></tr>`).join("");
   return `
@@ -2115,7 +2116,7 @@ function viewPhysical() {
     <h3>現実世界の観測 <span class="hint">金融市場の外で起きていること / 仮説・未検証</span></h3>
     <div class="pad small" style="line-height:1.7">
       ${esc(b.note)}
-      <div class="muted" style="margin-top:6px">観測 ${b.coverage.series} 系列 (うち ${isN(b.coverage.withBaseline) ? b.coverage.withBaseline : 0} 系列は ${b.baselinePeriod ? b.baselinePeriod.first_year + "〜" + b.baselinePeriod.last_year + " 年" : "過去"}の正常水準と比較。残りは基準不足) / 最新の観測日 ${esc(b.coverage.newest || DASH)}。色は増減を表すだけで、良し悪しではありません。</div>
+      <div class="muted" style="margin-top:6px">観測 ${b.coverage.series} 系列 (うち ${isN(b.coverage.withBaseline) ? b.coverage.withBaseline : 0} 系列は ${b.baselinePeriod ? b.baselinePeriod.first_year + "〜" + b.baselinePeriod.last_year + " 年" : "過去"}の正常水準と比較。残りは基準不足) / 最新の観測日 ${(b.coverage.newest ? esc(b.coverage.newest) : DASH)}。色は増減を表すだけで、良し悪しではありません。</div>
     </div>
   </div>
   <div class="gap"></div>
@@ -2281,6 +2282,7 @@ function viewQuality() {
   const d = S.quality;
   if (d.__error) return `<div class="panel"><h3>データ品質</h3><div class="pad muted">${esc(d.__error)}</div></div>`;
   const q = d.quality || {};
+  const recordsBanner = d.recordsError ? `<div class="banner warn">銘柄データを読み込めなかった。銘柄単位の表 (異常値の全件など) は空になる: ${esc(d.recordsError)}</div>` : "";
   const age = (a) => a ? `中央値 ${a.p50} 時間 / 90% が ${a.p90} 時間以内 / 最大 ${a.max} 時間` : DASH;
   const marketRows = q.markets || [];
   const matched = marketRows.reduce((sum, m) => sum + m.atLatest, 0);
@@ -2291,7 +2293,7 @@ function viewQuality() {
     <td class="l">${esc(m.region)}</td><td class="l">${esc(m.latestBar)}</td><td>${m.atLatest}</td>
     <td class="${m.behind / tot > 0.5 ? "warn" : ""}">${m.behind}</td><td>${(m.atLatest / tot * 100).toFixed(0)}%</td></tr>`; }).join("");
   const ph = S.physStatus;
-  return `
+  return `${recordsBanner}
   <div class="panel">
     <h3>データ品質 <span class="hint">この画面の数字をどこまで信じてよいか</span></h3>
     <div class="pad small" style="line-height:1.7">${esc(d.note)}</div>
@@ -2318,6 +2320,7 @@ function viewQuality() {
           <dt>古すぎて順位から除外</dt><dd class="${q.stale ? "warn" : ""}">${isN(q.stale) ? q.stale : DASH} 銘柄 (${q.staleAfterDays} 日超)</dd>
           <dt title="1 項目でも取れている個別株の割合。項目が揃っている割合ではない">ファンダの被覆 (個別株・何か 1 項目)</dt><dd>${isN(q.fundamentalsCoverage) ? (q.fundamentalsCoverage * 100).toFixed(0) + "%" : DASH}</dd>
           ${q.fundamentalsFieldCoverage ? `<dt>項目別の被覆</dt><dd class="small">${Object.entries(q.fundamentalsFieldCoverage).map(([k, v]) => `${esc(k)} ${(v * 100).toFixed(0)}%`).join(" / ")}</dd>` : ""}
+          ${q.fundamentalsNotCollected && q.fundamentalsNotCollected.length ? `<dt>取得対象外</dt><dd class="small" title="データモデルに項目が無い。取りに行って失敗したのではない">${esc(q.fundamentalsNotCollected.join(" / "))}</dd>` : ""}
         </dl>
         ${q.staleSample && q.staleSample.length ? `<div class="muted small" style="margin-top:6px">古い銘柄の例: ${q.staleSample.map(esc).join(", ")}</div>` : ""}</div>
       </div>
@@ -2335,14 +2338,20 @@ function viewQuality() {
   </div>
   <div class="gap"></div>
   <div class="panel">
-    <h3>値として怪しいもの <span class="hint">${isN(q.anomalyTotal) && q.anomalyTotal > (q.anomalies || []).length ? `検出 ${q.anomalyTotal} 件のうち先頭 ${(q.anomalies || []).length} 件を表示` : `${(q.anomalies || []).length} 件`} / 見つけるだけで、直していない</span></h3>
+    ${!("anomalyTotal" in q) ? `<div class="banner warn" style="margin:0 0 8px">このデータ品質は旧形式 (#102 より前のコードで計算) のまま保存されている。総数・分類・項目別の被覆は、新しいコードで次に収集が回るまで出ない</div>` : ""}
+    <h3>値として怪しいもの <span class="hint">${isN(q.anomalyTotal) && q.anomalyTotal > (q.anomalies || []).length ? `検出 ${q.anomalyTotal} 件のうち先頭 ${(q.anomalies || []).length} 件を表示` : `${(q.anomalies || []).length} 件`} / 見つけるだけで、直していない / <a href="/api/quality/anomalies" target="_blank" rel="noopener">全件 (JSON)</a></span></h3>
     ${q.anomalyByKind && Object.keys(q.anomalyByKind).length ? `<div class="note">種類別 (全件): ${Object.entries(q.anomalyByKind).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${esc(k)} <b>${v}</b>`).join(" / ")}。赤字の PER は「計算不能」で、データの誤りではない。</div>` : ""}
     <div class="scroll-x"><table style="font-size:11.5px"><thead><tr><th class="l">銘柄</th><th class="l">種類</th><th>値</th></tr></thead>
       <tbody>${(q.anomalies || []).map((a) => `<tr><td class="l mono click" data-sym="${esc(a.symbol)}" style="cursor:pointer">${esc(a.symbol)}</td><td class="l" style="font-family:var(--sans)">${esc(a.kind)}</td><td>${isN(a.value) ? a.value.toFixed(4) : DASH}</td></tr>`).join("") || `<tr><td class="l muted" colspan="3">該当なし</td></tr>`}</tbody></table></div>
   </div>
   <div class="gap"></div>
   <div class="panel">
-    <h3>直近の収集 <span class="hint">シャード ${d.lastRun.shard} / 外部フェッチ ${d.lastRun.fetches} 本 / ${d.lastRun.elapsedMs} ms</span></h3>
+    <h3>直近の収集 <span class="hint" title="概況の「今回のシャード」と同じ値。API の lastRun.shard は 0 始まり">今回のシャード ${isN(d.lastRun.shard) ? `${d.lastRun.shard + 1} / ${d.schedule.shards} (内部番号 ${d.lastRun.shard})` : DASH} / 外部フェッチ ${d.lastRun.fetches} 本 / ${d.lastRun.elapsedMs} ms</span></h3>
+    ${d.lastAbortedRun && (!d.generatedAt || d.lastAbortedRun.at > d.generatedAt) ? `<div class="banner warn" style="margin:6px 0">${esc(d.lastAbortedRun.at)} の収集 (シャード ${esc(String(d.lastAbortedRun.shard + 1))}) は ${esc(d.lastAbortedRun.stage)} で失敗し、何も上書きせずに中断した。画面は最後の正常な状態のまま: ${esc(d.lastAbortedRun.error)}</div>` : ""}
+    ${d.lastRun.outlookSaved === false ? `<div class="banner warn" style="margin:6px 0">この回はセクター見通しの保存に失敗した。見通しは前回のもの</div>` : ""}
+    ${d.lastRun.recordsSaved === false ? `<div class="banner warn" style="margin:6px 0">この回は銘柄レコードの保存に失敗した。画面の銘柄データは前回までのもの</div>` : ""}
+    ${d.lastRun.phaseMs ? `<div class="note">段階ごとの時間 (壁時計、CPU 時間ではない): ${Object.entries(d.lastRun.phaseMs).map(([k, v]) => `${esc(k)} ${v} ms`).join(" / ")}</div>` : ""}
+    ${d.lastRun.errorByKind && Object.keys(d.lastRun.errorByKind).length ? `<div class="note">エラーと取りこぼし (種類別・全件 ${d.lastRun.errorTotal ?? "?"} 件。下の一覧は先頭 30 件): ${Object.entries(d.lastRun.errorByKind).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${esc(k)} <b>${v}</b>`).join(" / ")}</div>` : ""}
     <div class="pad small"><div class="muted">ニュースを回したか: ${d.lastRun.newsRefreshed === null ? DASH : d.lastRun.newsRefreshed ? "はい" : "いいえ (前回の結果を引き継ぎ)"} / 指数側の追加取得: ${isN(d.lastRun.hotRefreshed) ? d.lastRun.hotRefreshed + " 本" : DASH}
       ${d.pit ? ` / PIT 記録 ${d.pit.written} 件` : ""}${d.forecasts ? ` / 予測の記録 ${d.forecasts.recorded} 件・採点 ${d.forecasts.scored} 件` : ""}</div>
       <div class="mono" style="color:var(--muted);max-height:160px;overflow:auto;margin-top:6px">${d.lastRun.errors.length ? d.lastRun.errors.map((e) => `<div>${esc(e)}</div>`).join("") : "<div>警告なし</div>"}</div></div>
@@ -2767,6 +2776,33 @@ function classifyCopyPage(p) {
   return "ok";
 }
 const COPY_PAGE_LABEL = { ok: "完了", loading: "読み込み未完了", error: "エラー" };
+// 画面が読み込んだデータセットごとの時刻。全ページに共通の時点は無いので、統一時刻を作らずに並べる
+// [S のキー, 名前, 下位キー, null が「取得失敗」を意味するか]。
+// 予測検証は 2 つの取得 (r002 / fc) をまとめて持つので分けて見る。
+// null の意味はデータセットで違う: 概況とスクリーナーは最初から null (未読込)。
+// 相関レポート・収集状態・予測検証は、取得に失敗したときに null を入れる (loadCorrReport / loadQuality / loadValidation)
+const COPY_DATASETS = [
+  ["overview", "概況"], ["expectations", "期待の検証"], ["quality", "データ品質"],
+  ["validation", "予測検証: R002", "r002", true], ["validation", "予測検証: 予測履歴", "fc", true],
+  ["physical", "現実世界"], ["physStatus", "現実世界の収集状態", null, true], ["social", "SNS"],
+  ["corrReport", "相関レポート", null, true], ["calendar", "予定"], ["almanac", "暦"], ["screener", "スクリーナー"],
+];
+const COPY_TIME_KEYS = ["generatedAt", "asOf", "fetchedAt", "updatedAt", "at"];
+function datasetCatalog(state) {
+  return COPY_DATASETS.map(([top, name, sub, nullIsFailure]) => {
+    const key = sub ? `${top}.${sub}` : top;
+    const parent = state[top];
+    const tried = sub ? parent && typeof parent === "object" && sub in parent : top in state;
+    const d = sub ? (parent && typeof parent === "object" ? parent[sub] : undefined) : parent;
+    // 取得を試みて失敗した読み込みは null を入れる (loadCorrReport / loadQuality / loadValidation)。
+    // 一度も試していない undefined とは区別する
+    if (d === null && tried && nullIsFailure) return { key, name, status: "取得失敗", at: null };
+    if (!d || typeof d !== "object") return { key, name, status: "未読込", at: null };
+    if (d.__error) return { key, name, status: "取得失敗", at: null };
+    const k = COPY_TIME_KEYS.find((t) => typeof d[t] === "string" && !Number.isNaN(Date.parse(d[t])));
+    return { key, name, status: k ? "読込済" : "読込済 (時刻なし)", at: k ? d[k] : null, field: k || null };
+  });
+}
 async function sha256Hex(text) {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -2779,9 +2815,12 @@ async function buildCopyText(pages, info) {
     "QAIZ WF — 全ページの情報",
     `形式: ${COPY_SCHEMA}`,
     `作成: ${info.createdAt}`,
-    `データ時点 (スナップショット): ${info.generatedAt || "不明"}`,
-    "注意: ページごとに取得時刻が異なる。単一時点の観測ではない。各ページの基準時刻はページ本文の表示を参照",
-    `コード: ${info.commit || "不明 (デプロイ時に SHA が注入されていない)"}`,
+    `価格・ファンダのスナップショット (/api/meta generatedAt): ${info.generatedAt || "不明 (/api/meta から取得できなかった)"}`,
+    "注意: ページごとに取得時刻が異なる。単一時点の観測ではない。データセットごとの時刻は下の目録を参照",
+    ...(info.datasets && info.datasets.length
+      ? ["データセット目録:", ...info.datasets.map((d) => `  - ${d.name} [${d.key}]: ${d.status}${d.at ? ` ${d.field}=${d.at}` : ""}`)]
+      : ["データセット目録: なし"]),
+    `コード: ${info.commit || "不明 (ビルドゲートを通っていない成果物か、/api/health を読めなかった)"}`,
     `ページ: 全 ${pages.length} / 完了 ${pages.length - bad.length} / 未完了・エラー ${bad.length}`,
     ...(bad.length ? [`未完了・エラーのページ: ${bad.map((p) => `${p.title} (${COPY_PAGE_LABEL[p.status]})`).join(", ")}`] : []),
     `本文 SHA-256 (この見出しの後の空行の次から末尾までの UTF-8): ${await sha256Hex(body)}`,
@@ -2802,6 +2841,8 @@ async function collectAll() {
   let prev = "";
   let complete = false;
   const health = await api("/api/health").catch(() => null);
+  // 以前は存在しない S.meta を読んでいたので、スナップショット時刻はいつも「不明」だった (ZERO-004)
+  const meta = await api("/api/meta").catch(() => null);
   try {
     for (let round = 0; round < 8; round++) {
       const pages = TABS.filter(([k]) => k !== "copy");
@@ -2825,7 +2866,8 @@ async function collectAll() {
       const at = new Date().toISOString();
       const built = await buildCopyText(collected, {
         createdAt: at,
-        generatedAt: S.meta && S.meta.generatedAt,
+        generatedAt: meta && meta.generatedAt,
+        datasets: datasetCatalog({ ...S, screener: SCREEN.result }),
         commit: health && health.build && health.build.commit,
       });
       if (gen !== COPY.gen) return;

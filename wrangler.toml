@@ -10,6 +10,15 @@ compatibility_date = "2025-06-01"
 workers_dev = true
 routes = [{ pattern = "minaeureka.fyi", custom_domain = true }]
 
+# ビルドゲート (scripts/build-gate.mjs)。wrangler は deploy / versions upload / dev / types の
+# どれでもこれを実行し、失敗すれば中断する。GitHub Actions・Cloudflare Workers Builds・手元の
+# どの経路でも、型検査とテストを通ったコミットでなければ本番用の成果物は作られない。
+# 成果物にはコミット SHA が埋め込まれ、/api/health と X-QAIZ-Commit ヘッダで読める。
+# 注意: TOML では表 ([build] など) の後に書いた最上位のキーは、その表の中身として読まれる。
+# 最上位のキー (name / main / routes …) は必ずこれより上に書く (test/build-gate.test.ts が検査する)
+[build]
+command = "node scripts/build-gate.mjs"
+
 # 静的ダッシュボード (public/) を Worker と同一オリジンで配信 (無料)
 [assets]
 directory = "./public"

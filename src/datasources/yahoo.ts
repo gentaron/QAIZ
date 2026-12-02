@@ -325,6 +325,11 @@ function parseFundamentals(symbol: string, r: Record<string, unknown>): Fundamen
     marketCap !== null && pb !== null && pb > 0 ? marketCap / pb : null;
   if (totalEquityValue !== null) src.totalEquityValue = "derived:時価総額/PBR";
 
+  // 決算通貨が取れないとき、取引通貨で代用している (以前から)。代用したことを記録する。
+  // 代用すると通貨不一致の判定が「一致」に寄るので、品質タブで件数を出す (ZERO-023)
+  if (fd.financialCurrency) src.currency = "yahoo:financialData.financialCurrency";
+  else if (price.currency) src.currency = "fallback:price.currency (決算通貨が取れず取引通貨で代用)";
+
   const base: Fundamentals = {
     symbol,
     asOf: new Date().toISOString(),

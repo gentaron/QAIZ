@@ -170,10 +170,18 @@ const near = (a: number, b: number) => b > 0 && Math.abs(a / b - 1) <= 0.15;
  *
  * @param priceMinor 補助単位の株価 (Yahoo price.regularMarketPrice)
  */
+export const UNIT_NORMALIZATION = "minor-unit/v1";
+
+/** 移行で消して作り直す派生項目。deriveFundamentals (put) と normalizeMinorUnit (自己資本) が必ず作り直すもの */
+const REBUILT_BY_MIGRATION = [
+  "earningsYield", "fcfYield", "evToFcf", "evToSales", "ebitdaMargin", "netDebtToEbitda",
+  "returnOnInvestedCapital", "interestCoverage", "totalEquityValue",
+] as const satisfies readonly (keyof Fundamentals)[];
+
 export function normalizeMinorUnit(f: Fundamentals, priceMinor: number | null): Fundamentals {
   const unit = f.priceCurrency ? MINOR_UNITS[f.priceCurrency] : undefined;
   if (!unit) return f;
-  const out: Fundamentals = { ...f };
+  const out: Fundamentals = { ...f, unitNormalization: UNIT_NORMALIZATION };
   const src = { ...f.fieldSources };
   const px = isNum(priceMinor) && priceMinor > 0 ? priceMinor / unit.factor : null;
   const tag = `${f.priceCurrency}→${unit.major}`;
@@ -186,7 +194,10 @@ export function normalizeMinorUnit(f: Fundamentals, priceMinor: number | null): 
     else if (near(perShare, px * unit.factor)) scale = 1 / unit.factor;
   }
   if (scale === null) {
-    src.marketCap = `${src.marketCap ?? "?"} / 単位未検算 (${tag})`;
+    // 何度当てても注記が伸びないようにする (移行の再挑戦で毎回付け足していた: 独立検証の再検証)
+    const note = `単位未検算 (${tag})`;
+    const base = src.marketCap ?? "?";
+    src.marketCap = base.includes(note) ? base : `${base} / ${note}`;
   } else {
     out.valueCurrency = unit.major;
     if (scale !== 1) {
@@ -240,6 +251,45 @@ export function normalizeMinorUnit(f: Fundamentals, priceMinor: number | null): 
   else src.totalEquityValue = "derived:時価総額/PBR";
 
   out.fieldSources = src;
+  return out;
+}
+
+/**
+ * 保存済みのファンダを、いまの単位正規化で移行する (ZERO-011)。
+ *
+ * ファンダは自分のシャードの番が来て予算が残ったときしか取り直さず、それ以外は前回の値を
+ * 引き継ぐ。だから #97 (2026-12-02) より前に保存された英国株の PBR は、修正後も 100 倍のまま
+ * 残っていた (GSK.L 406 倍、SGE.L 2,533 倍など)。
+ *
+ * - 目印 (unitNormalization) が今の版なら何もしない (二重に当てない)
+ * - 取引通貨は記録にあればそれ、無ければ価格系列の通貨 (取得元が返した値) を使う
+ * - 補助単位でなければ何もしない (目印も付けない)
+ * normalizeMinorUnit は Yahoo の PBR を割るのではなく株価と 1 株純資産から作り直すので、
+ * 万一 2 回当たっても値は変わらない (冪等)。それでも目印で 1 回に限る。
+ */
+export function migrateStoredFundamentals(f: Fundamentals, price: { last: number; currency: string | null | undefined }): Fundamentals {
+  if (f.unitNormalization === UNIT_NORMALIZATION) return f;
+  const pc = f.priceCurrency ?? price.currency ?? null;
+  if (!pc || !MINOR_UNITS[pc]) return f;
+  // 古い式で作った派生値を消してから作り直す。deriveFundamentals は空欄しか埋めないので、消さないと
+  // 100 倍の PER から作った益利回りや、古い自己資本から作った ROIC が残る (独立検証で確認)。
+  // 消すのは「この後で必ず作り直せる」項目だけ (許可リスト)。PER・PBR は消さない:
+  // normalizeMinorUnit は Yahoo の値が無いと PER を作れないので、#97 以降に直した PER を消すと戻らない
+  // (再検証で確認: 移行で正しい PER が null になっていた)
+  const cleared: Fundamentals = { ...f, priceCurrency: pc, fieldSources: { ...f.fieldSources } };
+  for (const k of REBUILT_BY_MIGRATION) {
+    const how = f.fieldSources[k];
+    if (how === undefined || !/^(derived|skipped):/.test(how)) continue;
+    (cleared[k] as number | null) = null;
+    delete cleared.fieldSources[k];
+  }
+  const out = deriveFundamentals(normalizeMinorUnit(cleared, isNum(price.last) ? price.last : null));
+  // 時価総額の単位を検算できなかった記録 (株価が大きく動いた等) には目印を付けず、次の回に再挑戦する
+  if (!out.valueCurrency) {
+    const retry: Fundamentals = { ...out };
+    delete retry.unitNormalization;
+    return retry;
+  }
   return out;
 }
 

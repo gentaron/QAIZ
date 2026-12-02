@@ -87,9 +87,16 @@ export function findAnomalies(records: InstrumentRecord[]): NonNullable<Quality[
 
 /** 被覆率を出す主要項目。期待の検証・割安度の計算に要るもの */
 export const COVERAGE_FIELDS = [
-  "marketCap", "trailingPE", "forwardPE", "priceToBook", "freeCashflowValue",
-  "revenueGrowth", "revenue3yCagr", "returnOnEquity",
+  "revenueValue", "ebitValue", "freeCashflowValue", "totalEquityValue", "totalDebt",
+  "sharesOutstanding", "marketCap", "trailingEps", "forwardEps",
+  "trailingPE", "forwardPE", "priceToBook", "revenueGrowth", "revenue3yCagr", "returnOnEquity",
 ] as const;
+
+/**
+ * データモデルに項目自体が無いもの。被覆 0% と出すと「取りに行って失敗した」と読めるので、
+ * 「取得対象外」として別に開示する (ZERO-014)。足すときは Yahoo の該当モジュールを実物で確認してから
+ */
+export const NOT_COLLECTED_FIELDS = ["純利益 (netIncome)", "総資産 (totalAssets)", "決算基準日 (fiscal period end)"] as const;
 
 export function computeQuality(
   records: Record<string, InstrumentRecord>,
@@ -134,6 +141,16 @@ export function computeQuality(
       const n = equities.filter((r) => typeof r.fundamentals?.[k] === "number" && Number.isFinite(r.fundamentals[k])).length;
       fieldCoverage[k] = Math.round((n / equities.length) * 1000) / 1000;
     }
+    // 決算通貨は数値ではないので別に数える。単位の判定 (通貨不一致) の前提になる
+    // 取引通貨で代用した値は数えない (fieldSources.currency が fallback:)。記録の古い銘柄は出所が無いので数えない
+    const ccy = equities.filter((r) => {
+      const f = r.fundamentals;
+      return typeof f?.currency === "string" && f.currency.length > 0 && /^yahoo:/.test(f.fieldSources?.currency ?? "");
+    }).length;
+    fieldCoverage.currency = Math.round((ccy / equities.length) * 1000) / 1000;
+    fieldCoverage.currencyFallback = Math.round(
+      (equities.filter((r) => /^fallback:/.test(r.fundamentals?.fieldSources?.currency ?? "")).length / equities.length) * 1000
+    ) / 1000;
   }
   const hot = list.filter((r) => ["benchmark", "macro", "sector-proxy"].includes(r.instrument.role));
 
@@ -156,6 +173,7 @@ export function computeQuality(
     anomalyTotal: anomalies.length,
     anomalyByKind,
     fundamentalsFieldCoverage: fieldCoverage,
+    fundamentalsNotCollected: [...NOT_COLLECTED_FIELDS],
     fundamentalsCoverage:
       equities.length > 0
         ? Math.round((equities.filter((r) => r.fundamentals).length / equities.length) * 1000) / 1000

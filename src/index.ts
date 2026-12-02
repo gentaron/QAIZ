@@ -8,7 +8,7 @@ import {
   VERSION,
   getInstrument,
 } from "./config/index.ts";
-import { runPipeline } from "./pipeline.ts";
+import { LAST_FAILURE_KEY, runPipeline } from "./pipeline.ts";
 import {
   AnalyticsStore,
   loadMeta,
@@ -29,6 +29,10 @@ import { currencyMismatch } from "./analytics/fundamentals.ts";
 import { buildAlmanac } from "./almanac/index.ts";
 import { buildCalendar } from "./calendar.ts";
 import { fetchSocial } from "./datasources/social.ts";
+import { BUILD } from "./build-info.ts";
+import { buildProvenance, commitLabel, COMMIT_HEADER, SERVED_BY_HEADER } from "./provenance.ts";
+import { PHYSICAL_CRON } from "./crons.ts";
+import { findAnomalies } from "./quality.ts";
 import type { Filter, Operator, ScreenerQuery } from "./analytics/screener.ts";
 import type { Env, InstrumentRecord, RegionId, SectorId } from "./types.ts";
 import { buildFeed, regimeItem, withItemsSha256 } from "./feed.ts";
@@ -51,7 +55,7 @@ import { captureFX, fxDesk, parseFXQuery } from "./fx/desk.ts";
 export { AnalyticsStore };
 
 /** 物理データ収集の cron 式。wrangler.toml の [triggers] と一字一句同じにすること */
-export const PHYSICAL_CRON = "23 */3 * * *";
+// PHYSICAL_CRON は src/crons.ts へ移した (エントリモジュールは handler とクラス以外を export しない)
 
 /**
  * QAIZ — Quantitative Analyst Intelligence Zone
@@ -127,7 +131,11 @@ function currencyReport(list: InstrumentRecord[]) {
 async function cached(request: Request, ctx: ExecutionContext, ttl: number, make: () => Response | Promise<Response>): Promise<Response> {
   if (request.method !== "GET" || typeof caches === "undefined") return make();
   const cache = (caches as unknown as { default: Cache }).default;
-  const key = new Request(request.url, { method: "GET" });
+  // 鍵にコミットを入れる。入れないと、デプロイ直後も古いコードが作った JSON が TTL まで返り続け、
+  // 新旧のスキーマが画面で混ざる (ZERO-005)
+  const keyUrl = new URL(request.url);
+  keyUrl.searchParams.set("__build", commitLabel(BUILD));
+  const key = new Request(keyUrl.toString(), { method: "GET" });
   const hit = await cache.match(key);
   if (hit) return hit;
   const res = await make();
@@ -148,6 +156,8 @@ function json(data: unknown, status = 200, maxAge = 120): Response {
       "Access-Control-Allow-Origin": "*",
       "Access-Control-Allow-Headers": "Content-Type, Authorization",
       "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
+      // このレスポンスを作ったコード。エッジキャッシュから返っても書き換わらない
+      [COMMIT_HEADER]: commitLabel(BUILD),
     },
   });
 }
@@ -282,7 +292,7 @@ async function handleApi(
     return cached(new Request(url.origin + path), ctx, 900, async () => json(buildFrontierPayload(await fetchFrontier()), 200, 900));
   }
   if (path === "/api/health") {
-    return json({ ok: true, service: "qaiz", version: VERSION, ts: Date.now(), build: buildProvenance(env) }, 200, 0);
+    return json({ ok: true, service: "qaiz", version: VERSION, ts: Date.now(), build: buildProvenance(BUILD, env) }, 200, 0);
   }
   if (path === "/api/universe") {
     return json(universePayload(), 200, 3600);
@@ -512,9 +522,20 @@ async function handleApi(
     path === "/api/compare" ||
     path === "/api/expectations" ||
     path === "/api/quality" ||
+    path === "/api/quality/anomalies" ||
     path.startsWith("/api/symbol/");
 
-  const records = needsRecords ? await loadRecords(env) : {};
+  // 読めなかったら 500 にせず、空のデータと理由を返す (再検証の指摘: 壊れたストアで品質ページまで
+  // 500 になり、中断の説明が読めなかった)。空のデータを正常に見せないよう、各応答に recordsError を付ける
+  let recordsError: string | null = null;
+  const records = needsRecords
+    ? await loadRecords(env).catch((e) => {
+        recordsError = e instanceof Error ? `${e.name}: ${e.message}`.slice(0, 200) : "unknown";
+        console.error("loadRecords failed", recordsError);
+        RECORDS_ERRORS.set(request, recordsError);
+        return {} as Record<string, InstrumentRecord>;
+      })
+    : {};
   const list = Object.values(records);
 
   const needsOutlook =
@@ -555,6 +576,7 @@ async function handleApi(
       return json({
         generatedAt: meta.generatedAt,
         version: meta.version,
+        recordsError,
         regime: meta.regime,
         breadth: meta.breadth,
         sectors: meta.sectors,
@@ -647,6 +669,22 @@ async function handleApi(
       });
     }
 
+    case path === "/api/quality/anomalies": {
+      // 品質の meta に保存できるのは標本 40 件だけ (DO 1 値 128 KiB)。全件はいまの銘柄レコードから
+      // その場で数え直して返す (ZERO-013)。保存済みの標本とは時刻が違いうるので generatedAt を併記する
+      const all = findAnomalies(list);
+      const byClass: Record<string, number> = {};
+      for (const a of all) byClass[a.class ?? "unclassified"] = (byClass[a.class ?? "unclassified"] ?? 0) + 1;
+      return json({
+        schema: "qaiz.anomalies/1",
+        recordsGeneratedAt: meta.generatedAt,
+        records: list.length,
+        total: all.length,
+        byClass,
+        anomalies: all,
+      });
+    }
+
     case path === "/api/quality": {
       const shards = meta.meta.shards;
       return json({
@@ -670,7 +708,17 @@ async function handleApi(
           newsRefreshed: meta.meta.newsRefreshed ?? null,
           hotRefreshed: meta.meta.hotRefreshed ?? null,
           errors: meta.meta.errors,
+          errorTotal: meta.meta.errorTotal ?? null,
+          errorByKind: meta.meta.errorByKind ?? null,
+          budgetSkippedTotal: meta.meta.budgetSkippedTotal ?? null,
+          budgetSkippedByKind: meta.meta.budgetSkippedByKind ?? null,
+          phaseMs: meta.meta.phaseMs ?? null,
+          recordsSaved: meta.meta.recordsSaved ?? null,
+          outlookSaved: meta.meta.outlookSaved ?? null,
         },
+        // 書き込みをせずに中断した直近の回 (この回のデータは画面に出ていない)
+        recordsError,
+        lastAbortedRun: await kvGet<{ at: string; shard: number; stage: string; error: string }>(env, LAST_FAILURE_KEY).catch(() => null),
         ai: meta.newsBrief
           ? {
               briefMethod: meta.newsBrief.method,
@@ -810,6 +858,8 @@ async function handleApi(
     case path.startsWith("/api/symbol/"): {
       const symbol = decodeURIComponent(path.slice("/api/symbol/".length));
       const rec = records[symbol];
+      // 銘柄データを読めなかったときに「存在しない (404)」と答えない (4 回目の検証の指摘)
+      if (!rec && recordsError) return json({ error: "銘柄データを読み込めなかった", symbol, recordsError }, 503);
       if (!rec) {
         const known = getInstrument(symbol);
         return json(
@@ -870,6 +920,31 @@ async function handleApi(
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    return withServedBy(await route(request, env, ctx));
+  },
+
+  async scheduled(c: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    return runScheduled(c, env, ctx);
+  },
+} satisfies ExportedHandler<Env>;
+
+/** リクエストごとの「銘柄レコードを読めなかった」理由。モジュールの変数にすると同時のリクエストで混ざる */
+const RECORDS_ERRORS = new WeakMap<Request, string>();
+
+/** 応答した時点のコード。X-QAIZ-Commit (作ったコード) と食い違えば、古いキャッシュが返っている */
+function withServedBy(res: Response): Response {
+  try {
+    res.headers.set(SERVED_BY_HEADER, commitLabel(BUILD));
+    return res;
+  } catch {
+    // 不変ヘッダ (ASSETS の応答など) は複製してから付ける
+    const copy = new Response(res.body, res);
+    copy.headers.set(SERVED_BY_HEADER, commitLabel(BUILD));
+    return copy;
+  }
+}
+
+async function route(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
 
     if (request.method === "OPTIONS") {
@@ -885,7 +960,14 @@ export default {
 
     if (url.pathname.startsWith("/api/")) {
       try {
-        return await handleApi(request, env, ctx, url);
+        const res = await handleApi(request, env, ctx, url);
+        const recErr = RECORDS_ERRORS.get(request);
+        if (!recErr) return res;
+        // 銘柄レコードを読めずに空のデータで答えた。空を正常に見せないよう、全応答に印を付ける
+        const marked = new Response(res.body, res);
+        marked.headers.set("X-QAIZ-Records-Error", recErr.replace(/[^\x20-\x7e]/g, "?"));
+        marked.headers.set("Cache-Control", "no-store");
+        return marked;
       } catch (e) {
         // 例外の中身をレスポンスに載せない。スタックトレースや内部パスが
         // そのまま外に出るうえ、この API は認証なしで誰でも叩ける。
@@ -896,9 +978,9 @@ export default {
     }
 
     return env.ASSETS.fetch(request);
-  },
+}
 
-  async scheduled(c: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+async function runScheduled(c: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     // cron は 2 本ある (wrangler.toml)。発火ごとにサブリクエストの上限は別勘定なので、
     // 物理データの収集を分けておけば、価格の収集の予算を 1 本も食わない。
     if (c.cron === PHYSICAL_CRON) {
@@ -909,28 +991,4 @@ export default {
       return;
     }
     ctx.waitUntil(runPipeline(env));
-  },
-} satisfies ExportedHandler<Env>;
-
-/**
- * いま動いているコードがどのコミットか。40 桁の 16 進数以外は受け取らない (表示の偽装を防ぐ)。
- * 分からないときは commit: null と、分からない理由を返す。
- */
-export function buildProvenance(env: Pick<Env, "QAIZ_COMMIT_SHA" | "QAIZ_DEPLOY_SOURCE">): {
-  commit: string | null;
-  source: string | null;
-  note: string | null;
-} {
-  const sha = env.QAIZ_COMMIT_SHA ?? "";
-  if (/^[0-9a-f]{40}$/.test(sha)) {
-    const src = env.QAIZ_DEPLOY_SOURCE && /^[a-z0-9-]{1,32}$/.test(env.QAIZ_DEPLOY_SOURCE) ? env.QAIZ_DEPLOY_SOURCE : null;
-    return { commit: sha, source: src, note: null };
-  }
-  return {
-    commit: null,
-    source: null,
-    note: sha
-      ? "QAIZ_COMMIT_SHA が 40 桁の 16 進数でないため表示しない"
-      : "コミット SHA が注入されていない (Cloudflare Workers Builds 経由のデプロイ、またはローカルの wrangler deploy)",
-  };
 }

@@ -13,7 +13,7 @@ import { buildBoard } from "../src/physical/board.ts";
 import { CHOKEPOINTS, CHOKEPOINT_EXPOSURE, PORTS, SOLAR_SITES, distanceKm } from "../src/physical/catalog.ts";
 import { PHYSICAL_SOURCES } from "../src/physical/registry.ts";
 import { PHYSICAL_GROUPS, groupSeries } from "../src/physical/pipeline.ts";
-import { PHYSICAL_CRON } from "../src/index.ts";
+import { PHYSICAL_CRON } from "../src/crons.ts";
 
 /*
  * 現実世界のデータは「欠けている」ことが普通にある (AIS の受信漏れ、雲、公開の遅れ)。

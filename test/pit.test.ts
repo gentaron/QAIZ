@@ -86,7 +86,7 @@ function fakeEnv(): FakeEnv {
         default:
           payload = { error: "unknown op" };
       }
-      return { json: async () => payload } as unknown as Response;
+      return new Response(JSON.stringify(payload), { status: 200 });
     },
   };
   const env = {

@@ -362,3 +362,209 @@ test("品質: 「被覆 100%」と項目別の被覆を分け、異常値は総�
   assert.equal(q.anomalyTotal, ANOMALY_SAMPLE + 10, "標本数を総数として報告している");
   assert.equal(Object.values(q.anomalyByKind!).reduce((a, b) => a + b, 0), q.anomalyTotal);
 });
+
+test("パイプライン: レコードの保存が失敗したら、meta にその失敗と recordsSaved=false を残す (黙殺しない)", async (t) => {
+  installFetch();
+  t.after(() => { globalThis.fetch = realFetch; });
+  const { env, storage } = makeEnv();
+  const { loadMeta } = await import("../src/storage.ts");
+  const put = storage.put.bind(storage);
+  storage.put = async (k: string | Record<string, unknown>, v?: unknown) => {
+    const keys = typeof k === "string" ? [k] : Object.keys(k);
+    if (keys.some((x) => x.startsWith("records:v2"))) throw new Error("simulated DO write failure");
+    return put(k, v);
+  };
+  await runPipeline(env, { shard: shardOf("^GSPC") });
+  const meta = await loadMeta(env);
+  assert.ok(meta, "meta 自体は保存される (正常な部分は維持する)");
+  assert.equal(meta.meta.recordsSaved, false);
+  assert.ok(meta.meta.errors.some((e) => e.startsWith("save-records:")), meta.meta.errors.join(" | "));
+  assert.equal(meta.meta.errorByKind!["save-records"], 1);
+  // 件数は標本 (30 件) ではなく総数。種類別の合計と一致する
+  assert.equal(Object.values(meta.meta.errorByKind!).reduce((a, b) => a + b, 0), meta.meta.errorTotal);
+  // 段階ごとの時間を記録し、合計は全体の経過時間を超えない
+  const phases = meta.meta.phaseMs!;
+  for (const k of ["prices", "fundamentals", "analysis", "save-records"]) assert.ok(k in phases, k);
+  assert.ok(Object.values(phases).reduce((a, b) => a + b, 0) <= meta.meta.elapsedMs);
+});
+
+test("パイプライン: 保存が成功した回は recordsSaved=true", async (t) => {
+  installFetch();
+  t.after(() => { globalThis.fetch = realFetch; });
+  const { env } = makeEnv();
+  const { loadMeta } = await import("../src/storage.ts");
+  await runPipeline(env, { shard: shardOf("^GSPC") });
+  const meta = await loadMeta(env);
+  assert.equal(meta!.meta.recordsSaved, true);
+  assert.equal(meta!.meta.errorByKind!["save-records"], undefined);
+});
+
+test("パイプライン: 予算切れの件数は標本 (40 件) で切らず、総数と種類別を meta に残す (ZERO-008)", async (t) => {
+  installFetch();
+  t.after(() => { globalThis.fetch = realFetch; });
+  const { env } = makeEnv();
+  // 予算 2 本: シャード 1 つ分 (13〜16 銘柄) の価格すら取り切れない
+  (env as unknown as Record<string, string>).FETCH_BUDGET = "2";
+  const { loadMeta } = await import("../src/storage.ts");
+  await runPipeline(env, { shard: shardOf("^GSPC") });
+  const m = (await loadMeta(env))!.meta;
+  assert.ok((m.budgetSkippedTotal ?? 0) > 0, "予算切れが起きていない (テストの前提)");
+  assert.equal(m.errorByKind!["budget-skip"], m.budgetSkippedTotal);
+  assert.equal(Object.values(m.budgetSkippedByKind!).reduce((a, b) => a + b, 0), m.budgetSkippedTotal);
+  assert.ok(m.budgetSkippedByKind!.chart > 0, "価格の取りこぼしが種類別に数えられていない");
+  assert.equal(Object.values(m.errorByKind!).reduce((a, b) => a + b, 0), m.errorTotal);
+});
+
+test("ZERO-011: 別のシャードの回でも、引き継いだ英国株のファンダが移行される (振る舞いで確認)", async (t) => {
+  installFetch();
+  t.after(() => { globalThis.fetch = realFetch; });
+  const { env } = makeEnv();
+  const { loadRecords, saveRecords } = await import("../src/storage.ts");
+  const ukShard = shardOf("GSK.L");
+  await runPipeline(env, { shard: ukShard });
+  const recs = await loadRecords(env);
+  const gsk = recs["GSK.L"];
+  assert.ok(gsk, "テストの前提: GSK.L のレコードがある");
+  const px = gsk.price.last; // 補助単位 (ペンス) の株価として扱う
+  const shares = 4.0e9;
+  const bvps = px / 100 / 4; // 本来の PBR は 4 倍
+  // #97 より前の保存形式: Yahoo の PBR はペンス ÷ ポンドで 100 倍 (400 倍)、目印なし
+  gsk.fundamentals = {
+    ...(Object.fromEntries(Object.keys(gsk.fundamentals ?? {}).map((k) => [k, null]))),
+    symbol: "GSK.L", asOf: "2026-11-30T00:00:00Z", source: "yahoo:quoteSummary",
+    currency: "GBP", priceCurrency: "GBp", marketCap: shares * (px / 100), sharesOutstanding: shares,
+    bookValuePerShare: bvps, priceToBook: px / bvps, fieldSources: { priceToBook: "yahoo:defaultKeyStatistics" },
+  } as unknown as Fundamentals;
+  await saveRecords(env, recs);
+
+  const other = Array.from({ length: DEFAULT_SHARDS }, (_, s) => s).find((s) => s !== ukShard)!;
+  await runPipeline(env, { shard: other });
+  const after = (await loadRecords(env))["GSK.L"].fundamentals!;
+  assert.ok(Math.abs(after.priceToBook! - 4) < 1e-9, `PBR が移行されていない: ${after.priceToBook}`);
+  assert.equal(after.unitNormalization, "minor-unit/v1");
+});
+
+test("パイプライン: 前回のレコードを読めなければ、何も上書きせずに中断し、中断の記録を残す", async (t) => {
+  installFetch();
+  t.after(() => { globalThis.fetch = realFetch; });
+  const { env, storage } = makeEnv();
+  const { loadRecords, kvGet } = await import("../src/storage.ts");
+  const { LAST_FAILURE_KEY } = await import("../src/pipeline.ts");
+  await runPipeline(env, { shard: shardOf("^GSPC") });
+  const before = JSON.stringify(await loadRecords(env));
+  const n = Object.keys(JSON.parse(before)).length;
+  assert.ok(n > 0, "テストの前提: 保存済みのレコードがある");
+
+  const get = storage.get.bind(storage);
+  let failReads = true;
+  storage.get = async (k: string | string[]) => {
+    const keys = Array.isArray(k) ? k : [k];
+    if (failReads && keys.some((x) => x.startsWith("records:v2"))) throw new Error("simulated DO read failure");
+    return get(k as never);
+  };
+  await assert.rejects(runPipeline(env, { shard: shardOf("XLK") }), /load-records failed; nothing overwritten/);
+  failReads = false;
+  assert.equal(JSON.stringify(await loadRecords(env)), before, "保存済みのレコードが上書きされた");
+  const failure = await kvGet<{ stage: string; error: string }>(env, LAST_FAILURE_KEY);
+  assert.equal(failure?.stage, "load-records");
+  assert.match(failure!.error, /simulated DO read failure/);
+});
+
+test("パイプライン: 見通しの保存が失敗しても meta に outlookSaved=false と失敗を残す", async (t) => {
+  installFetch();
+  t.after(() => { globalThis.fetch = realFetch; });
+  const { env, storage } = makeEnv();
+  const { loadMeta } = await import("../src/storage.ts");
+  const put = storage.put.bind(storage);
+  storage.put = async (k: string | Record<string, unknown>, v?: unknown) => {
+    const keys = typeof k === "string" ? [k] : Object.keys(k);
+    if (keys.some((x) => x.startsWith("outlook"))) throw new Error("simulated outlook write failure");
+    return put(k, v);
+  };
+  await runPipeline(env, { shard: shardOf("^GSPC") });
+  const m = (await loadMeta(env))!.meta;
+  assert.equal(m.outlookSaved, false);
+  assert.equal(m.recordsSaved, true);
+  assert.equal(m.errorByKind!["save-outlook"], 1);
+});
+
+test("品質: 決算通貨の被覆は、取引通貨で代用した値を数えず、代用の割合を別に出す (ZERO-023)", async () => {
+  const { analyzeInstrument, isStale, STALE_AFTER_DAYS } = await import("../src/pipeline.ts");
+  const { computeQuality } = await import("../src/quality.ts");
+  const now = Date.parse("2026-12-02T08:00:00Z");
+  const end = Date.parse("2026-12-01T14:30:00Z") / 1000;
+  const bars = walk(300, 3).map((c, i) => ({ t: end - (299 - i) * 86400, o: c, h: c, l: c, c, v: 1 }));
+  const records: Record<string, InstrumentRecord> = {};
+  const srcs = ["yahoo:financialData.financialCurrency", "fallback:price.currency (決算通貨が取れず取引通貨で代用)", undefined, "yahoo:financialData.financialCurrency"];
+  srcs.forEach((src, i) => {
+    const symbol = `C${i}`;
+    const inst: Instrument = { symbol, name: symbol, nameJa: symbol, region: "US", sector: "broad", role: "constituent", assetClass: "equity", currency: "USD" };
+    const r = analyzeInstrument(inst, { symbol, name: symbol, currency: "USD", bars, source: "yahoo", fetchedAt: "2026-12-02T07:00:00Z" }, null);
+    r.fundamentals = { currency: "USD", fieldSources: src ? { currency: src } : {} } as unknown as Fundamentals;
+    records[symbol] = r;
+  });
+  const q = computeQuality(records, [] as never, now, isStale, STALE_AFTER_DAYS);
+  assert.equal(q.fundamentalsFieldCoverage!.currency, 0.5, "代用・出所不明を決算通貨として数えた");
+  assert.equal(q.fundamentalsFieldCoverage!.currencyFallback, 0.25);
+});
+
+test("パイプライン: 分割片が欠けた (壊れた) ストアは、空と黙って見なさず、記録を残して作り直す。更新は止まらない (ZERO-024)", async (t) => {
+  installFetch();
+  t.after(() => { globalThis.fetch = realFetch; });
+  const { env, storage } = makeEnv();
+  const { loadMeta, loadRecords, kvGet } = await import("../src/storage.ts");
+  const { LAST_FAILURE_KEY } = await import("../src/pipeline.ts");
+  await runPipeline(env, { shard: shardOf("^GSPC") });
+  const parts = [...storage.data.keys()].filter((k) => k.startsWith("records:v2") && k !== "records:v2");
+  assert.ok(parts.length > 0, "テストの前提: 分割片がある");
+  storage.data.delete(parts[0]);
+  // 壊れたまま中断し続けると更新が永久に止まる (再検証の 3 回目の指摘) ので、作り直して進む
+  await runPipeline(env, { shard: shardOf("XLK") });
+  const m = (await loadMeta(env))!.meta;
+  assert.equal(m.recordsRebuiltFromCorruption, true);
+  assert.ok(m.errors.some((e) => e.startsWith("records-corrupt:")), m.errors.join(" | "));
+  assert.equal((await kvGet<{ stage: string }>(env, LAST_FAILURE_KEY))?.stage, "records-corrupt-rebuilt");
+  assert.ok(Object.keys(await loadRecords(env)).length > 0, "作り直したレコードが保存されていない");
+  // 次の回は通常どおり (壊れた状態から回復している)
+  await runPipeline(env, { shard: shardOf("^GSPC") });
+  assert.equal((await loadMeta(env))!.meta.recordsRebuiltFromCorruption, undefined);
+});
+
+test("パイプライン: 価格系列の保存失敗を黙殺せず、種類別に数える", async (t) => {
+  installFetch();
+  t.after(() => { globalThis.fetch = realFetch; });
+  const { env, storage } = makeEnv();
+  const { loadMeta } = await import("../src/storage.ts");
+  const put = storage.put.bind(storage);
+  storage.put = async (k: string | Record<string, unknown>, v?: unknown) => {
+    const keys = typeof k === "string" ? [k] : Object.keys(k);
+    if (keys.some((x) => x.startsWith("bars:"))) throw new Error("simulated series write failure");
+    return put(k, v);
+  };
+  await runPipeline(env, { shard: shardOf("^GSPC") });
+  const m = (await loadMeta(env))!.meta;
+  assert.ok((m.errorByKind!["save-series"] ?? 0) > 0, JSON.stringify(m.errorByKind));
+});
+
+test("API: レコードを読めなくても品質ページは 500 にせず、理由と中断の記録を返す (再検証の指摘)", async (t) => {
+  installFetch();
+  t.after(() => { globalThis.fetch = realFetch; });
+  const { env, storage } = makeEnv();
+  await runPipeline(env, { shard: shardOf("^GSPC") });
+  const parts = [...storage.data.keys()].filter((k) => k.startsWith("records:v2") && k !== "records:v2");
+  storage.data.delete(parts[0]);
+  const worker = (await import("../src/index.ts")).default;
+  const ctx = { waitUntil() {}, passThroughOnException() {} } as unknown as ExecutionContext;
+  const res = await worker.fetch(new Request("https://qaiz.test/api/quality"), env, ctx);
+  assert.equal(res.status, 200, "壊れたストアで品質ページが 500 になった");
+  assert.match(res.headers.get("X-QAIZ-Records-Error") ?? "", /CorruptValueError/);
+  assert.equal(res.headers.get("Cache-Control"), "no-store", "読めなかった応答をキャッシュさせない");
+  const body = await res.json() as { recordsError: string | null };
+  assert.match(body.recordsError ?? "", /分割片/);
+  // 既存の銘柄を「存在しない (404)」と答えない
+  const sym = await worker.fetch(new Request("https://qaiz.test/api/symbol/%5EGSPC"), env, ctx);
+  assert.equal(sym.status, 503);
+  assert.match(((await sym.json()) as { recordsError: string }).recordsError, /分割片/);
+  const health = await worker.fetch(new Request("https://qaiz.test/api/health"), env, ctx);
+  assert.equal(health.headers.get("X-QAIZ-Records-Error"), null, "レコードを読まない応答に印を付けた");
+});
