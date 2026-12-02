@@ -8,17 +8,17 @@
 
 | 項目 | 件数 |
 |---|---|
-| 欠陥の総数 | 36 |
+| 欠陥の総数 | 37 |
 | 解消済み (VERIFIED + PRODUCTION_VERIFIED) | 18 |
 | うち本番で確認済み (PRODUCTION_VERIFIED) | 3 |
-| 未解決 (それ以外すべて。FIXED = コード変更済みだが未検証、を含む) | 18 |
+| 未解決 (それ以外すべて。FIXED = コード変更済みだが未検証、を含む) | 19 |
 | うち権限・外部制約で保留 (BLOCKED) | 2 |
 
-総数 36 = 解消済み 18 + 未解決 18
+総数 37 = 解消済み 18 + 未解決 19
 
-状態別: BLOCKED 2 / FIXED 7 / OPEN 8 / PRODUCTION_VERIFIED 3 / ROOT_CAUSE_IDENTIFIED 1 / VERIFIED 15
+状態別: BLOCKED 2 / FIXED 8 / OPEN 8 / PRODUCTION_VERIFIED 3 / ROOT_CAUSE_IDENTIFIED 1 / VERIFIED 15
 
-深刻度別: critical 4 / high 9 / low 3 / medium 20
+深刻度別: critical 4 / high 9 / low 3 / medium 21
 
 ## 一覧
 
@@ -60,6 +60,7 @@
 | ZERO-034 | medium | FIXED | DO のエラー応答を『壊れたストア』と誤読しうる | 応答の状態を確認していなかった | 4d5474d |
 | ZERO-035 | medium | OPEN | 壊れたストアからの作り直しの回が無料枠の CPU 上限を超える可能性 | 未確認 (疑い) | — |
 | ZERO-036 | critical | PRODUCTION_VERIFIED | Workers Builds が PR ブランチを本番にデプロイする | Cloudflare Workers Builds が既定ブランチ以外の push でも本番デプロイしている (ダッシュボードの設定と推定。設定画面は見られない) | cc91a8d |
+| ZERO-037 | medium | FIXED | 本番照合が配信の反映待ちを不一致と誤判定する | 配信の反映 (数秒) を待たない 1 回きりの照合 | 7317c29 |
 
 ## 詳細
 
@@ -82,7 +83,7 @@
 - **修正コミット**: ff9e623<br>7be98e1<br>dcb1348
 - **CI**: PR #105 (d7b96f5): 全チェック成功 (Workers Builds 含む)。マージ 7b10ca8
 - **独立検証**: 独立検証 (1〜4 回目): ゲート・埋め込み・由来の判定を攻撃。指摘はすべて修正済み
-- **本番検証**: deploy.yml run 46901017467 (7b10ca8): 'Verify the live Worker runs the verified commit' 成功 2026-12-02T14:19:42Z (本番の /api/health の build.commit = 7b10ca8 かつ verified = true)。前回 e203e08 では同じ検査が commit=null で失敗していた。5e1e5c5 (#111) のデプロイでは照合が失敗し、本番がマージ前の PR ブランチの 44678cc を返したことを正しく識別した (ZERO-036 を発見)。deploy.yml run 46903631700 (4fc0db7): 既定ブランチの Workers Builds 成功 (14:32:51Z) の後に本番照合 成功 (14:33:11Z)。本番の build.commit = 4fc0db7、verified = true (Workers Builds の完了後の観測で一致)
+- **本番検証**: deploy.yml run 46901017467 (7b10ca8): 'Verify the live Worker runs the verified commit' 成功 2026-12-02T14:19:42Z (本番の /api/health の build.commit = 7b10ca8 かつ verified = true)。前回 e203e08 では同じ検査が commit=null で失敗していた。5e1e5c5 (#111) のデプロイでは照合が失敗し、本番がマージ前の PR ブランチの 44678cc を返したことを正しく識別した (ZERO-036 を発見)。deploy.yml run 46903631700 (4fc0db7): 既定ブランチの Workers Builds 成功 (14:32:51Z) の後に本番照合 成功 (14:33:11Z)。本番の build.commit = 4fc0db7、verified = true (Workers Builds の完了後の観測で一致)。7518098 (#113) の照合は、配信の反映待ちで旧版 4fc0db7 を読んで失敗した (ZERO-037: 照合側の欠陥)
 - **残存リスク**: —
 
 ### ZERO-002 CI を迂回できるデプロイ経路
@@ -854,3 +855,25 @@
 - **独立検証**: —
 - **本番検証**: 実環境の Workers Builds で: PR ブランチ (16ff6c8) のビルドは失敗 (これまでのブランチのビルドは毎回成功し Version を発行していた)、既定ブランチ (4fc0db7) のビルドは成功。その後の本番照合で build.commit = 4fc0db7。deploy.yml run 46903631700 (4fc0db7): 既定ブランチの Workers Builds 成功 (14:32:51Z) の後に本番照合 成功 (14:33:11Z)。本番の build.commit = 4fc0db7、verified = true
 - **残存リスク**: Workers Builds のログはダッシュボードにしか無く、失敗の理由がゲートのブランチ判定であることは直接見ていない (この変更の前後で他に違いが無いことからの推定)。独立検証は未実施。ダッシュボードで既定ブランチ以外を versions upload にすれば、PR の Workers Builds は失敗ではなくプレビューとして成功する
+
+### ZERO-037 本番照合が配信の反映待ちを不一致と誤判定する
+
+- **対象**: release/verify
+- **深刻度**: medium
+- **状態**: FIXED
+- **発見**: 2026-12-02
+- **発生条件**: デプロイ直後の本番照合
+- **再現手順**: deploy.yml run 46904494053 (7518098): デプロイの約 1 秒後の照合で、本番が直前の版 4fc0db7 を返して失敗 (14:37:50Z)
+- **期待される結果**: 新しい版が行き渡ってから判定する
+- **実際の結果**: 1 回だけ照合し、旧版を読んで失敗
+- **影響範囲**: 正しいデプロイを失敗と報告する (偽陽性)。逆に偶然の一致で通る可能性もある
+- **根本原因**: 配信の反映 (数秒) を待たない 1 回きりの照合
+- **関連データ**: ZERO-036 の判断への影響: 5e1e5c5 のときの 44678cc は照合時点で既に配信されていた版なので、PR ブランチの本番デプロイという結論は変わらない
+- **修正**: 最大 3 分の照合で、新しいコミットを 2 回続けて観測したら成功。観測した全コミットをログに出す (7317c29)
+- **再発防止**: 模擬サーバーで 3 ケース (反映待ち → 成功 / 交互 → 失敗 / 別の版のまま → 失敗)
+- **テスト**: deploy.yml の照合スクリプトを模擬サーバーで実行 (CI のテストには入っていない)
+- **修正コミット**: 7317c29
+- **CI**: 未実行
+- **独立検証**: —
+- **本番検証**: 未確認
+- **残存リスク**: 照合スクリプトは CI のテストに入っていない (ワークフローの中の inline スクリプト)

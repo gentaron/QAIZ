@@ -101,14 +101,37 @@ jobs:
             echo "::error::Public Worker URL not found; deployed commit unverified."
             exit 1
           fi
-          curl -fsSL --retry 3 --retry-delay 2 --max-time 25 "${base_url%/}/api/health" > "$RUNNER_TEMP/qaiz-health.json"
+          export BASE_URL="$base_url"
+          # デプロイ直後は新しい版が配信に行き渡っていない。1 回だけ照合すると、直前の版を読んで
+          # 不一致と誤判定する (2026-12-02 14:37Z、デプロイの約 1 秒後に旧版 4fc0db7 を観測: ZERO-037)。
+          # 最大 3 分 (10 秒 × 18 回) 照合し、新しいコミットを 2 回続けて観測したら成功。
+          # それまでに観測したコミットは全部ログに出す (別のブランチの版の混入 = ZERO-036 を隠さない)
           node --input-type=module -e '
-            import { readFileSync } from "node:fs";
-            const h = JSON.parse(readFileSync(process.env.RUNNER_TEMP + "/qaiz-health.json", "utf8"));
-            if (h.build?.commit !== process.env.DEPLOY_SHA || h.build?.verified !== true)
-              throw new Error("Live Worker commit " + h.build?.commit + " != verified " + process.env.DEPLOY_SHA +
-                " (Cloudflare Workers Builds may have redeployed without provenance)");
-            console.log("Live commit verified:", h.build.commit);
+            const base = process.env.BASE_URL.replace(/\/$/, "");
+            const want = process.env.DEPLOY_SHA;
+            const seen = [];
+            let streak = 0;
+            for (let i = 0; i < 18; i++) {
+              let commit = null, verified = null;
+              try {
+                const r = await fetch(`${base}/api/health?probe=${Date.now()}`, { headers: { "Cache-Control": "no-cache" } });
+                const h = await r.json();
+                commit = h.build?.commit ?? null;
+                verified = h.build?.verified ?? null;
+              } catch (e) {
+                commit = "fetch-error:" + String(e).slice(0, 60);
+              }
+              seen.push(`${new Date().toISOString()} ${commit} verified=${verified}`);
+              streak = commit === want && verified === true ? streak + 1 : 0;
+              if (streak >= 2) {
+                console.log("Live commit verified:", want);
+                console.log("Observed:\n" + seen.join("\n"));
+                process.exit(0);
+              }
+              await new Promise((res) => setTimeout(res, 10_000));
+            }
+            console.log("Observed:\n" + seen.join("\n"));
+            throw new Error("Live Worker did not serve the verified commit " + want + " within 3 minutes");
           '
           echo "Live Worker reports the verified commit $DEPLOY_SHA." >> "$GITHUB_STEP_SUMMARY"
 
