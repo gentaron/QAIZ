@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## 未リリース — MCP 窓口 (2026-12-02)
+
+### 追加
+
+- `POST /api/mcp`: Claude / ChatGPT のカスタムコネクタから QAIZ を読む MCP 窓口 (`src/mcp.ts`)。
+  依存なし・読み取り専用・キー不要。既存の `GET /api/*` を内部で呼ぶだけで、計算・データの形は変えていない。
+  `/api/refresh` と `/api/physical/refresh` は MCP から呼べない (テストで固定)
+
+### API の形の変化 (下流: genesisvault, VAIZ)
+
+なし。エンドポイントの追加のみ。
+
 ## 未リリース — ダッシュボード点検の修正 (2026-12-01)
 
 ### 修正

@@ -403,6 +403,25 @@ UI にそのまま出しています。予算切れでスキップされた銘�
 | `GET /api/forecasts` | 予測履歴の採点 (書き換えない台帳からの集計。確率ではない) |
 | `GET /api/forecasts/{symbol}` | セクター代表 1 本の予測履歴 |
 | `POST /api/refresh?shard=N&full=1` | パイプライン手動実行 (`Authorization: Bearer <REFRESH_TOKEN>` 必須。未設定なら無効) |
+| `POST /api/mcp` | MCP 窓口 (Claude / ChatGPT のコネクタ用。下記) |
+
+### MCP (Claude / ChatGPT から直接読む)
+
+「全部コピー」を貼り付ける代わりに、AI のチャットから QAIZ を直接読める。`POST /api/mcp` は
+Streamable HTTP の最小実装 (`src/mcp.ts`、依存なし・ステートレス・読み取り専用・キー不要)。
+中身は同じ Worker の `GET /api/*` を内部で呼ぶだけなので、画面と同じ数字・同じ欠損表示になる。
+内部呼び出しなので外部サブリクエストも cron の予算も使わない。
+
+| 接続先 | 手順 |
+|---|---|
+| Claude (claude.ai / デスクトップ) | 設定 → コネクタ → カスタムコネクタを追加 → `https://minaeureka.fyi/api/mcp` |
+| Claude Code | `claude mcp add --transport http qaiz https://minaeureka.fyi/api/mcp` |
+| ChatGPT | 設定 → コネクタ (開発者モード) → 作成 → 同じ URL・認証なし |
+
+ツール: `qaiz_snapshot` (全部コピー相当を一括) / `qaiz_overview` / `qaiz_feed` / `qaiz_outlook` /
+`qaiz_sectors` / `qaiz_symbol` / `qaiz_screener` / `qaiz_physical` / `qaiz_worldfield` / `qaiz_unified` /
+`qaiz_api` (任意の GET。`/api/refresh` 系は塞いである) / `search`・`fetch` (ChatGPT のコネクタ・Deep Research 用)。
+長い結果は黙って切らず、末尾に `char_offset` の続き位置を書く。取れなかったデータセットは「取得失敗」と明記する。
 
 ---
 

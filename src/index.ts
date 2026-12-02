@@ -51,6 +51,7 @@ import { kvGet } from "./storage.ts";
 
 import { capture as captureWorldField, current as currentWorldField, history as worldFieldHistory } from "./worldfield/archive.ts";
 import { captureFX, fxDesk, parseFXQuery } from "./fx/desk.ts";
+import { handleMcp } from "./mcp.ts";
 
 export { AnalyticsStore };
 
@@ -99,6 +100,7 @@ export { AnalyticsStore };
  *   GET  /api/physical/export?after=&limit=  系列ID順のページング式ジャーナル退避
  *   POST /api/physical/refresh?group=  物理データの手動収集 (Bearer REFRESH_TOKEN 必須)
  *   POST /api/refresh?shard=n&full=1  パイプライン手動実行 (Bearer REFRESH_TOKEN 必須)
+ *   POST /api/mcp                   MCP (Claude / ChatGPT のコネクタ)。読み取り専用で上の GET を内部で呼ぶ
  *   GET  /*                         静的ダッシュボード
  */
 
@@ -956,6 +958,11 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
           "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
         },
       });
+    }
+
+    // MCP (Claude / ChatGPT のコネクタ)。中身は同じ Worker の GET /api/* を内部で呼ぶだけ (src/mcp.ts)
+    if (url.pathname === "/api/mcp") {
+      return handleMcp(request, (p) => route(new Request(url.origin + p, { method: "GET" }), env, ctx));
     }
 
     if (url.pathname.startsWith("/api/")) {
