@@ -74,6 +74,7 @@ export function render(doc) {
       ["condition", "発生条件"], ["reproduction", "再現手順"], ["expected", "期待される結果"], ["actual", "実際の結果"],
       ["impact", "影響範囲"], ["rootCause", "根本原因"], ["relatedData", "関連データ"], ["fix", "修正"],
       ["prevention", "再発防止"], ["tests", "テスト"], ["commits", "修正コミット"], ["ci", "CI"],
+      ["independentVerification", "独立検証"],
       ["production", "本番検証"], ["residualRisk", "残存リスク"],
     ]) lines.push(`- **${label}**: ${cell(d[k])}`);
     lines.push("");

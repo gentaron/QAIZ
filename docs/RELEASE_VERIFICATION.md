@@ -80,7 +80,31 @@ Worker が応答するレスポンス (`/api/*`) には、さらに次のヘッ�
 
 ## 5. マージ後の記録
 
-(マージ・デプロイの結果を、この節に追記する)
+| 項目 | 結果 |
+|---|---|
+| PR | #105 (HEAD d7b96f5 を `sha` 指定でマージ) |
+| マージコミット | 7b10ca8 |
+| PR の CI | 全チェック成功 (Worker / Lab / パリティ / Secret scan / ワークフロー監査 / Workers Builds)。CodeQL は非公開リポジトリのため設計上 skip |
+| deploy.yml | run 46901017467 成功 |
+| 本番照合 | `Verify the live Worker runs the verified commit` 成功 (2026-12-02T14:19:42Z)。本番の `/api/health` は `build.commit = 7b10ca8…`、`verified = true` |
+| 本番スモークテスト | calendar / unified federation とも成功 |
+| Workers Builds (本番ブランチ) | success (14:19:46Z、照合の 4 秒後) |
+
+**観測できていないこと**: Workers Builds が 14:19:46Z にデプロイを終えた後の本番の `build.commit`。
+本番ドメインにこの環境から到達できないため。設計上は Workers Builds の成果物も同じゲートで
+`git rev-parse HEAD` (= 7b10ca8) を埋め込むので一致するはずで、隔離環境 (`WORKERS_CI=1`) では実証した。
+確かめるには、ダッシュボードの全部コピーの「コード:」行、または `/api/health` を開く。
+
+### 独立検証 (別エージェントによる攻撃的レビュー) の経過
+
+| 回 | 対象 | 確認済みの欠陥 | うち修正が持ち込んだもの |
+|---|---|---|---|
+| 1 | ff9e623, f90a612 | 10 (疑い 4) | routes の消失、dev の無限再ビルド、移行が走らない 等 |
+| 2 | 7be98e1, dcb1348 | 4 (疑い 2) | 移行が直した PER を消す、出所の文字列の増殖 |
+| 3 | 8060b8e | 3 (疑い 3) | 壊れたストアで 500、更新の永久停止 |
+| 4 | 4d580cd | 1 (疑い 3) | /api/symbol の 404 |
+
+4 回目の指摘 (ZERO-033 / ZERO-034 と .DS_Store) は 4d5474d で直したが、その修正自体は独立検証を経ていない (台帳では FIXED)。
 
 ## 6. 強制できていないこと
 

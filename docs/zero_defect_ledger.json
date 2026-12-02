@@ -1,6 +1,6 @@
 {
   "schema": "qaiz.zero-defect-ledger/1",
-  "updatedAt": "2026-12-02",
+  "updatedAt": "2026-12-02 (7b10ca8 のデプロイ後)",
   "statuses": [
     "OPEN",
     "REPRODUCED",
@@ -18,7 +18,7 @@
       "discoveredAt": "2026-12-02",
       "component": "release/provenance",
       "severity": "critical",
-      "status": "FIXED",
+      "status": "PRODUCTION_VERIFIED",
       "condition": "deploy.yml が --var で SHA を注入した後に、Cloudflare Workers Builds が同じコミットを変数なしでデプロイする",
       "reproduction": "deploy.yml run (e203e08) の 'Verify the live Worker runs the verified commit' ログ",
       "expected": "/api/health build.commit = e203e08…",
@@ -37,9 +37,10 @@
         "7be98e1",
         "dcb1348"
       ],
-      "ci": "PR #105: 全チェック成功",
-      "production": "未確認 (マージ後のデプロイで照合)",
-      "residualRisk": "Workers Builds のビルドログは Cloudflare ダッシュボードにしか無く、この環境から読めない"
+      "ci": "PR #105 (d7b96f5): 全チェック成功 (Workers Builds 含む)。マージ 7b10ca8",
+      "production": "deploy.yml run 46901017467 (7b10ca8): 'Verify the live Worker runs the verified commit' 成功 2026-12-02T14:19:42Z (本番の /api/health の build.commit = 7b10ca8 かつ verified = true)。前回 e203e08 では同じ検査が commit=null で失敗していた",
+      "residualRisk": "Workers Builds の完了 (14:19:46Z) は照合の 4 秒後で、上書き後の本番は観測していない。設計上は同じコミットを埋め込む (隔離環境で WORKERS_CI=1 で実証済み)",
+      "independentVerification": "独立検証 (1〜4 回目): ゲート・埋め込み・由来の判定を攻撃。指摘はすべて修正済み"
     },
     {
       "id": "ZERO-002",
@@ -47,7 +48,7 @@
       "discoveredAt": "2026-12-02",
       "component": "release/gate",
       "severity": "critical",
-      "status": "FIXED",
+      "status": "VERIFIED",
       "condition": "Cloudflare Workers Builds が GitHub CI と無関係に既定ブランチをデプロイする",
       "reproduction": "0ce2941 (#99, Worker CI 失敗) で 'Workers Builds: qaiz' = success",
       "expected": "検証に失敗したコミットは本番に出ない",
@@ -68,9 +69,10 @@
         "8060b8e",
         "4d580cd"
       ],
-      "ci": "PR #105: Workers Builds もゲートを通って Version を発行",
-      "production": "未確認",
-      "residualRisk": "経路の一本化 (Workers Builds の自動デプロイ停止) はダッシュボード操作が要り未実施。ゲート自体を外す変更 (wrangler.toml から [build] を消す) は test/build-gate.test.ts で検出するが、そのテストごと消されれば防げない"
+      "ci": "PR #105 (d7b96f5): 全チェック成功 (Workers Builds 含む)。マージ 7b10ca8",
+      "production": "7b10ca8 の Workers Builds はゲートを通って success。ゲートで止まった本番デプロイの実例は未観測 (失敗するコミットを本番に流す試験はしない)",
+      "residualRisk": "経路の一本化 (Workers Builds の自動デプロイ停止) はダッシュボード操作が要り未実施。ゲート自体を外す変更 (wrangler.toml から [build] を消す) は test/build-gate.test.ts で検出するが、そのテストごと消されれば防げない",
+      "independentVerification": "独立検証 (1〜4 回目): バイパス経路を攻撃 (未追跡・無視ファイル・環境変数・2 回目のビルド)。指摘はすべて修正済み"
     },
     {
       "id": "ZERO-003",
@@ -100,7 +102,7 @@
       "discoveredAt": "2026-12-02",
       "component": "frontend/export",
       "severity": "high",
-      "status": "FIXED",
+      "status": "VERIFIED",
       "condition": "全部コピー / TXT の目録",
       "reproduction": "public/index.html の collectAll が S.meta.generatedAt を読む。S.meta に代入するコードはリポジトリに無い",
       "expected": "スナップショットの時刻が入る",
@@ -118,9 +120,10 @@
         "7be98e1",
         "8060b8e"
       ],
-      "ci": "未実行",
-      "production": "未確認",
-      "residualRisk": "各ページの基準時刻は、ページが読み込んだデータセット単位。ページ内の個々の数値の時刻までは追っていない"
+      "ci": "PR #105 (d7b96f5): 全チェック成功 (Workers Builds 含む)。マージ 7b10ca8",
+      "production": "デプロイ済み (deploy.yml run 46901017467 成功)。この修正の本番データでの効果は未観測",
+      "residualRisk": "各ページの基準時刻は、ページが読み込んだデータセット単位。ページ内の個々の数値の時刻までは追っていない",
+      "independentVerification": "独立検証 (2〜4 回目): 目録の判定 (失敗 / 未読込 / r002・fc の分割) を node で評価して確認"
     },
     {
       "id": "ZERO-005",
@@ -145,7 +148,7 @@
         "ff9e623",
         "f90a612"
       ],
-      "ci": "未実行",
+      "ci": "PR #105 (d7b96f5): 全チェック成功 (Workers Builds 含む)。マージ 7b10ca8",
       "production": "未確認",
       "residualRisk": "どの原因が 17:28 の TXT に効いたかは本番の当時の状態を読めず確定できない。品質 meta の正式なスキーマ版番号は未導入"
     },
@@ -278,7 +281,7 @@
       "discoveredAt": "2026-12-02",
       "component": "analytics/fundamentals",
       "severity": "high",
-      "status": "FIXED",
+      "status": "VERIFIED",
       "condition": "#97 より前に保存されたファンダを引き継ぐ",
       "reproduction": "GSK.L 406 倍・SGE.L 2,533 倍等 (2026-12-02 17:28 の TXT)",
       "expected": "株価/100 ÷ 1 株純資産 (GBP 決算) か null",
@@ -297,9 +300,10 @@
         "7be98e1",
         "8060b8e"
       ],
-      "ci": "未実行",
-      "production": "未確認",
-      "residualRisk": "株価が保存時から 15% 超動いた銘柄は時価総額の単位を検算できず、派生指標を止める (安全側)"
+      "ci": "PR #105 (d7b96f5): 全チェック成功 (Workers Builds 含む)。マージ 7b10ca8",
+      "production": "デプロイ済み (deploy.yml run 46901017467 成功)。この修正の本番データでの効果は未観測",
+      "residualRisk": "株価が保存時から 15% 超動いた銘柄は時価総額の単位を検算できず、派生指標を止める (安全側)",
+      "independentVerification": "独立検証 (3 回目): mig3.mts で PER の保持・出所の長さ一定・益利回りの作り直しを確認。移行を無効化するとテストが落ちる"
     },
     {
       "id": "ZERO-012",
@@ -413,7 +417,7 @@
       "discoveredAt": "2026-12-02",
       "component": "frontend",
       "severity": "medium",
-      "status": "FIXED",
+      "status": "VERIFIED",
       "condition": "値が空の欄",
       "reproduction": "esc(x || DASH) が 3 か所 (災害の警報欄、物理系列の最終日、最新の観測日)",
       "expected": "—",
@@ -429,9 +433,10 @@
       "commits": [
         "f90a612"
       ],
-      "ci": "未実行",
-      "production": "未確認",
-      "residualRisk": "—"
+      "ci": "PR #105 (d7b96f5): 全チェック成功 (Workers Builds 含む)。マージ 7b10ca8",
+      "production": "デプロイ済み (deploy.yml run 46901017467 成功)。この修正の本番データでの効果は未観測",
+      "residualRisk": "—",
+      "independentVerification": "独立検証 (1 回目): esc(x || DASH) の残存なし、DASH を返すヘルパーを esc しない"
     },
     {
       "id": "ZERO-017",
@@ -439,7 +444,7 @@
       "discoveredAt": "2026-12-02",
       "component": "frontend",
       "severity": "low",
-      "status": "FIXED",
+      "status": "VERIFIED",
       "condition": "概況と品質",
       "reproduction": "概況は m.shard+1、品質は lastRun.shard (0 始まり) をそのまま表示",
       "expected": "同じ概念は同じ数え方",
@@ -455,9 +460,10 @@
       "commits": [
         "f90a612"
       ],
-      "ci": "未実行",
-      "production": "未確認",
-      "residualRisk": "—"
+      "ci": "PR #105 (d7b96f5): 全チェック成功 (Workers Builds 含む)。マージ 7b10ca8",
+      "production": "デプロイ済み (deploy.yml run 46901017467 成功)。この修正の本番データでの効果は未観測",
+      "residualRisk": "—",
+      "independentVerification": "独立検証 (1 回目): 品質ページの 1 始まりのシャード番号が概況と一致"
     },
     {
       "id": "ZERO-018",
@@ -531,7 +537,7 @@
       "discoveredAt": "2026-12-02",
       "component": "pipeline/storage",
       "severity": "high",
-      "status": "FIXED",
+      "status": "VERIFIED",
       "condition": "saveRecords が失敗",
       "reproduction": "3 つの保存を並行に実行し、saveRecords の失敗を errors に積んだのは meta の保存後",
       "expected": "失敗が meta に残る",
@@ -547,9 +553,10 @@
       "commits": [
         "f90a612"
       ],
-      "ci": "未実行",
-      "production": "未確認",
-      "residualRisk": "meta の保存自体が失敗した場合は、前回の meta が残る (前回の正常状態)"
+      "ci": "PR #105 (d7b96f5): 全チェック成功 (Workers Builds 含む)。マージ 7b10ca8",
+      "production": "デプロイ済み (deploy.yml run 46901017467 成功)。この修正の本番データでの効果は未観測",
+      "residualRisk": "meta の保存自体が失敗した場合は、前回の meta が残る (前回の正常状態)",
+      "independentVerification": "独立検証 (1・2 回目): レコード保存失敗で recordsSaved=false が残ることを確認"
     },
     {
       "id": "ZERO-022",
@@ -557,7 +564,7 @@
       "discoveredAt": "2026-12-02",
       "component": "pipeline",
       "severity": "medium",
-      "status": "FIXED",
+      "status": "VERIFIED",
       "condition": "1 回の収集で 30 件を超えるエラー / 40 件を超える予算切れ",
       "reproduction": "meta.errors.slice(0,30)、FetchBudget.skipped の上限 40",
       "expected": "総数が残る",
@@ -576,9 +583,10 @@
         "7be98e1",
         "8060b8e"
       ],
-      "ci": "未実行",
-      "production": "未確認",
-      "residualRisk": "—"
+      "ci": "PR #105 (d7b96f5): 全チェック成功 (Workers Builds 含む)。マージ 7b10ca8",
+      "production": "デプロイ済み (deploy.yml run 46901017467 成功)。この修正の本番データでの効果は未観測",
+      "residualRisk": "—",
+      "independentVerification": "独立検証 (2 回目): 40 件上限を戻すとテストが落ちる"
     },
     {
       "id": "ZERO-023",
@@ -601,7 +609,7 @@
       "commits": [
         "7be98e1"
       ],
-      "ci": "未実行",
+      "ci": "PR #105 (d7b96f5): 全チェック成功 (Workers Builds 含む)。マージ 7b10ca8",
       "production": "未確認",
       "residualRisk": "代用をやめると決算通貨の無い銘柄の派生指標が止まる。件数は本番で代用の割合を見てから決める",
       "discoveredAt": "2026-12-02"
@@ -611,7 +619,7 @@
       "title": "前回レコードの読み込み失敗で保存データを上書き",
       "component": "pipeline/storage",
       "severity": "critical",
-      "status": "FIXED",
+      "status": "VERIFIED",
       "condition": "DO から前回のレコードを読めない",
       "reproduction": "loadRecordsWithSource(...).catch(() => ({records:{}}))",
       "expected": "何も上書きせずに中断する",
@@ -630,17 +638,18 @@
         "8060b8e",
         "4d580cd"
       ],
-      "ci": "未実行",
-      "production": "未確認",
+      "ci": "PR #105 (d7b96f5): 全チェック成功 (Workers Builds 含む)。マージ 7b10ca8",
+      "production": "デプロイ済み (deploy.yml run 46901017467 成功)。この修正の本番データでの効果は未観測",
       "residualRisk": "中断した回のシャードは次の一巡まで取り直されない。中断の記録は失敗した DO に書くので失われうる (ログには必ず出す)",
-      "discoveredAt": "2026-12-02"
+      "discoveredAt": "2026-12-02",
+      "independentVerification": "独立検証 (3・4 回目): 一時的な読み込み失敗は中断し上書きしない。壊れたストアは作り直し、次の回は通常"
     },
     {
       "id": "ZERO-025",
       "title": "[build] の挿入で本番ドメインの routes が消えた (修正が持ち込んだ欠陥)",
       "component": "release/config",
       "severity": "high",
-      "status": "FIXED",
+      "status": "VERIFIED",
       "condition": "ff9e623 の wrangler.toml",
       "reproduction": "npx wrangler deploy --dry-run が 'Unexpected fields found in build field: \"routes\"' を出す",
       "expected": "routes は最上位の設定",
@@ -656,17 +665,18 @@
       "commits": [
         "7be98e1"
       ],
-      "ci": "未実行",
-      "production": "—",
+      "ci": "PR #105 (d7b96f5): 全チェック成功 (Workers Builds 含む)。マージ 7b10ca8",
+      "production": "デプロイ済み (deploy.yml run 46901017467 成功)。この修正の本番データでの効果は未観測",
       "residualRisk": "ff9e623 はまだ既定ブランチにマージしていない (本番には出ていない)",
-      "discoveredAt": "2026-12-02"
+      "discoveredAt": "2026-12-02",
+      "independentVerification": "独立検証 (2 回目): wrangler deploy --dry-run の Unexpected fields 警告が消えた"
     },
     {
       "id": "ZERO-026",
       "title": "wrangler dev が起動しない・再ビルドが止まらない",
       "component": "release/dev",
       "severity": "medium",
-      "status": "FIXED",
+      "status": "VERIFIED",
       "condition": "手元の wrangler dev",
       "reproduction": "workerd が 'Incorrect type for map entry COMMIT_HEADER' で起動を拒む。起動しても src/build-info.ts の書き込みで 15 秒に 96 回再ビルド",
       "expected": "起動し、編集 1 回で再ビルド 1 回",
@@ -682,17 +692,18 @@
       "commits": [
         "7be98e1"
       ],
-      "ci": "未実行",
-      "production": "—",
+      "ci": "PR #105 (d7b96f5): 全チェック成功 (Workers Builds 含む)。マージ 7b10ca8",
+      "production": "デプロイ済み (deploy.yml run 46901017467 成功)。この修正の本番データでの効果は未観測",
       "residualRisk": "dev の確認は AI バインディングを外した隔離環境で実施 (リモート接続が要るため)。起動と、編集 1 回で再ビルド 1 回を確認",
-      "discoveredAt": "2026-12-02"
+      "discoveredAt": "2026-12-02",
+      "independentVerification": "独立検証 (2 回目): wrangler dev が起動し、編集で再ビルドが 1 回ずつ"
     },
     {
       "id": "ZERO-027",
       "title": "見通しの保存失敗の黙殺",
       "component": "pipeline/storage",
       "severity": "medium",
-      "status": "FIXED",
+      "status": "VERIFIED",
       "condition": "saveOutlook が失敗",
       "reproduction": "meta と並行に保存し、失敗は例外として落ちるだけ",
       "expected": "失敗が meta に残る",
@@ -708,17 +719,18 @@
       "commits": [
         "7be98e1"
       ],
-      "ci": "未実行",
-      "production": "未確認",
+      "ci": "PR #105 (d7b96f5): 全チェック成功 (Workers Builds 含む)。マージ 7b10ca8",
+      "production": "デプロイ済み (deploy.yml run 46901017467 成功)。この修正の本番データでの効果は未観測",
       "residualRisk": "meta 自体の保存失敗時は前回の meta が残る",
-      "discoveredAt": "2026-12-02"
+      "discoveredAt": "2026-12-02",
+      "independentVerification": "独立検証 (2 回目): 保存順 レコード → 見通し → meta、outlookSaved の記録を確認"
     },
     {
       "id": "ZERO-028",
       "title": "移行が直した PER を消し、再試行で出所の文字列が伸びる (修正が持ち込んだ欠陥)",
       "component": "analytics/fundamentals",
       "severity": "high",
-      "status": "FIXED",
+      "status": "VERIFIED",
       "condition": "7be98e1 の migrateStoredFundamentals",
       "reproduction": "#97 以降・目印前に取得した GBp 銘柄 (PER の出所が derived:) を移行すると PER が null。株数の無い記録を 4 回移行すると marketCap の出所が 19→37→55→73 文字",
       "expected": "直した PER は残り、出所は増えない",
@@ -734,10 +746,11 @@
       "commits": [
         "8060b8e"
       ],
-      "ci": "未実行",
-      "production": "—",
+      "ci": "PR #105 (d7b96f5): 全チェック成功 (Workers Builds 含む)。マージ 7b10ca8",
+      "production": "デプロイ済み (deploy.yml run 46901017467 成功)。この修正の本番データでの効果は未観測",
       "residualRisk": "7be98e1 は既定ブランチ未マージ (本番には出ていない)",
-      "discoveredAt": "2026-12-02"
+      "discoveredAt": "2026-12-02",
+      "independentVerification": "独立検証 (3 回目): PER が保持され、出所の文字列が 4 回で 19 文字のまま"
     },
     {
       "id": "ZERO-029",
@@ -760,7 +773,7 @@
       "commits": [
         "8060b8e"
       ],
-      "ci": "未実行",
+      "ci": "PR #105 (d7b96f5): 全チェック成功 (Workers Builds 含む)。マージ 7b10ca8",
       "production": "未確認",
       "residualRisk": "—",
       "discoveredAt": "2026-12-02"
@@ -771,14 +784,14 @@
       "commits": [
         "4d580cd"
       ],
-      "ci": "未実行",
-      "production": "未確認",
+      "ci": "PR #105 (d7b96f5): 全チェック成功 (Workers Builds 含む)。マージ 7b10ca8",
+      "production": "デプロイ済み (deploy.yml run 46901017467 成功)。この修正の本番データでの効果は未観測",
       "residualRisk": "—",
       "id": "ZERO-030",
       "title": "壊れたストアで品質ページまで 500 になる (修正が持ち込んだ欠陥)",
       "component": "api",
       "severity": "medium",
-      "status": "FIXED",
+      "status": "VERIFIED",
       "condition": "レコードのストアが壊れている (8060b8e の strict 読み込み)",
       "reproduction": "records:v2#0 を消して /api/quality を叩く",
       "expected": "中断・作り直しの説明が読める",
@@ -789,7 +802,8 @@
       "prevention": "壊れたストアで /api/quality を叩くテスト",
       "tests": [
         "test/pipeline.test.ts API: 品質ページは 500 にせず"
-      ]
+      ],
+      "independentVerification": "独立検証 (4 回目): 壊れたストアで /api/overview・/api/quality が 200 + recordsError + no-store"
     },
     {
       "discoveredAt": "2026-12-02",
@@ -797,14 +811,14 @@
       "commits": [
         "4d580cd"
       ],
-      "ci": "未実行",
-      "production": "未確認",
+      "ci": "PR #105 (d7b96f5): 全チェック成功 (Workers Builds 含む)。マージ 7b10ca8",
+      "production": "デプロイ済み (deploy.yml run 46901017467 成功)。この修正の本番データでの効果は未観測",
       "residualRisk": "作り直した回は前回までのファンダを失う (既に読めないため)。巡回で取り直す",
       "id": "ZERO-031",
       "title": "壊れたストアで更新が永久に止まる (修正が持ち込んだ欠陥)",
       "component": "pipeline/storage",
       "severity": "medium",
-      "status": "FIXED",
+      "status": "VERIFIED",
       "condition": "分割片の欠けたストア",
       "reproduction": "8060b8e: 毎回 load-records で中断し、records:v2 を書き直す経路が無い",
       "expected": "回復する",
@@ -815,7 +829,8 @@
       "prevention": "壊れたストアの次の回が通常に戻るテスト",
       "tests": [
         "test/pipeline.test.ts 壊れたストアは作り直し"
-      ]
+      ],
+      "independentVerification": "独立検証 (4 回目): 作り直しの回の次が通常に戻る"
     },
     {
       "discoveredAt": "2026-12-02",
@@ -823,14 +838,14 @@
       "commits": [
         "4d580cd"
       ],
-      "ci": "未実行",
-      "production": "—",
+      "ci": "PR #105 (d7b96f5): 全チェック成功 (Workers Builds 含む)。マージ 7b10ca8",
+      "production": "デプロイ済み (deploy.yml run 46901017467 成功)。この修正の本番データでの効果は未観測",
       "residualRisk": "—",
       "id": "ZERO-032",
       "title": "public/ の .gitignore 済みファイルが『未変更』のまま公開される",
       "component": "release/gate",
       "severity": "medium",
-      "status": "FIXED",
+      "status": "VERIFIED",
       "condition": "public/.env.local・public/debug.log 等",
       "reproduction": "置いて wrangler deploy --dry-run: dirty=false、アセット 15→19",
       "expected": "ゲートが止める",
@@ -841,7 +856,8 @@
       "prevention": "単体テスト",
       "tests": [
         "test/build-gate.test.ts"
-      ]
+      ],
+      "independentVerification": "独立検証 (4 回目): public/.env.local / debug.log / dist で中断、configs/ の未追跡でも中断"
     },
     {
       "discoveredAt": "2026-12-02",
@@ -849,7 +865,7 @@
       "commits": [
         "4d5474d"
       ],
-      "ci": "未実行",
+      "ci": "PR #105 (d7b96f5): 全チェック成功 (Workers Builds 含む)。マージ 7b10ca8",
       "production": "未確認",
       "residualRisk": "—",
       "id": "ZERO-033",
@@ -875,7 +891,7 @@
       "commits": [
         "4d5474d"
       ],
-      "ci": "未実行",
+      "ci": "PR #105 (d7b96f5): 全チェック成功 (Workers Builds 含む)。マージ 7b10ca8",
       "production": "未確認",
       "residualRisk": "—",
       "id": "ZERO-034",
