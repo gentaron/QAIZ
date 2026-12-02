@@ -2729,7 +2729,7 @@ function cancelOut(el) { clearTimeout(el._outT); el.classList.remove("closing");
  * ================================================================== *
  * 各ページを画面外に本物と同じコードで描き、表は「 | 」区切りの行に直して文字にする。
  * 一部のページは開いたときにデータを取りに行くので、内容が落ち着くまで数回描き直す。 */
-const COPY = { text: "", gen: 0, state: "idle", at: null };
+const COPY = { text: "", gen: 0, state: "idle", at: null, failed: 0 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 function viewCopy() {
   setTimeout(() => { if (COPY.state !== "busy") collectAll(); }, 0);
@@ -2738,7 +2738,7 @@ function viewCopy() {
     <div class="pad">
       <div class="copyactions">
         <button type="button" id="copyall" class="copybtn" ${COPY.text ? "" : "disabled"}>${copyBtnLabel()}</button>
-        <button type="button" id="downloadall" class="copybtn filebtn" ${COPY.text && COPY.state === "ready" ? "" : "disabled"}>ファイルで取得 (.txt)</button>
+        <button type="button" id="downloadall" class="copybtn filebtn" ${COPY.text && (COPY.state === "ready" || COPY.state === "partial") ? "" : "disabled"}>ファイルで取得 (.txt)</button>
       </div>
       <div id="copystat" class="copystat">${copyStat()}</div>
       <pre id="copypreview" class="copytext">${esc(copyPreview())}</pre>
@@ -2751,7 +2751,7 @@ function copyBtnLabel() {
 function copyStat() {
   if (!COPY.text) return "各ページの情報を集めています…";
   const n = COPY.text.length.toLocaleString("ja-JP");
-  return (COPY.state === "busy" ? "更新中… " : "") + `${n} 文字 · ${TABS.length - 1} ページ · ${COPY.at ? when(COPY.at) : ""} 時点`;
+  return (COPY.state === "busy" ? "更新中… " : "") + (COPY.state === "partial" ? `⚠ ${COPY.failed} ページが未完了・エラー · ` : "") + `${n} 文字 · ${TABS.length - 1} ページ · ${COPY.at ? when(COPY.at) : ""} 時点`;
 }
 function copyPreview() {
   if (!COPY.text) return "";
@@ -2764,7 +2764,8 @@ function updateCopyUI() {
   if (!b.classList.contains("done")) b.textContent = copyBtnLabel();
   b.disabled = !COPY.text;
   const file = document.getElementById("downloadall");
-  if (file) file.disabled = !COPY.text || COPY.state !== "ready";
+  // 収集中は取らせない。完了 (ready) と一部未完了 (partial) は取れるが、partial はファイル名と見出しで明示する
+  if (file) file.disabled = !COPY.text || (COPY.state !== "ready" && COPY.state !== "partial");
   document.getElementById("copystat").textContent = copyStat();
   document.getElementById("copypreview").textContent = copyPreview();
 }
@@ -2783,6 +2784,38 @@ function sectionText(el) {
   });
   return el.innerText.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
 }
+// 全部コピーの書式。変えたら版を上げる (下流が機械的に読めるように)
+const COPY_SCHEMA = "qaiz.copy-text/1";
+// 1 ページの収集結果。描画の例外・エラー表示・読み込み中のまま、を「完了」と区別する
+function classifyCopyPage(p) {
+  if (p.renderError) return "error";
+  if (p.hasError) return "error";
+  if (p.hasLoading) return "loading";
+  return "ok";
+}
+const COPY_PAGE_LABEL = { ok: "完了", loading: "読み込み未完了", error: "エラー" };
+async function sha256Hex(text) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+// 見出し (目録)。本文のハッシュと、未完了のページを必ず書く。単一時点の観測だと偽らない
+async function buildCopyText(pages, info) {
+  const body = pages.map((p) => `==================== ${p.title} [${COPY_PAGE_LABEL[p.status]}] ====================\n\n${p.text}`).join("\n\n\n") + "\n";
+  const bad = pages.filter((p) => p.status !== "ok");
+  const head = [
+    "QAIZ WF — 全ページの情報",
+    `形式: ${COPY_SCHEMA}`,
+    `作成: ${info.createdAt}`,
+    `データ時点 (スナップショット): ${info.generatedAt || "不明"}`,
+    "注意: ページごとに取得時刻が異なる。単一時点の観測ではない。各ページの基準時刻はページ本文の表示を参照",
+    `コード: ${info.commit || "不明 (デプロイ時に SHA が注入されていない)"}`,
+    `ページ: 全 ${pages.length} / 完了 ${pages.length - bad.length} / 未完了・エラー ${bad.length}`,
+    ...(bad.length ? [`未完了・エラーのページ: ${bad.map((p) => `${p.title} (${COPY_PAGE_LABEL[p.status]})`).join(", ")}`] : []),
+    `本文 SHA-256 (この見出しの後の空行の次から末尾までの UTF-8): ${await sha256Hex(body)}`,
+    "注意: 投資助言ではありません。数値は各ページの表示そのままです。",
+  ].join("\n");
+  return { text: head + "\n\n" + body, complete: bad.length === 0, failed: bad.length };
+}
 async function collectAll() {
   const gen = ++COPY.gen;
   COPY.state = "busy";
@@ -2794,33 +2827,51 @@ async function collectAll() {
   host.setAttribute("aria-hidden", "true");
   document.body.appendChild(host);
   let prev = "";
+  let complete = false;
+  const health = await api("/api/health").catch(() => null);
   try {
     for (let round = 0; round < 8; round++) {
       const pages = TABS.filter(([k]) => k !== "copy");
       host.innerHTML = pages.map(([k]) => `<section data-k="${k}"></section>`).join("");
+      const renderErr = new Set();
       pages.forEach(([k, , fn]) => {
         const sec = host.querySelector(`section[data-k="${k}"]`);
-        try { sec.innerHTML = fn(); } catch (e) { sec.textContent = `描画エラー: ${e.message}`; }
+        try { sec.innerHTML = fn(); } catch (e) { sec.textContent = `描画エラー: ${e.message}`; renderErr.add(k); }
       });
       await sleep(60); // table() は次のタイミングで中身を入れる
       if (gen !== COPY.gen) return;
-      const body = pages.map(([k, t]) => `==================== ${t} ====================\n\n` +
-        sectionText(host.querySelector(`section[data-k="${k}"]`))).join("\n\n\n");
-      const head = `QAIZ WF — 全ページの情報\n作成: ${new Date().toLocaleString("ja-JP")}\n` +
-        (S.meta && S.meta.generatedAt ? `データ時点: ${S.meta.generatedAt}\n` : "") +
-        `注意: 投資助言ではありません。数値は各ページの表示そのままです。\n`;
-      COPY.text = head + "\n" + body + "\n";
-      COPY.at = new Date().toISOString();
+      const collected = pages.map(([k, t]) => {
+        const sec = host.querySelector(`section[data-k="${k}"]`);
+        const status = classifyCopyPage({
+          renderError: renderErr.has(k),
+          hasError: !!sec.querySelector(".err"),
+          hasLoading: !!sec.querySelector(".loading") || /読み込み中|検索中/.test(sec.innerText),
+        });
+        return { title: t, status, text: sectionText(sec) };
+      });
+      const at = new Date().toISOString();
+      const built = await buildCopyText(collected, {
+        createdAt: at,
+        generatedAt: S.meta && S.meta.generatedAt,
+        commit: health && health.build && health.build.commit,
+      });
+      if (gen !== COPY.gen) return;
+      COPY.text = built.text;
+      COPY.failed = built.failed;
+      COPY.at = at;
+      complete = built.complete;
       updateCopyUI();
-      // 2 回続けて同じ内容なら、非同期の読み込みは落ち着いた
-      if (round >= 2 && COPY.text === prev && !/読み込み中|検索中/.test(body)) break;
-      prev = COPY.text;
+      // 2 回続けて同じ本文で、全ページ完了なら、非同期の読み込みは落ち着いた
+      const bodyOnly = collected.map((p) => p.text).join("\n");
+      if (round >= 2 && bodyOnly === prev && complete) break;
+      prev = bodyOnly;
       await sleep(800);
       if (gen !== COPY.gen) return;
     }
   } finally {
     host.remove();
-    if (gen === COPY.gen) { COPY.state = "ready"; updateCopyUI(); }
+    // 全ページ完了したときだけ ready。未完了が残れば partial (取得はできるが、そう明示する)
+    if (gen === COPY.gen) { COPY.state = complete ? "ready" : "partial"; updateCopyUI(); }
   }
 }
 async function copyToClipboard(text) {
@@ -2842,9 +2893,9 @@ async function copyToClipboard(text) {
   }
 }
 // コピーと同じ全文を UTF-8 のテキストファイルにする。プレビューや文字数制限は使わない。
-function downloadCopyFile(text, at) {
+function downloadCopyFile(text, at, partial) {
   const stamp = new Date(at || Date.now()).toISOString().replace(/[:.]/g, "-");
-  const filename = "QAIZ-WF-" + stamp + ".txt";
+  const filename = "QAIZ-WF-" + stamp + (partial ? "-partial" : "") + ".txt";
   const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -3018,11 +3069,13 @@ function attach() {
   };
   const file = document.getElementById("downloadall");
   if (file) file.onclick = () => {
-    if (!COPY.text || COPY.state !== "ready") return;
+    if (!COPY.text || (COPY.state !== "ready" && COPY.state !== "partial")) return;
     const text = COPY.text;
     try {
-      downloadCopyFile(text, COPY.at);
-      toast(`ファイルの取得を開始しました (${text.length.toLocaleString("ja-JP")} 文字)`);
+      downloadCopyFile(text, COPY.at, COPY.state === "partial");
+      toast(COPY.state === "partial"
+        ? `一部未完了のまま取得を開始しました (${COPY.failed} ページ。ファイル先頭に一覧)`
+        : `ファイルの取得を開始しました (${text.length.toLocaleString("ja-JP")} 文字)`);
     } catch (e) {
       toast("ファイルを取得できませんでした。もう一度お試しください");
     }
