@@ -414,3 +414,96 @@ test("パイプライン: 予算切れの件数は標本 (40 件) で切らず�
   assert.ok(m.budgetSkippedByKind!.chart > 0, "価格の取りこぼしが種類別に数えられていない");
   assert.equal(Object.values(m.errorByKind!).reduce((a, b) => a + b, 0), m.errorTotal);
 });
+
+test("ZERO-011: 別のシャードの回でも、引き継いだ英国株のファンダが移行される (振る舞いで確認)", async (t) => {
+  installFetch();
+  t.after(() => { globalThis.fetch = realFetch; });
+  const { env } = makeEnv();
+  const { loadRecords, saveRecords } = await import("../src/storage.ts");
+  const ukShard = shardOf("GSK.L");
+  await runPipeline(env, { shard: ukShard });
+  const recs = await loadRecords(env);
+  const gsk = recs["GSK.L"];
+  assert.ok(gsk, "テストの前提: GSK.L のレコードがある");
+  const px = gsk.price.last; // 補助単位 (ペンス) の株価として扱う
+  const shares = 4.0e9;
+  const bvps = px / 100 / 4; // 本来の PBR は 4 倍
+  // #97 より前の保存形式: Yahoo の PBR はペンス ÷ ポンドで 100 倍 (400 倍)、目印なし
+  gsk.fundamentals = {
+    ...(Object.fromEntries(Object.keys(gsk.fundamentals ?? {}).map((k) => [k, null]))),
+    symbol: "GSK.L", asOf: "2026-11-30T00:00:00Z", source: "yahoo:quoteSummary",
+    currency: "GBP", priceCurrency: "GBp", marketCap: shares * (px / 100), sharesOutstanding: shares,
+    bookValuePerShare: bvps, priceToBook: px / bvps, fieldSources: { priceToBook: "yahoo:defaultKeyStatistics" },
+  } as unknown as Fundamentals;
+  await saveRecords(env, recs);
+
+  const other = Array.from({ length: DEFAULT_SHARDS }, (_, s) => s).find((s) => s !== ukShard)!;
+  await runPipeline(env, { shard: other });
+  const after = (await loadRecords(env))["GSK.L"].fundamentals!;
+  assert.ok(Math.abs(after.priceToBook! - 4) < 1e-9, `PBR が移行されていない: ${after.priceToBook}`);
+  assert.equal(after.unitNormalization, "minor-unit/v1");
+});
+
+test("パイプライン: 前回のレコードを読めなければ、何も上書きせずに中断し、中断の記録を残す", async (t) => {
+  installFetch();
+  t.after(() => { globalThis.fetch = realFetch; });
+  const { env, storage } = makeEnv();
+  const { loadRecords, kvGet } = await import("../src/storage.ts");
+  const { LAST_FAILURE_KEY } = await import("../src/pipeline.ts");
+  await runPipeline(env, { shard: shardOf("^GSPC") });
+  const before = JSON.stringify(await loadRecords(env));
+  const n = Object.keys(JSON.parse(before)).length;
+  assert.ok(n > 0, "テストの前提: 保存済みのレコードがある");
+
+  const get = storage.get.bind(storage);
+  let failReads = true;
+  storage.get = async (k: string | string[]) => {
+    const keys = Array.isArray(k) ? k : [k];
+    if (failReads && keys.some((x) => x.startsWith("records:v2"))) throw new Error("simulated DO read failure");
+    return get(k as never);
+  };
+  await assert.rejects(runPipeline(env, { shard: shardOf("XLK") }), /load-records failed; nothing overwritten/);
+  failReads = false;
+  assert.equal(JSON.stringify(await loadRecords(env)), before, "保存済みのレコードが上書きされた");
+  const failure = await kvGet<{ stage: string; error: string }>(env, LAST_FAILURE_KEY);
+  assert.equal(failure?.stage, "load-records");
+  assert.match(failure!.error, /simulated DO read failure/);
+});
+
+test("パイプライン: 見通しの保存が失敗しても meta に outlookSaved=false と失敗を残す", async (t) => {
+  installFetch();
+  t.after(() => { globalThis.fetch = realFetch; });
+  const { env, storage } = makeEnv();
+  const { loadMeta } = await import("../src/storage.ts");
+  const put = storage.put.bind(storage);
+  storage.put = async (k: string | Record<string, unknown>, v?: unknown) => {
+    const keys = typeof k === "string" ? [k] : Object.keys(k);
+    if (keys.some((x) => x.startsWith("outlook"))) throw new Error("simulated outlook write failure");
+    return put(k, v);
+  };
+  await runPipeline(env, { shard: shardOf("^GSPC") });
+  const m = (await loadMeta(env))!.meta;
+  assert.equal(m.outlookSaved, false);
+  assert.equal(m.recordsSaved, true);
+  assert.equal(m.errorByKind!["save-outlook"], 1);
+});
+
+test("品質: 決算通貨の被覆は、取引通貨で代用した値を数えず、代用の割合を別に出す (ZERO-023)", async () => {
+  const { analyzeInstrument, isStale, STALE_AFTER_DAYS } = await import("../src/pipeline.ts");
+  const { computeQuality } = await import("../src/quality.ts");
+  const now = Date.parse("2026-12-02T08:00:00Z");
+  const end = Date.parse("2026-12-01T14:30:00Z") / 1000;
+  const bars = walk(300, 3).map((c, i) => ({ t: end - (299 - i) * 86400, o: c, h: c, l: c, c, v: 1 }));
+  const records: Record<string, InstrumentRecord> = {};
+  const srcs = ["yahoo:financialData.financialCurrency", "fallback:price.currency (決算通貨が取れず取引通貨で代用)", undefined, "yahoo:financialData.financialCurrency"];
+  srcs.forEach((src, i) => {
+    const symbol = `C${i}`;
+    const inst: Instrument = { symbol, name: symbol, nameJa: symbol, region: "US", sector: "broad", role: "constituent", assetClass: "equity", currency: "USD" };
+    const r = analyzeInstrument(inst, { symbol, name: symbol, currency: "USD", bars, source: "yahoo", fetchedAt: "2026-12-02T07:00:00Z" }, null);
+    r.fundamentals = { currency: "USD", fieldSources: src ? { currency: src } : {} } as unknown as Fundamentals;
+    records[symbol] = r;
+  });
+  const q = computeQuality(records, [] as never, now, isStale, STALE_AFTER_DAYS);
+  assert.equal(q.fundamentalsFieldCoverage!.currency, 0.5, "代用・出所不明を決算通貨として数えた");
+  assert.equal(q.fundamentalsFieldCoverage!.currencyFallback, 0.25);
+});

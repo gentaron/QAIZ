@@ -2372,6 +2372,8 @@ function viewQuality() {
   <div class="gap"></div>
   <div class="panel">
     <h3>直近の収集 <span class="hint" title="概況の「今回のシャード」と同じ値。API の lastRun.shard は 0 始まり">今回のシャード ${isN(d.lastRun.shard) ? `${d.lastRun.shard + 1} / ${d.schedule.shards} (内部番号 ${d.lastRun.shard})` : DASH} / 外部フェッチ ${d.lastRun.fetches} 本 / ${d.lastRun.elapsedMs} ms</span></h3>
+    ${d.lastAbortedRun && (!d.generatedAt || d.lastAbortedRun.at > d.generatedAt) ? `<div class="banner warn" style="margin:6px 0">${esc(d.lastAbortedRun.at)} の収集 (シャード ${esc(String(d.lastAbortedRun.shard + 1))}) は ${esc(d.lastAbortedRun.stage)} で失敗し、何も上書きせずに中断した。画面は最後の正常な状態のまま: ${esc(d.lastAbortedRun.error)}</div>` : ""}
+    ${d.lastRun.outlookSaved === false ? `<div class="banner warn" style="margin:6px 0">この回はセクター見通しの保存に失敗した。見通しは前回のもの</div>` : ""}
     ${d.lastRun.recordsSaved === false ? `<div class="banner warn" style="margin:6px 0">この回は銘柄レコードの保存に失敗した。画面の銘柄データは前回までのもの</div>` : ""}
     ${d.lastRun.phaseMs ? `<div class="note">段階ごとの時間 (壁時計、CPU 時間ではない): ${Object.entries(d.lastRun.phaseMs).map(([k, v]) => `${esc(k)} ${v} ms`).join(" / ")}</div>` : ""}
     ${d.lastRun.errorByKind && Object.keys(d.lastRun.errorByKind).length ? `<div class="note">エラーと取りこぼし (種類別・全件 ${d.lastRun.errorTotal ?? "?"} 件。下の一覧は先頭 30 件): ${Object.entries(d.lastRun.errorByKind).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${esc(k)} <b>${v}</b>`).join(" / ")}</div>` : ""}
@@ -2800,15 +2802,23 @@ function classifyCopyPage(p) {
 }
 const COPY_PAGE_LABEL = { ok: "完了", loading: "読み込み未完了", error: "エラー" };
 // 画面が読み込んだデータセットごとの時刻。全ページに共通の時点は無いので、統一時刻を作らずに並べる
+// [S のキー, 名前, 下位キー]。予測検証は 2 つの取得 (r002 / fc) をまとめて持つので分けて見る
 const COPY_DATASETS = [
-  ["overview", "概況"], ["expectations", "期待の検証"], ["quality", "データ品質"], ["validation", "予測検証"],
+  ["overview", "概況"], ["expectations", "期待の検証"], ["quality", "データ品質"],
+  ["validation", "予測検証: R002", "r002"], ["validation", "予測検証: 予測履歴", "fc"],
   ["physical", "現実世界"], ["physStatus", "現実世界の収集状態"], ["social", "SNS"], ["corrReport", "相関レポート"],
-  ["calendar", "予定"], ["almanac", "暦"],
+  ["calendar", "予定"], ["almanac", "暦"], ["screener", "スクリーナー"],
 ];
 const COPY_TIME_KEYS = ["generatedAt", "asOf", "fetchedAt", "updatedAt", "at"];
 function datasetCatalog(state) {
-  return COPY_DATASETS.map(([key, name]) => {
-    const d = state[key];
+  return COPY_DATASETS.map(([top, name, sub]) => {
+    const key = sub ? `${top}.${sub}` : top;
+    const parent = state[top];
+    const tried = sub ? parent && typeof parent === "object" && sub in parent : top in state;
+    const d = sub ? (parent && typeof parent === "object" ? parent[sub] : undefined) : parent;
+    // 取得を試みて失敗した読み込みは null を入れる (loadCorrReport / loadQuality / loadValidation)。
+    // 一度も試していない undefined とは区別する
+    if (d === null && tried) return { key, name, status: "取得失敗", at: null };
     if (!d || typeof d !== "object") return { key, name, status: "未読込", at: null };
     if (d.__error) return { key, name, status: "取得失敗", at: null };
     const k = COPY_TIME_KEYS.find((t) => typeof d[t] === "string" && !Number.isNaN(Date.parse(d[t])));
@@ -2832,7 +2842,7 @@ async function buildCopyText(pages, info) {
     ...(info.datasets && info.datasets.length
       ? ["データセット目録:", ...info.datasets.map((d) => `  - ${d.name} [${d.key}]: ${d.status}${d.at ? ` ${d.field}=${d.at}` : ""}`)]
       : ["データセット目録: なし"]),
-    `コード: ${info.commit || "不明 (デプロイ時に SHA が注入されていない)"}`,
+    `コード: ${info.commit || "不明 (ビルドゲートを通っていない成果物か、/api/health を読めなかった)"}`,
     `ページ: 全 ${pages.length} / 完了 ${pages.length - bad.length} / 未完了・エラー ${bad.length}`,
     ...(bad.length ? [`未完了・エラーのページ: ${bad.map((p) => `${p.title} (${COPY_PAGE_LABEL[p.status]})`).join(", ")}`] : []),
     `本文 SHA-256 (この見出しの後の空行の次から末尾までの UTF-8): ${await sha256Hex(body)}`,
@@ -2879,7 +2889,7 @@ async function collectAll() {
       const built = await buildCopyText(collected, {
         createdAt: at,
         generatedAt: meta && meta.generatedAt,
-        datasets: datasetCatalog(S),
+        datasets: datasetCatalog({ ...S, screener: SCREEN.result }),
         commit: health && health.build && health.build.commit,
       });
       if (gen !== COPY.gen) return;

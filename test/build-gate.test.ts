@@ -7,7 +7,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-import { decideMode, resolveCommit, isDirty, renderBuildInfo } from "../scripts/build-gate.mjs";
+import { decideMode, resolveCommit, isDirty, renderBuildInfo, upstreamVerified } from "../scripts/build-gate.mjs";
+import { execFileSync } from "node:child_process";
 import { BUILD } from "../src/build-info.ts";
 
 const SHA = "1d6f953a344a0cc076b934a60a1c566ef38bb7e5"; // pragma: allowlist secret (公開済みのコミット SHA)
@@ -32,17 +33,38 @@ test("gate: コミットは git を優先し、無ければ CI の環境変数�
 });
 
 test("gate: 生成ファイル自身の変更は無視し、それ以外の追跡ファイルの変更は dirty とする", () => {
-  const st = (o: string) => gitOk({ "git status --porcelain --untracked-files=no": o });
+  const st = (o: string) => gitOk({ "git status --porcelain --untracked-files=all": o });
   assert.equal(isDirty(st("")), false);
   assert.equal(isDirty(st(" M src/build-info.ts\n")), false);
   assert.equal(isDirty(st(" M src/build-info.ts\n M src/index.ts\n")), true);
+  // 未追跡のファイルも成果物に入りうる (public/ に置けばアップロードされる)
+  assert.equal(isDirty(st("?? public/untracked.html\n")), true);
   assert.equal(isDirty(gitOk({})), null, "確認できなければ null (clean と見なさない)");
 });
 
-test("gate: リポジトリに入っている src/build-info.ts は既定値 (ビルド結果をコミットしていない)", () => {
-  assert.equal(BUILD.commit, null);
-  assert.equal(BUILD.gate, "none");
-  assert.equal(BUILD.builtAt, null);
+test("gate: コミットされている src/build-info.ts は既定値 (ビルド結果をコミットしていない)", () => {
+  // 作業ツリーではなくコミット済みの内容を見る。手元でビルドした後でもテストは壊れず、
+  // 生成物をコミットしたときだけ落ちる (独立検証: 2 回目のビルドがこのテストで必ず落ちていた)
+  let committed: string;
+  try {
+    committed = execFileSync("git", ["show", "HEAD:src/build-info.ts"], { cwd: import.meta.dirname + "/..", encoding: "utf8" });
+  } catch {
+    // git が無い環境では作業ツリーの値で代用する
+    assert.equal(BUILD.gate, "none");
+    return;
+  }
+  assert.match(committed, /commit: null,/);
+  assert.match(committed, /gate: "none",/);
+  assert.doesNotMatch(committed, /[0-9a-f]{40}/, "生成された build-info.ts がコミットされている");
+});
+
+test("gate: 再検査の省略は GitHub Actions の中で、検査済みと同じコミットのときだけ", () => {
+  const ok = { GITHUB_ACTIONS: "true", GITHUB_SHA: SHA, QAIZ_VERIFIED_SHA: SHA };
+  assert.equal(upstreamVerified(ok, SHA), true);
+  assert.equal(upstreamVerified({ QAIZ_VERIFIED_SHA: SHA }, SHA), false, "手元で変数を設定しただけで省いた");
+  assert.equal(upstreamVerified({ ...ok, GITHUB_SHA: "0".repeat(40) }, SHA), false);
+  assert.equal(upstreamVerified({ ...ok, QAIZ_VERIFIED_SHA: "0".repeat(40) }, SHA), false);
+  assert.equal(upstreamVerified(ok, null), false);
 });
 
 test("gate: 生成する TypeScript は既定値のファイルと同じ形で、値を JSON として埋め込む", () => {
@@ -56,7 +78,14 @@ test("gate: 生成する TypeScript は既定値のファイルと同じ形で�
   assert.match(placeholder, /export const BUILD: BuildInfo = \{/);
 });
 
-test("gate: wrangler.toml が [build] でゲートを呼ぶ (外すと全経路のゲートが消える)", () => {
-  const toml = readFileSync(import.meta.dirname + "/../wrangler.toml", "utf8");
-  assert.match(toml, /\[build\]\s*\ncommand = "node scripts\/build-gate\.mjs"/);
+test("gate: wrangler 自身が読んだ設定で、[build] がゲートを呼び、本番ドメインの routes が最上位にある", async () => {
+  // 自前の正規表現ではなく wrangler のパーサーで読む。#105 の初版は [build] の下に routes を置いてしまい、
+  // routes が build.routes として読まれて本番ドメインの宣言が消えていた (独立検証で確認)
+  const { unstable_readConfig } = await import("wrangler");
+  const cfg = unstable_readConfig({ config: import.meta.dirname + "/../wrangler.toml" }, { hideWarnings: true });
+  assert.equal(cfg.build.command, "node scripts/build-gate.mjs");
+  assert.deepEqual(Object.keys(cfg.build).sort(), ["command", "cwd", "watch_dir"].filter((k) => k in cfg.build).sort(),
+    "build に想定外のキーがある (最上位のキーが [build] に吸い込まれている)");
+  const routes = (cfg.routes ?? []) as { pattern?: string; custom_domain?: boolean }[];
+  assert.ok(routes.some((r) => r.pattern === "minaeureka.fyi" && r.custom_domain === true), JSON.stringify(cfg.routes));
 });

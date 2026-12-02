@@ -5,7 +5,7 @@ import path from "node:path";
 import { buildState, stateChange, SCHEMA, MAX_TRENDS } from "../src/worldfield/state.ts";
 import type { State } from "../src/worldfield/state.ts";
 import { capture, history, PREFIX } from "../src/worldfield/archive.ts";
-import { PHYSICAL_CRON } from "../src/index.ts";
+import { PHYSICAL_CRON } from "../src/crons.ts";
 import type { FederatedTrend, WorldFeed } from "../src/integration.ts";
 import type { Env, Snapshot } from "../src/types.ts";
 

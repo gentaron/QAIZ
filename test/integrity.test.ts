@@ -6,7 +6,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { buildProvenance, commitLabel } from "../src/index.ts";
+import { buildProvenance, commitLabel } from "../src/provenance.ts";
 import { BUILD as PLACEHOLDER } from "../src/build-info.ts";
 import type { BuildInfo } from "../src/build-info.types.ts";
 
@@ -128,4 +128,29 @@ test("ZERO-013: 標本 40 件とは別に、全件を返す API と画面から�
   assert.match(src, /path === "\/api\/quality\/anomalies" \|\|/, "レコードを読み込まずに空の一覧を返してしまう");
   const html = readFileSync(import.meta.dirname + "/../public/index.html", "utf8");
   assert.match(html, /href="\/api\/quality\/anomalies"/);
+});
+
+test("エントリ: src/index.ts は default のハンドラとクラス (関数) 以外を export しない (workerd が起動を拒む)", async () => {
+  const mod = (await import("../src/index.ts")) as Record<string, unknown>;
+  for (const [k, v] of Object.entries(mod)) {
+    if (k === "default") {
+      assert.equal(typeof (v as { fetch?: unknown }).fetch, "function");
+      continue;
+    }
+    assert.equal(typeof v, "function", `export ${k} は ${typeof v} (handler でもクラスでもない)`);
+  }
+});
+
+/* ---------------- ZERO-022: 予算切れは標本 40 件を超えても数える ---------------- */
+
+import { FetchBudget } from "../src/datasources/http.ts";
+
+test("ZERO-022: FetchBudget は 40 件の標本を超えた予算切れも総数・種類別に数える", () => {
+  const b = new FetchBudget(1);
+  assert.equal(b.take("chart:A"), true);
+  for (let i = 0; i < 70; i++) b.take(`chart:S${i}`);
+  for (let i = 0; i < 30; i++) b.take(`fundamentals:S${i}`);
+  assert.equal(b.skipped.length, 40, "標本は 40 件");
+  assert.equal(b.skippedCount, 100, "標本の上限で総数が切れた");
+  assert.deepEqual(b.skippedByKind, { chart: 70, fundamentals: 30 });
 });

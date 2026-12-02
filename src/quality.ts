@@ -142,8 +142,15 @@ export function computeQuality(
       fieldCoverage[k] = Math.round((n / equities.length) * 1000) / 1000;
     }
     // 決算通貨は数値ではないので別に数える。単位の判定 (通貨不一致) の前提になる
-    const ccy = equities.filter((r) => typeof r.fundamentals?.currency === "string" && r.fundamentals.currency.length > 0).length;
+    // 取引通貨で代用した値は数えない (fieldSources.currency が fallback:)。記録の古い銘柄は出所が無いので数えない
+    const ccy = equities.filter((r) => {
+      const f = r.fundamentals;
+      return typeof f?.currency === "string" && f.currency.length > 0 && /^yahoo:/.test(f.fieldSources?.currency ?? "");
+    }).length;
     fieldCoverage.currency = Math.round((ccy / equities.length) * 1000) / 1000;
+    fieldCoverage.currencyFallback = Math.round(
+      (equities.filter((r) => /^fallback:/.test(r.fundamentals?.fieldSources?.currency ?? "")).length / equities.length) * 1000
+    ) / 1000;
   }
   const hot = list.filter((r) => ["benchmark", "macro", "sector-proxy"].includes(r.instrument.role));
 

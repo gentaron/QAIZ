@@ -262,7 +262,25 @@ export function migrateStoredFundamentals(f: Fundamentals, price: { last: number
   if (f.unitNormalization === UNIT_NORMALIZATION) return f;
   const pc = f.priceCurrency ?? price.currency ?? null;
   if (!pc || !MINOR_UNITS[pc]) return f;
-  return deriveFundamentals(normalizeMinorUnit({ ...f, priceCurrency: pc }, isNum(price.last) ? price.last : null));
+  // 古い式で作った派生値 (出所が derived: / skipped:) を消してから作り直す。
+  // deriveFundamentals は空欄しか埋めないので、消さないと 100 倍の PER から作った益利回りや、
+  // 古い自己資本から作った ROIC が残る (独立検証で確認)
+  const cleared: Fundamentals = { ...f, priceCurrency: pc, fieldSources: { ...f.fieldSources } };
+  for (const [k, how] of Object.entries(f.fieldSources)) {
+    if (!/^(derived|skipped):/.test(how)) continue;
+    if (k in cleared && (typeof (cleared as unknown as Record<string, unknown>)[k] === "number" || (cleared as unknown as Record<string, unknown>)[k] === null)) {
+      (cleared as unknown as Record<string, unknown>)[k] = null;
+    }
+    delete cleared.fieldSources[k];
+  }
+  const out = deriveFundamentals(normalizeMinorUnit(cleared, isNum(price.last) ? price.last : null));
+  // 時価総額の単位を検算できなかった記録 (株価が大きく動いた等) には目印を付けず、次の回に再挑戦する
+  if (!out.valueCurrency) {
+    const retry: Fundamentals = { ...out };
+    delete retry.unitNormalization;
+    return retry;
+  }
+  return out;
 }
 
 export function deriveFundamentals(f: Fundamentals): Fundamentals {

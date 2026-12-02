@@ -146,6 +146,14 @@ test("copy: データセット目録は、読込済み・時刻なし・未読�
   assert.equal(by("expectations").status, "取得失敗");
   assert.equal(by("calendar").status, "読込済 (時刻なし)", "日付として読めない値を時刻扱いしない");
   assert.equal(by("social").status, "未読込");
+  // 失敗した読み込みは null を入れる。未読込 (undefined) と区別して「取得失敗」
+  const failed = datasetCatalog({ corrReport: null, physStatus: null, validation: { r002: null, fc: { generatedAt: "2026-12-02T09:00:00.000Z" } } });
+  const f = (k: string) => failed.find((c) => c.key === k)!;
+  assert.equal(f("corrReport").status, "取得失敗");
+  assert.equal(f("physStatus").status, "取得失敗");
+  assert.equal(f("validation.r002").status, "取得失敗", "予測検証の片方が失敗しても読込済と出していた");
+  assert.equal(f("validation.fc").status, "読込済");
+  assert.equal(f("screener").status, "未読込");
   const out = await buildCopyText([{ title: "概況", status: "ok", text: "x" }], { ...info, datasets: cat } as never);
   assert.match(out.text, /データセット目録:\n  - 概況 \[overview\]: 読込済 generatedAt=2026-12-02T09:15:00.000Z/);
   assert.match(out.text, /期待の検証 \[expectations\]: 取得失敗/);

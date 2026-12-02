@@ -19,7 +19,7 @@
  * WORKERS_CI は Cloudflare Workers Builds の目印 (同ソースの CI 判定表)。
  */
 import { execFileSync, spawnSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
@@ -46,13 +46,26 @@ export function resolveCommit(run, env) {
   return { commit: null, source: null };
 }
 
+/**
+ * 追跡中のファイルの変更 **と未追跡のファイル** があれば dirty。未追跡でも public/ に置けば
+ * 成果物としてアップロードされるので、コミットと一致しない (独立検証で確認)。.gitignore 済みは除く
+ */
 export function isDirty(run) {
   try {
-    const out = run("git", ["status", "--porcelain", "--untracked-files=no"]);
+    const out = run("git", ["status", "--porcelain", "--untracked-files=all"]);
     return out.split("\n").map((l) => l.slice(3).trim()).filter((p) => p && p !== OUT_REL).length > 0;
   } catch {
     return null;
   }
+}
+
+/**
+ * 検査済みのコミットとして再検査を省いてよいか。GitHub Actions の中 (deploy.yml) で、
+ * verify ジョブと同じコミットのときだけ。手元で変数を設定しただけでは省かない
+ */
+export function upstreamVerified(env, commit) {
+  const v = (env.QAIZ_VERIFIED_SHA ?? "").trim().toLowerCase();
+  return !!commit && env.GITHUB_ACTIONS === "true" && v === commit && (env.GITHUB_SHA ?? "").trim().toLowerCase() === commit;
 }
 
 export function renderBuildInfo(info) {
@@ -84,8 +97,7 @@ function main() {
   if (mode === "release") {
     if (!commit) fail("ビルドするコミットを特定できない (git も CI の環境変数も無い)。由来の分からない成果物は出さない");
     if (dirty !== false) fail(dirty === null ? "作業ツリーの状態を確認できない" : "追跡中のファイルに未コミットの変更がある。コミットと一致しない成果物は出さない");
-    const upstream = (env.QAIZ_VERIFIED_SHA ?? "").trim().toLowerCase();
-    if (upstream && upstream === commit) {
+    if (upstreamVerified(env, commit)) {
       gate = "verified-upstream";
       checks.push("github-actions:verify");
     } else {
@@ -103,14 +115,19 @@ function main() {
     commit,
     commitSource: source,
     dirty,
-    builtAt: new Date().toISOString(),
+    // dev / types では時刻を入れない。入れると毎回内容が変わり、src/ を監視する wrangler dev が
+    // 書き込みのたびに再ビルドして止まらなくなる (独立検証で 15 秒に 96 回を確認)
+    builtAt: mode === "release" ? new Date().toISOString() : null,
     gate,
     checks,
     wranglerCommand,
     workersCi: env.WORKERS_CI ? true : false,
     schema: "qaiz.build-info/1",
   };
-  writeFileSync(OUT, renderBuildInfo(info));
+  const next = renderBuildInfo(info);
+  let prev = null;
+  try { prev = readFileSync(OUT, "utf8"); } catch { /* 無ければ書く */ }
+  if (prev !== next) writeFileSync(OUT, next);
   console.log(`[build-gate] ${gate} commit=${commit ?? "unknown"} (${source ?? "-"}) dirty=${dirty} command=${wranglerCommand ?? "-"} workersCi=${info.workersCi}`);
 }
 

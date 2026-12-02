@@ -102,6 +102,8 @@ export const NEWS_EVERY = 4;
 const NEWS_MAX_AGE_MS = 3 * 3600_000;
 
 const HOT_CURSOR_KEY = "cursor:hot:v1";
+/** 中断した回の記録 (前回のレコードを読めなかった等)。/api/quality で見える */
+export const LAST_FAILURE_KEY = "run:last-failure:v1";
 
 /**
  * 指数・マクロ・セクター代表 (約 100 本)。個別株と同じ 24 時間周期で回すと、
@@ -559,9 +561,19 @@ export async function runPipeline(
    *   - 相関行列の対象
    *   - 前回の結果が無い (or 全再計算する) 銘柄
    * だけ。これらだけを小分けに読む。 */
-  const { records: previous, legacy: legacyRecords } = await loadRecordsWithSource(env).catch(
-    () => ({ records: {} as Record<string, InstrumentRecord>, legacy: false })
-  );
+  // 読み込みの失敗を「空のストア」として扱わない。以前は空として進み、このシャード以外の全銘柄を
+  // ファンダなしで作り直して保存し、保存済みのデータを上書きしていた (独立検証の指摘)。
+  // 失敗したら何も上書きせずに中断し、最後の正常なスナップショットを残す。
+  // 価格系列はこの時点で保存済みなので、今回取得した価格は失われない
+  let loaded: Awaited<ReturnType<typeof loadRecordsWithSource>>;
+  try {
+    loaded = await loadRecordsWithSource(env);
+  } catch (e) {
+    const failure = { at: new Date().toISOString(), shard, stage: "load-records", error: errorLabel(e, 120) };
+    await kvPut(env, LAST_FAILURE_KEY, failure).catch(() => {});
+    throw new Error(`load-records failed; nothing overwritten (shard ${shard}): ${failure.error}`);
+  }
+  const { records: previous, legacy: legacyRecords } = loaded;
   const records: Record<string, InstrumentRecord> = {};
 
   const benchSymbols = new Set<string>(["^GSPC"]);
@@ -631,12 +643,19 @@ export async function runPipeline(
     } else if (prev && !opts.recomputeAll) {
       // 今回取っていない銘柄は前回のファンダを引き継ぐ (四半期単位でしか
       // 動かない値なので、価格ほど鮮度は要らない)
-      // 引き継ぐ前に、保存時の古い式で作った値を今の単位正規化で移行する (ZERO-011)
-      rec.fundamentals = rec.fundamentals ?? (prev.fundamentals ? migrateStoredFundamentals(prev.fundamentals, rec.price) : null);
+      rec.fundamentals = rec.fundamentals ?? prev.fundamentals;
       rec.consensus = rec.consensus ?? prev.consensus;
       rec.dataQuality.fundamentalsSource =
         rec.dataQuality.fundamentalsSource ?? prev.dataQuality.fundamentalsSource;
     }
+  }
+
+  // 保存時の古い式で作ったファンダを、今の単位正規化で移行する (ZERO-011)。
+  // 全レコードに当てる: 引き継いだ記録は { ...prev } で作られていてファンダが既に入っているので、
+  // 引き継ぎの分岐の中で ?? を使うと移行が一度も走らなかった (独立検証で確認)。
+  // 目印付き・補助単位でない記録には何もしない
+  for (const rec of Object.values(records)) {
+    if (rec.fundamentals) rec.fundamentals = migrateStoredFundamentals(rec.fundamentals, rec.price);
   }
 
   applyCrossSection(records, env.FACTOR_WEIGHTS, { now: started });
@@ -790,6 +809,13 @@ export async function runPipeline(
     return 0;
   });
   phase("save-records");
+  // 見通しも meta より先に保存し、成否を meta に書く。meta は最後に書く (確定の印)。
+  // 以前は meta と並行に保存していたので、見通しだけ失敗しても meta は正常として保存され、失敗は残らなかった
+  let outlookSaved = true;
+  await saveOutlook(env, outlook).catch((e) => {
+    outlookSaved = false;
+    errors.push(`save-outlook:${errorLabel(e, 60)}`);
+  });
   const allErrors = [...errors, ...budget.skipped.map((s) => `budget-skip:${s}`)];
   meta.meta.errors = allErrors.slice(0, 30);
   meta.meta.errorTotal = errors.length + budget.skippedCount;
@@ -797,9 +823,10 @@ export async function runPipeline(
   meta.meta.budgetSkippedTotal = budget.skippedCount;
   meta.meta.budgetSkippedByKind = { ...budget.skippedByKind };
   meta.meta.recordsSaved = recordsSaved;
+  meta.meta.outlookSaved = outlookSaved;
   meta.meta.phaseMs = phaseMs;
   meta.meta.elapsedMs = Date.now() - started;
-  await Promise.all([saveMeta(env, meta), saveOutlook(env, outlook)]);
+  await saveMeta(env, meta);
 
   return { ...meta, outlook, records };
 }

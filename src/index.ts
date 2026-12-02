@@ -8,7 +8,7 @@ import {
   VERSION,
   getInstrument,
 } from "./config/index.ts";
-import { runPipeline } from "./pipeline.ts";
+import { LAST_FAILURE_KEY, runPipeline } from "./pipeline.ts";
 import {
   AnalyticsStore,
   loadMeta,
@@ -29,7 +29,9 @@ import { currencyMismatch } from "./analytics/fundamentals.ts";
 import { buildAlmanac } from "./almanac/index.ts";
 import { buildCalendar } from "./calendar.ts";
 import { fetchSocial } from "./datasources/social.ts";
-import { BUILD, type BuildInfo } from "./build-info.ts";
+import { BUILD } from "./build-info.ts";
+import { buildProvenance, commitLabel, COMMIT_HEADER, SERVED_BY_HEADER } from "./provenance.ts";
+import { PHYSICAL_CRON } from "./crons.ts";
 import { findAnomalies } from "./quality.ts";
 import type { Filter, Operator, ScreenerQuery } from "./analytics/screener.ts";
 import type { Env, InstrumentRecord, RegionId, SectorId } from "./types.ts";
@@ -52,7 +54,7 @@ import { capture as captureWorldField, current as currentWorldField, history as 
 export { AnalyticsStore };
 
 /** 物理データ収集の cron 式。wrangler.toml の [triggers] と一字一句同じにすること */
-export const PHYSICAL_CRON = "23 */3 * * *";
+// PHYSICAL_CRON は src/crons.ts へ移した (エントリモジュールは handler とクラス以外を export しない)
 
 /**
  * QAIZ — Quantitative Analyst Intelligence Zone
@@ -684,7 +686,10 @@ async function handleApi(
           budgetSkippedByKind: meta.meta.budgetSkippedByKind ?? null,
           phaseMs: meta.meta.phaseMs ?? null,
           recordsSaved: meta.meta.recordsSaved ?? null,
+          outlookSaved: meta.meta.outlookSaved ?? null,
         },
+        // 書き込みをせずに中断した直近の回 (この回のデータは画面に出ていない)
+        lastAbortedRun: await kvGet<{ at: string; shard: number; stage: string; error: string }>(env, LAST_FAILURE_KEY).catch(() => null),
         ai: meta.newsBrief
           ? {
               briefMethod: meta.newsBrief.method,
@@ -944,66 +949,4 @@ async function runScheduled(c: ScheduledController, env: Env, ctx: ExecutionCont
       return;
     }
     ctx.waitUntil(runPipeline(env));
-}
-
-/**
- * いま動いているコードがどのコミットか。
- *
- * 根拠は **ビルド成果物に埋め込んだ BUILD** (scripts/build-gate.mjs が生成)。
- * 以前はデプロイ時に `wrangler deploy --var` で注入した値だけを見ていたが、Cloudflare
- * Workers Builds が同じコミットを変数なしで後からデプロイすると消えていた
- * (2026-12-02 09:28 UTC、e203e08 の本番照合が commit=null で失敗)。
- * 注入された変数は照合用に残す (deployVar)。
- *
- * 40 桁の 16 進数以外は受け取らない。ゲートを通っていない・未コミットの変更を含む成果物は
- * commit を返さない (検証済みのリリースとして扱わない)。
- */
-export function buildProvenance(
-  build: BuildInfo,
-  env: Pick<Env, "QAIZ_COMMIT_SHA" | "QAIZ_DEPLOY_SOURCE">
-): {
-  commit: string | null;
-  verified: boolean;
-  gate: BuildInfo["gate"];
-  builtAt: string | null;
-  commitSource: string | null;
-  workersCi: boolean | null;
-  deployVar: string | null;
-  deployVarMatches: boolean | null;
-  source: string | null;
-  note: string | null;
-} {
-  const SHA = /^[0-9a-f]{40}$/;
-  const embedded = typeof build.commit === "string" && SHA.test(build.commit) ? build.commit : null;
-  const clean = build.dirty === false;
-  const verified = embedded !== null && clean && (build.gate === "verified" || build.gate === "verified-upstream");
-  const raw = env.QAIZ_COMMIT_SHA ?? "";
-  const deployVar = SHA.test(raw) ? raw : null;
-  const src = env.QAIZ_DEPLOY_SOURCE && /^[a-z0-9-]{1,32}$/.test(env.QAIZ_DEPLOY_SOURCE) ? env.QAIZ_DEPLOY_SOURCE : null;
-  let note: string | null = null;
-  if (!embedded) note = "成果物にコミットが埋め込まれていない (ビルドゲートを通っていない)";
-  else if (!clean) note = "未コミットの変更を含むビルド";
-  else if (!verified) note = `検証を通っていないビルド (gate=${build.gate})`;
-  else if (raw && !deployVar) note = "QAIZ_COMMIT_SHA が 40 桁の 16 進数でないため照合に使わない";
-  else if (deployVar && deployVar !== embedded) note = "デプロイ時に注入した SHA と成果物の SHA が食い違う";
-  return {
-    commit: verified ? embedded : null,
-    verified,
-    gate: build.gate,
-    builtAt: build.builtAt,
-    commitSource: build.commitSource,
-    workersCi: build.workersCi,
-    deployVar,
-    deployVarMatches: deployVar && embedded ? deployVar === embedded : null,
-    source: src,
-    note,
-  };
-}
-
-/** 全レスポンスに付ける由来のヘッダ。キャッシュから返るときも「作ったコード」が分かる */
-export const COMMIT_HEADER = "X-QAIZ-Commit";
-export const SERVED_BY_HEADER = "X-QAIZ-Served-By";
-export function commitLabel(build: BuildInfo): string {
-  const p = buildProvenance(build, {});
-  return p.commit ?? `unverified:${build.gate}`;
 }

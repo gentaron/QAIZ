@@ -274,9 +274,23 @@ test("ZERO-011: 補助単位でない銘柄には何もしない (目印も付�
   assert.equal(migrateStoredFundamentals(us, { last: 480, currency: "USD" }), us);
 });
 
-test("ZERO-011: パイプラインは引き継ぐファンダに移行を当てている", () => {
-  const src = readFileSync(import.meta.dirname + "/../src/pipeline.ts", "utf8");
-  assert.match(src, /migrateStoredFundamentals\(prev\.fundamentals, rec\.price\)/);
+test("ZERO-011: 移行は古い式で作った派生値 (益利回り・自己資本) も作り直す", () => {
+  // 100 倍の PER (1500) と、そこから作った益利回り (1/1500) が保存されている形
+  const old = fund({
+    ...gskStored(), trailingEps: 1.0, trailingPE: 1500, earningsYield: 1 / 1500, totalEquityValue: 1,
+    fieldSources: { priceToBook: "yahoo:defaultKeyStatistics", earningsYield: "derived:1/PER", totalEquityValue: "derived:時価総額/PBR" },
+  });
+  const out = migrateStoredFundamentals(old, { last: 1500, currency: "GBp" });
+  assert.ok(near(out.trailingPE, 15), String(out.trailingPE));
+  assert.ok(near(out.earningsYield, 1 / 15), `益利回りが古い PER のまま: ${out.earningsYield}`);
+  assert.ok(near(out.totalEquityValue, (4.0e9 * 15) / (15 / 3.69)), `自己資本が古いまま: ${out.totalEquityValue}`);
+});
+
+test("ZERO-011: 時価総額の単位を検算できなかった記録には目印を付けず、次の回に再挑戦する", () => {
+  // 株価が保存時から大きく動いた (1500p → 3000p) ので、時価総額 ÷ 株数 が株価と合わない
+  const out = migrateStoredFundamentals(gskStored(), { last: 3000, currency: "GBp" });
+  assert.equal(out.unitNormalization, undefined);
+  assert.equal(out.valueCurrency, undefined);
 });
 
 /* ---------------- ZERO-012: 定義域外の PBR は順位に入らない ---------------- */

@@ -1028,6 +1028,8 @@ export interface Snapshot {
      * 新しい meta と古いレコードの組み合わせが黙って公開されていた
      */
     recordsSaved?: boolean;
+    /** セクター見通しの保存に成功したか (失敗なら画面の見通しは前回のもの) */
+    outlookSaved?: boolean;
     errors: string[];
     /**
      * Point-in-Time ジャーナルの書き込み状況。
