@@ -100,3 +100,25 @@ test("gate: wrangler 自身が読んだ設定で、[build] がゲートを呼び
   const routes = (cfg.routes ?? []) as { pattern?: string; custom_domain?: boolean }[];
   assert.ok(routes.some((r) => r.pattern === "minaeureka.fyi" && r.custom_domain === true), JSON.stringify(cfg.routes));
 });
+
+import { productionBranchCheck, PRODUCTION_BRANCH } from "../scripts/build-gate.mjs";
+
+test("gate: 本番デプロイは既定ブランチからだけ (Workers Builds が PR ブランチを本番に出していた)", () => {
+  // 2026-12-02 14:27Z: 本番照合で、本番がマージ前の PR ブランチの先頭 (44678cc) を返した
+  assert.equal(productionBranchCheck("deploy", { WORKERS_CI: "1", WORKERS_CI_BRANCH: PRODUCTION_BRANCH }).ok, true);
+  assert.equal(productionBranchCheck("deploy", { WORKERS_CI: "1", WORKERS_CI_BRANCH: "ccr-13bf88dc-rmxxfq" }).ok, false);
+  assert.equal(productionBranchCheck("deploy", { WORKERS_CI: "1" }).ok, false, "ブランチが分からないのに本番に出した");
+  assert.equal(productionBranchCheck("deploy", { GITHUB_ACTIONS: "true", GITHUB_REF: `refs/heads/${PRODUCTION_BRANCH}` }).ok, true);
+  assert.equal(productionBranchCheck("deploy", { GITHUB_ACTIONS: "true", GITHUB_REF: "refs/pull/111/merge" }).ok, false);
+  // プレビュー (配信を切り替えない) はブランチを問わない
+  assert.equal(productionBranchCheck("versions upload", { WORKERS_CI: "1", WORKERS_CI_BRANCH: "ccr-13bf88dc-rmxxfq" }).ok, true);
+  // 手元は人の判断 (他のゲート条件は別に必要)
+  assert.equal(productionBranchCheck("deploy", {}).ok, true);
+});
+
+test("gate: 既定ブランチの名前は CI と deploy.yml と一致する", () => {
+  for (const f of ["ci.yml", "deploy.yml"]) {
+    const y = readFileSync(import.meta.dirname + `/../.github/workflows/${f}`, "utf8");
+    assert.ok(y.includes(PRODUCTION_BRANCH), `${f} に ${PRODUCTION_BRANCH} が無い`);
+  }
+});

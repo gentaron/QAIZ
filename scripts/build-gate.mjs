@@ -28,6 +28,37 @@ const OUT = path.join(root, "src", "build-info.ts");
 const OUT_REL = "src/build-info.ts";
 const SHA = /^[0-9a-f]{40}$/;
 
+/** 本番に出してよいブランチ (リポジトリの既定ブランチ)。変えたら ci.yml / deploy.yml と合わせる */
+export const PRODUCTION_BRANCH = "claude/quant-ai-cloudflare-deploy-956zyw";
+
+/**
+ * 本番デプロイ (wrangler deploy) を、このブランチから行ってよいか。
+ *
+ * 2026-12-02 14:27Z、既定ブランチ 5e1e5c5 のデプロイ直後の本番照合で、本番が 44678cc
+ * (マージ前の PR ブランチの先頭) を返した。Cloudflare Workers Builds が PR ブランチの push でも
+ * 本番にデプロイしていたため。レビュー・マージを経ていないコードが本番に出る経路になっていた。
+ *
+ * - Workers Builds (WORKERS_CI): WORKERS_CI_BRANCH が既定ブランチのときだけ。分からなければ拒否
+ * - GitHub Actions: GITHUB_REF が既定ブランチのときだけ
+ * - それ以外 (手元): 拒否しない (人の判断)。ゲートの他の条件 (検証・未変更) は満たす必要がある
+ * versions upload (本番の配信を切り替えないプレビュー) はブランチを問わない。
+ * WORKERS_CI_BRANCH は wrangler 4.149.0 のソースが読む変数名 (getWorkersCIBranchName) で確認した
+ */
+export function productionBranchCheck(wranglerCommand, env) {
+  if ((wranglerCommand ?? "").trim() !== "deploy") return { ok: true, reason: null };
+  if (env.WORKERS_CI) {
+    const b = (env.WORKERS_CI_BRANCH ?? "").trim();
+    if (b === PRODUCTION_BRANCH) return { ok: true, reason: null };
+    return { ok: false, reason: b ? `Workers Builds のブランチ ${b} は既定ブランチではない` : "Workers Builds のブランチが分からない (WORKERS_CI_BRANCH が無い)" };
+  }
+  if (env.GITHUB_ACTIONS === "true") {
+    const ref = (env.GITHUB_REF ?? "").trim();
+    if (ref === `refs/heads/${PRODUCTION_BRANCH}`) return { ok: true, reason: null };
+    return { ok: false, reason: `GitHub Actions の ${ref || "(ref 不明)"} は既定ブランチではない` };
+  }
+  return { ok: true, reason: null };
+}
+
 export function decideMode(wranglerCommand) {
   const cmd = (wranglerCommand ?? "").trim();
   // dev と types は本番に出ない。それ以外 (deploy, versions upload, 不明) は本番扱い
@@ -132,6 +163,8 @@ function main() {
   let gate = "skipped-dev";
   const checks = [];
   if (mode === "release") {
+    const branch = productionBranchCheck(wranglerCommand, env);
+    if (!branch.ok) fail(`本番デプロイは既定ブランチ (${PRODUCTION_BRANCH}) からだけ行う: ${branch.reason}。プレビューは wrangler versions upload を使う`);
     if (!commit) fail("ビルドするコミットを特定できない (git も CI の環境変数も無い)。由来の分からない成果物は出さない");
     if (dirty === null) fail("作業ツリーの状態を確認できない");
     if (dirty) {
