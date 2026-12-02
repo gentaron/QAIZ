@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { runPipeline } from "../src/pipeline.ts";
 import { AnalyticsStore, loadRecordsWithSource } from "../src/storage.ts";
 import { DEFAULT_FETCH_BUDGET, DEFAULT_SHARDS, getInstrument, shardUniverse } from "../src/config/index.ts";
-import type { Env } from "../src/types.ts";
+import type { Env, Fundamentals, Instrument, InstrumentRecord } from "../src/types.ts";
 import { walk } from "./helpers.ts";
 
 /**
@@ -283,36 +283,57 @@ test("品質: 市場に追いついていない銘柄と、怪しい値を見つ
 test("品質: 古い銘柄はピア集団と再利用されたスコアカードから除外する", async () => {
   const { analyzeInstrument, applyCrossSection } = await import("../src/pipeline.ts");
   const now = Date.parse("2026-12-02T08:00:00Z");
-  const make = (symbol: string, lastDay: string, pe: number) => {
+  const make = (symbol: string, lastDay: string, pe: number | null): InstrumentRecord => {
     const end = Date.parse(lastDay + "T00:00:00Z") / 1000;
     const bars = walk(300, 3).map((c, i) => ({
       t: end - (299 - i) * 86400, o: c, h: c, l: c, c, v: 1,
     }));
-    const inst = { symbol, name: symbol, nameJa: symbol, region: "US",
-      sector: "broad", role: "constituent", assetClass: "equity", currency: "USD" } as never;
+    const inst: Instrument = { symbol, name: symbol, nameJa: symbol, region: "US",
+      sector: "broad", role: "constituent", assetClass: "equity", currency: "USD" };
     const rec = analyzeInstrument(inst, { symbol, name: symbol, currency: "USD",
       bars, source: "yahoo", fetchedAt: "2026-12-02T07:00:00Z" }, null);
-    rec.fundamentals = { forwardPE: pe, trailingPE: pe, priceToBook: pe / 10 } as never;
+    rec.fundamentals = { forwardPE: pe, trailingPE: pe, priceToBook: pe === null ? null : pe / 10 } as Fundamentals;
     return rec;
   };
-  const fresh = Object.fromEntries(Array.from({ length: 6 }, (_, i) => [
+  // Object.fromEntries だけだと { [k: string]: … } に推論され、スプレッドで型が潰れる。明示する
+  const fresh: Record<string, InstrumentRecord> = Object.fromEntries(Array.from({ length: 6 }, (_, i) => [
     "F" + i, make("F" + i, "2026-12-01", 10 + i),
   ]));
   applyCrossSection(fresh, undefined, { now });
-  const before = fresh.F0.valuation;
-  assert.ok(before, "比較対象のスコアカードがない");
+  const baseline = Object.fromEntries(Object.entries(fresh).map(([k, r]) => [k, structuredClone(r.valuation)]));
+  assert.ok(baseline.F0, "比較対象のスコアカードがない");
+
+  // 前回の実行から持ち越したスコアカードを抱えた古い銘柄 (PE 190 = 混入すれば分布が大きく動く)
   const stale = make("OLD", "2026-10-01", 190);
-  stale.valuation = before;
+  stale.valuation = fresh.F0.valuation;
   stale.quality = fresh.F0.quality;
   stale.growth = fresh.F0.growth;
-  const records = { ...fresh, OLD: stale };
+  const records: Record<string, InstrumentRecord> = { ...fresh, OLD: stale };
   applyCrossSection(records, undefined, { now });
-  assert.equal(stale.valuation, null);
-  assert.equal(stale.quality, null);
-  assert.equal(stale.growth, null);
-  assert.equal(stale.factors, null);
-  assert.deepEqual(records.F0.valuation, before);
-  stale.dataQuality.lastBarDate = "2026-12-01";
+
+  // 1. 古いスコアカードが残らない (0 ではなく null = 欠損)
+  for (const k of ["valuation", "quality", "growth", "factors"] as const) {
+    assert.equal(stale[k], null, `${k} が残っている`);
+    assert.notEqual(stale[k] as unknown, 0);
+  }
+  // 2. 母集団に混入しない → 3. 正常銘柄の評価は 1 件も変わらない
+  for (const k of Object.keys(fresh)) {
+    assert.deepEqual(records[k].valuation, baseline[k], `${k} の評価が古い銘柄に汚染された`);
+  }
+  assert.ok(stale.dataQuality.warnings.some((w) => w.includes("順位から除外")));
+
+  // 4. 正常な価格を取り直したら評価に復帰し、こんどは母集団に入る (= 上の不変が偶然ではない)
+  const recovered = make("OLD", "2026-12-01", 190);
+  records.OLD = recovered;
   applyCrossSection(records, undefined, { now });
-  assert.ok(stale.valuation, "新しいバーを取得した銘柄が評価に復帰しない");
+  assert.ok(recovered.valuation, "新しいバーを取得した銘柄が評価に復帰しない");
+  assert.ok(!recovered.dataQuality.warnings.some((w) => w.includes("順位から除外")), "除外の警告が残っている");
+  assert.notDeepEqual(records.F0.valuation, baseline.F0, "復帰した銘柄が母集団に入っていない");
+
+  // 5. 欠損とゼロを混同しない: PER が取れない新しい銘柄は 0 倍扱いで最割安にならない
+  const missing = make("NOPE", "2026-12-01", null);
+  records.NOPE = missing;
+  applyCrossSection(records, undefined, { now });
+  const pe = missing.valuation?.metrics.find((m) => m.key === "trailingPE");
+  assert.ok(!pe || pe.value === null, "欠損の PER に値が入った");
 });
