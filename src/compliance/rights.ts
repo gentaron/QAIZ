@@ -274,7 +274,7 @@ export function compliancePayload(reg: RightsRegistry = active) {
       unverified: reg.sources.filter((s) => s.licenseStatus === "unverified").length,
       surfacesOpen: SURFACES.filter((s) => decide(s.path, "publish", reg).allowed).map((s) => s.path),
     },
-    features: reg.features,
+    features: Object.fromEntries(Object.entries(reg.features).map(([id, f]) => [id, { status: f.status }])),
     collectors: Object.fromEntries(
       (Object.keys(COLLECTORS) as Collector[]).map((k) => [k, { allowed: collectorAllowed(k, reg), sources: COLLECTORS[k] }]),
     ),
@@ -287,7 +287,7 @@ export function compliancePayload(reg: RightsRegistry = active) {
       id: s.id, name: s.name, category: s.category, usedFor: s.usedFor, licenseStatus: s.licenseStatus,
       automatedAccess: s.automatedAccess, commercialUse: s.commercialUse, redistribution: s.redistribution,
       mcpDistribution: s.mcpDistribution, attributionRequired: s.attributionRequired, attribution: s.attribution,
-      reviewedAt: s.reviewedAt, reviewer: s.reviewer, evidence: s.evidence, notes: s.notes,
+      reviewedAt: s.reviewedAt,
       effective: { collect: sourceAllows(s, "collect"), publish: sourceAllows(s, "publish"), mcp: sourceAllows(s, "mcp") },
     })),
   };

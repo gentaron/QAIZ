@@ -29,7 +29,7 @@ const LOG_MAX = 50;
 function hostOf(input: RequestInfo | URL): string | null {
   try {
     const u = input instanceof Request ? new URL(input.url) : new URL(String(input));
-    return u.hostname.toLowerCase();
+    return u.protocol === "https:" && !u.username && !u.password && !u.port ? u.hostname.toLowerCase() : null;
   } catch {
     return null;
   }
@@ -37,7 +37,7 @@ function hostOf(input: RequestInfo | URL): string | null {
 
 export function guardFetch(inner: typeof fetch, reg: RightsRegistry = activeRegistry()): typeof fetch {
   const allowed = collectableHosts(reg);
-  const guarded = (input: RequestInfo | URL, init?: RequestInit) => {
+  const guarded = async (input: RequestInfo | URL, init?: RequestInit) => {
     const host = hostOf(input);
     if (!host || !allowed.has(host)) {
       const h = host ?? "(不明な URL)";
@@ -45,7 +45,11 @@ export function guardFetch(inner: typeof fetch, reg: RightsRegistry = activeRegi
       if (BLOCKED_LOG.length > LOG_MAX) BLOCKED_LOG.splice(0, BLOCKED_LOG.length - LOG_MAX);
       return Promise.reject(new EgressBlockedError(h));
     }
-    return inner(input, init);
+    const response = await inner(input, { ...init, redirect: "manual" });
+    if (response.type === "opaqueredirect" || [301, 302, 303, 307, 308].includes(response.status)) {
+      throw new EgressBlockedError("redirect");
+    }
+    return response;
   };
   (guarded as unknown as { __qaizEgressGuard: true }).__qaizEgressGuard = true;
   return guarded as typeof fetch;

@@ -26,29 +26,23 @@
   </div>
 </header>
 <main id="content">
-<h1>QAIZ — 研究ノート</h1>
-<p>QAIZ は、地域とセクターをまたいで株式市場を観察し、その方法自体を検証するための個人の研究プロジェクトです。運営は Genesis Vault (ミナ・エウレカ)。</p>
-<div class="notice stop" role="status">
-  <p><strong>市場分析は停止しています。</strong>QAIZ は、第三者のデータ (株価・財務・ニュース・SNS・公的機関の観測データなど) を、所有者が利用条件と許諾を確認して権利台帳に登録したものしか取得も公開もしない方針に切り替えました。現在、許諾を確認したデータ源はありません。</p>
-  <p>蓄積済みのデータは消さず、公開だけを止めています。理由と現在の状態は <a href="/rights">権利台帳</a> にあります。</p>
-</div>
-<div id="status" class="muted small" aria-live="polite"></div>
-
-<h2>いま公開しているもの</h2>
+<section class="hero">
+<p class="eyebrow">Genesis Vault / Public research</p>
+<h1>QAIZ World Field</h1>
+<p>市場と現実世界の観測方法を研究する独立プロジェクト。公開版は方法論、暦、運用方針を中心に構成しています。</p>
+<p><span class="state-label">外部データ提供は停止中</span></p>
+<p class="muted small">利用条件を確認するまで外部データの取得・保存・配信を停止します。法的認証や分析精度の保証を意味しません。</p>
+</section>
+<h2>公開ライブラリ</h2>
 <div class="cards">
-  <div class="card"><h3><a href="/almanac">暦と予定</a></h3><p>月相・節気・惑星の位置 (天文計算) と、公的機関の公表予定 (各行に一次資料のリンク)。外部データを取りに行かずに計算・転記しています。</p></div>
-  <div class="card"><h3><a href="/methodology">方法論</a></h3><p>未来の情報を使わない、欠損を 0 で埋めない、出所を開示する、などの研究上の規律。</p></div>
-  <div class="card"><h3><a href="/rights">権利台帳</a></h3><p>データ源ごとの許諾の状態と、どの公開面が止まっているか。機械可読の JSON も <a href="/api/compliance">/api/compliance</a> で読めます。</p></div>
-  <div class="card"><h3><a href="/legal/">規約・方針</a></h3><p>利用規約、プライバシー、投資助言ではないことの説明、利益相反、AI の利用、訂正・削除の依頼先。</p></div>
+<article class="card"><p class="eyebrow">Calendar</p><h3><a href="/almanac">暦と予定</a></h3><p>天文計算と手動登録の公表予定。一次資料でご確認ください。</p></article>
+<article class="card"><p class="eyebrow">Methods</p><h3><a href="/methodology">観測と検証</a></h3><p>データの欠損、観測と仮説の区別、検証の方針。</p></article>
+<article class="card"><p class="eyebrow">Data rights</p><h3><a href="/rights">公開状況・利用方針</a></h3><p>利用条件の確認状態と停止中の機能。</p></article>
+<article class="card"><p class="eyebrow">Governance</p><h3><a href="/legal/">規約・プライバシー</a></h3><p>利益相反、免責事項、訂正・削除の窓口。</p></article>
 </div>
-
-<h2>このサイトがしないこと</h2>
-<ul class="plain">
-  <li>特定の銘柄・資産の売買を勧めたり、将来の値動きを予想したりしません。見通し・ランキング・スクリーナー・予測の表示は、データの許諾に加えて各国の投資助言規制についての確認が済むまで出しません。</li>
-  <li>許諾を確認していない第三者のデータを取得・保存・再配布しません。</li>
-  <li>広告・アクセス解析・トラッキング用の Cookie を使いません。</li>
-</ul>
-<p class="muted small">最終更新: 2026-12-03</p>
+<h2>公開境界</h2>
+<div class="cards"><article class="card"><h3>公開対象</h3><p>自前の説明、計算、方法論。第三者データは用途別の確認と審査が必要です。</p></article><article class="card"><h3>停止対象</h3><p>株価、財務、売買評価、目標価格、ランキング、ニュース、SNSの提供。旧データは公開版に載せません。</p></article></div>
+<p class="muted small">個別の投資判断を指示するサービスではありません。<a href="/legal/contact">訂正・削除の依頼</a></p>
 </main>
 <footer class="foot">
   <div class="foot-inner">

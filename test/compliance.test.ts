@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import {
-  OWN_SURFACES, REGISTRY, SURFACES, collectableHosts, collectorAllowed, decide, findSurface,
+  OWN_SURFACES, REGISTRY, SURFACES, collectableHosts, collectorAllowed, decide, findSurface, compliancePayload,
   sourceAllows, sourceCleared, useRegistryForTesting,
 } from "../src/compliance/rights.ts";
 import type { RightsRegistry, SourceRights } from "../src/compliance/rights.ts";
@@ -325,4 +325,20 @@ test("静的: ページの文言は「勝てる」「儲かる」「有望」「
     const text = readFileSync(f, "utf8").replace(/「[^」]*」/g, "");
     assert.doesNotMatch(text, /勝てる|儲かる|有望|おすすめ銘柄|必ず上がる/, f);
   }
+});
+
+test("public boundary: reject redirects and insecure URLs before following", async () => {
+  let calls = 0;
+  const inner = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+    calls++;
+    assert.equal(init?.redirect, "manual");
+    return new Response(null, { status: 302, headers: { Location: "https://unlisted.invalid/" } });
+  }) as typeof fetch;
+  const g = guardFetch(inner, clearedRegistry());
+  await assert.rejects(g("https://stooq.com/"), EgressBlockedError);
+  await assert.rejects(g("http://stooq.com/"), EgressBlockedError);
+  assert.equal(calls, 1);
+});
+test("public boundary: internal reviewer, evidence, notes and logs do not enter public registry", () => {
+  assert.doesNotMatch(JSON.stringify(compliancePayload(clearedRegistry())), /"(reviewer|evidence|notes|recentlyBlockedEgress)"\s*:/);
 });

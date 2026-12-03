@@ -35,7 +35,7 @@
     return document.createTextNode(text || String(url || ""));
   }
   async function getJson(path) {
-    const res = await fetch(path, { headers: { Accept: "application/json" } });
+    const res = await fetch(path, { cache: "no-store", headers: { Accept: "application/json" } });
     if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
     return res.json();
   }
@@ -117,7 +117,7 @@
       const r = await getJson("/api/compliance");
       const s = r.summary ?? {};
       box.replaceChildren(
-        el("div", { class: `notice ${s.cleared ? "ok" : "stop"}` },
+        el("div", { class: "notice" },
           el("p", {}, `登録しているデータ源 ${s.sources ?? 0} 件のうち、所有者が許諾を確認したもの: ${s.cleared ?? 0} 件。`),
           el("p", {}, `公開中の API: ${(s.surfacesOpen ?? []).join(", ") || "なし"}`),
           el("p", { class: "muted small" }, `台帳の更新日: ${r.registryUpdatedAt ?? "—"} / 方針: ${r.policy ?? "—"}`),
@@ -125,21 +125,20 @@
         el("h2", {}, "データ源"),
         el("div", { class: "table-wrap" },
           el("table", {},
-            el("thead", {}, el("tr", {}, ["データ源", "状態", "用途", "取得", "公開", "確認者・確認日", "メモ"].map((h) => el("th", {}, h)))),
+            el("thead", {}, el("tr", {}, ["データ源", "状態", "用途", "取得", "公開", "確認日"].map((h) => el("th", {}, h)))),
             el("tbody", {}, (r.sources ?? []).map((x) => el("tr", {},
               el("td", {}, x.name),
               el("td", {}, badge(x.licenseStatus)),
               el("td", {}, (x.usedFor ?? []).join(", ")),
               el("td", {}, x.effective?.collect ? "可" : "停止"),
               el("td", {}, x.effective?.publish ? "可" : "停止"),
-              el("td", {}, x.reviewer ? `${x.reviewer} / ${x.reviewedAt}` : "未確認"),
-              el("td", { class: "small" }, x.notes ?? ""),
+              el("td", {}, x.reviewedAt ?? "未確認"),
             ))),
           ),
         ),
         el("h2", {}, "機能ごとの確認"),
         el("ul", { class: "plain" }, Object.entries(r.features ?? {}).map(([k, f]) =>
-          el("li", {}, badge(f.status), " ", el("strong", {}, k), ` — ${f.notes ?? ""}`))),
+          el("li", {}, badge(f.status), " ", el("strong", {}, k)))),
         el("h2", {}, "公開面 (API)"),
         el("div", { class: "table-wrap" },
           el("table", {},

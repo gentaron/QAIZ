@@ -53,7 +53,7 @@ import { capture as captureWorldField, current as currentWorldField, history as 
 import { captureFX, fxDesk, parseFXQuery } from "./fx/desk.ts";
 import { handleMcp } from "./mcp.ts";
 import { aiAllowed, blockedResponse, collectorAllowed, compliancePayload, decide } from "./compliance/rights.ts";
-import { BLOCKED_LOG, installEgressGuard } from "./compliance/egress.ts";
+import { installEgressGuard } from "./compliance/egress.ts";
 
 export { AnalyticsStore };
 
@@ -1018,7 +1018,9 @@ async function route(request: Request, env: Env, ctx: ExecutionContext, use: "pu
     }
 
     if (url.pathname === "/api/compliance") {
-      return json({ ...compliancePayload(), recentlyBlockedEgress: BLOCKED_LOG.slice(-20) }, 200, 60);
+      const response = json(compliancePayload(), 200, 0);
+      response.headers.set("Cache-Control", "no-store");
+      return response;
     }
 
     if (url.pathname.startsWith("/api/")) {
