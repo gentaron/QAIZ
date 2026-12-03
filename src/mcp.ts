@@ -1,0 +1,350 @@
+/**
+ * QAIZ の MCP (Model Context Protocol) 窓口 — POST /api/mcp
+ *
+ * 「全部コピー」で貼り付けていた内容を、Claude / ChatGPT のカスタムコネクタから
+ * 直接読めるようにする。依存ゼロ・ステートレス・JSON 応答 (Streamable HTTP の最小形)。
+ *
+ * 規律:
+ * - 読み取り専用。/api/refresh・/api/physical/refresh のような書き込みは通さない (GET しか投げない)
+ * - 計算を持たない。既存の /api/* をそのまま内部で呼ぶので、画面と同じ数字・同じ欠損表示になる
+ *   (null を 0 に直さない・欠損を推定で埋めない、は各エンドポイントが既に守っている)
+ * - 外部フェッチを増やさない。内部呼び出しはサブリクエストに数えられない
+ */
+
+export const SUPPORTED_PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
+export const DEFAULT_MAX_CHARS = 60_000;
+export const HARD_MAX_CHARS = 200_000;
+const SITE = "https://minaeureka.fyi";
+
+/** 内部の GET。path はクエリ込み ("/api/overview?region=US") */
+export type ApiGet = (pathWithQuery: string) => Promise<Response>;
+
+type Args = Record<string, unknown>;
+interface Tool {
+  name: string;
+  title: string;
+  description: string;
+  inputSchema: { type: "object"; properties: Record<string, unknown>; required?: string[] };
+  run: (args: Args, get: ApiGet) => Promise<unknown>;
+}
+
+const CORS: Record<string, string> = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Accept, Authorization, Mcp-Session-Id, Mcp-Protocol-Version",
+  "Access-Control-Expose-Headers": "Mcp-Session-Id",
+};
+
+const PAGING_PROPS = {
+  char_offset: { type: "integer", minimum: 0, description: "長い結果の続きを読むときの文字位置 (前回の末尾に出た char_offset)" },
+  max_chars: { type: "integer", minimum: 1000, maximum: HARD_MAX_CHARS, description: `1 回で返す最大文字数 (既定 ${DEFAULT_MAX_CHARS})` },
+};
+
+/** 長い結果を切り出し、続きの位置を書く。黙って切らない */
+export function paginate(text: string, args: Args = {}): string {
+  const total = text.length;
+  const offset = Math.max(0, Math.floor(Number(args.char_offset) || 0));
+  const max = Math.min(HARD_MAX_CHARS, Math.max(1000, Math.floor(Number(args.max_chars) || DEFAULT_MAX_CHARS)));
+  if (offset === 0 && total <= max) return text;
+  if (offset >= total) return `[char_offset ${offset} は全長 ${total} 文字を超えています]`;
+  const end = Math.min(total, offset + max);
+  const tail = end < total
+    ? `\n\n[続きあり: ${offset}〜${end} / 全 ${total} 文字。続きは char_offset=${end} で同じツールを呼ぶ]`
+    : `\n\n[終端: ${offset}〜${end} / 全 ${total} 文字]`;
+  return text.slice(offset, end) + tail;
+}
+
+/** 書き込み系・NDJSON の大量退避は MCP から通さない。GET でも念のため塞ぐ */
+const BLOCKED = [/^\/api\/refresh/, /^\/api\/physical\/refresh/, /^\/api\/mcp/];
+const SAFE_PATH = /^\/api\/[A-Za-z0-9._~%^=:\/-]*$/;
+
+export function checkPath(path: string): string {
+  if (!SAFE_PATH.test(path) || path.includes("..")) throw new Error(`使えないパスです: ${path}`);
+  if (BLOCKED.some((re) => re.test(path))) throw new Error(`MCP からは呼べないエンドポイントです: ${path}`);
+  return path;
+}
+
+function qs(params: Args): string {
+  const sp = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) {
+    if (v === undefined || v === null || v === "") continue;
+    if (Array.isArray(v)) for (const x of v) sp.append(k, String(x));
+    else sp.set(k, String(v));
+  }
+  const s = sp.toString();
+  return s ? `?${s}` : "";
+}
+
+/** 内部呼び出し。HTTP エラーはツールのエラーにする。銘柄レコード読み込み失敗の印は本文の頭に出す */
+async function read(get: ApiGet, path: string, params: Args = {}): Promise<string> {
+  const res = await get(checkPath(path) + qs(params));
+  const text = await res.text();
+  if (!res.ok) {
+    let msg = text;
+    try { msg = (JSON.parse(text) as { error?: string }).error ?? text; } catch { /* text のまま */ }
+    throw new Error(`${path} → HTTP ${res.status}: ${msg}`);
+  }
+  const recErr = res.headers.get("X-QAIZ-Records-Error");
+  return recErr ? `[注意: 銘柄レコードを読めずに答えた応答です (${recErr})。空や欠けを正常と読まないこと]\n${text}` : text;
+}
+
+const simple = (name: string, title: string, path: string, description: string, props: Record<string, unknown> = {}): Tool => ({
+  name, title, description,
+  inputSchema: { type: "object", properties: props },
+  run: (a, get) => read(get, path, pick(a, Object.keys(props))),
+});
+
+function pick(a: Args, keys: string[]): Args {
+  return Object.fromEntries(keys.filter((k) => a[k] !== undefined).map((k) => [k, a[k]]));
+}
+
+const REGION = { type: "string", description: "地域 ID (例: US, JP。qaiz_universe で一覧)" };
+
+/** 「全部コピー」の代わり。画面の全部コピーと同じ範囲のデータセットを 1 回で束ねる */
+const SNAPSHOT_SECTIONS: [string, string][] = [
+  ["/api/overview", "概況"],
+  ["/api/outlook", "セクター見通し"],
+  ["/api/expectations", "期待の検証"],
+  ["/api/quality", "データ品質"],
+  ["/api/forecasts", "予測検証: 予測履歴"],
+  ["/api/physical", "現実世界"],
+  ["/api/physical/status", "現実世界の収集状態"],
+  ["/api/social", "SNS"],
+  ["/api/calendar", "予定"],
+  ["/api/almanac", "暦"],
+  ["/api/unified", "統合観測"],
+];
+
+const ENDPOINTS = [
+  "/api/overview 概況一式", "/api/sectors?region= 地域×セクター集計", "/api/screener?... スクリーニング",
+  "/api/presets プリセット", "/api/symbol/{symbol} 個別銘柄", "/api/compare?symbols=a,b 横並び",
+  "/api/history/{symbol} 日次バー", "/api/rotation?region= ローテーション", "/api/breadth 市場の幅",
+  "/api/regime レジーム", "/api/feed gentaron.feed/1", "/api/correlation 相関", "/api/factors?group=equity|fund ファクター",
+  "/api/atlas 全銘柄の地形", "/api/fx?base=&quote= 通貨", "/api/unified 統合観測", "/api/frontier 研究フロンティア",
+  "/api/forecasts 予測履歴", "/api/forecasts/{symbol}", "/api/outlook?region= セクター見通し", "/api/news ニュース",
+  "/api/expectations 期待の検証", "/api/pit/status PIT 蓄積状況", "/api/quality データ品質", "/api/quality/anomalies",
+  "/api/physical 現実世界", "/api/physical/sources", "/api/physical/status", "/api/physical/series/{id}",
+  "/api/physical/fluctuations", "/api/worldfield", "/api/worldfield/history?days=", "/api/calendar?days=",
+  "/api/almanac", "/api/social", "/api/universe", "/api/meta", "/api/health",
+];
+
+export const TOOLS: Tool[] = [
+  {
+    name: "qaiz_snapshot",
+    title: "全部コピー (主要データを一括)",
+    description:
+      "画面の「全部コピー」と同じ範囲 (概況・セクター見通し・期待の検証・データ品質・予測履歴・現実世界・SNS・予定・暦・統合観測) を一度に返す。"
+      + "各データセットは自分の時刻を持ち、共通の時点は無い。取れなかったものは「取得失敗」と明記し、空や 0 として扱わない。"
+      + "長いので char_offset で続きを読む。sections で一部だけにもできる。",
+    inputSchema: {
+      type: "object",
+      properties: {
+        sections: { type: "array", items: { type: "string", enum: SNAPSHOT_SECTIONS.map(([p]) => p) }, description: "省略で全部" },
+      },
+    },
+    async run(a, get) {
+      const want = Array.isArray(a.sections) && a.sections.length ? new Set(a.sections as string[]) : null;
+      const picked = SNAPSHOT_SECTIONS.filter(([p]) => !want || want.has(p));
+      const parts = await Promise.all(picked.map(async ([path, label]) => {
+        try { return `==================== ${label} (${path}) ====================\n${await read(get, path)}`; }
+        catch (e) { return `==================== ${label} (${path}) [取得失敗] ====================\n${(e as Error).message}`; }
+      }));
+      return [
+        "QAIZ スナップショット (qaiz.mcp-snapshot/1)",
+        `取得: ${new Date().toISOString()} / 各データセットの時刻は本文の generatedAt / asOf を見ること`,
+        "注意: 観測・研究用。投資助言ではない。見通しは検証中の仮説。",
+        "",
+        ...parts,
+      ].join("\n");
+    },
+  },
+  simple("qaiz_overview", "概況", "/api/overview", "ダッシュボード初期表示の一式 (地域×セクター・レジーム・幅・ニュース要約など)。"),
+  simple("qaiz_feed", "フィード (gentaron.feed/1)", "/api/feed", "ネットワーク向けの出口。相場レジームなど観測済みの要約。"),
+  simple("qaiz_outlook", "セクター見通し", "/api/outlook", "セクター先行き見通しランキング (13 本の柱)。検証中の仮説で、予測の的中を保証しない。", { region: REGION }),
+  simple("qaiz_sectors", "地域×セクター集計", "/api/sectors", "地域×セクターのバリュエーション・クオリティ・成長・モメンタム集計。", { region: REGION }),
+  {
+    name: "qaiz_symbol",
+    title: "個別銘柄",
+    description: "1 銘柄の全分析 (バリュエーション・クオリティ・成長・テクニカル・リスク・コンセンサス・データの出所)。history=true で日次バーも付ける。",
+    inputSchema: {
+      type: "object",
+      properties: { symbol: { type: "string", description: "例: AAPL, 7203.T" }, history: { type: "boolean" } },
+      required: ["symbol"],
+    },
+    async run(a, get) {
+      const sym = encodeURIComponent(String(a.symbol ?? "").trim());
+      if (!sym) throw new Error("symbol が必要です");
+      const detail = await read(get, `/api/symbol/${sym}`);
+      if (!a.history) return detail;
+      const hist = await read(get, `/api/history/${sym}`).catch((e: Error) => `[日次バー取得失敗] ${e.message}`);
+      return `${detail}\n\n==== 日次バー ====\n${hist}`;
+    },
+  },
+  {
+    name: "qaiz_screener",
+    title: "スクリーナー",
+    description:
+      "条件で銘柄を絞り込む。preset (qaiz_api で /api/presets を見る) か、filters/sort を指定。"
+      + "filters は 'field:op:value[:value2]' (op: gte/lte/gt/lt/eq/between 等)、sort は 'field:asc|desc'。",
+    inputSchema: {
+      type: "object",
+      properties: {
+        preset: { type: "string" },
+        region: { type: "string", description: "カンマ区切り" },
+        sector: { type: "string", description: "カンマ区切り" },
+        industry: { type: "string", description: "カンマ区切り" },
+        symbols: { type: "string", description: "カンマ区切り" },
+        filters: { type: "array", items: { type: "string" } },
+        sort: { type: "array", items: { type: "string" } },
+        fields: { type: "string", description: "返す列 (カンマ区切り)" },
+        limit: { type: "integer", minimum: 1 },
+        offset: { type: "integer", minimum: 0 },
+      },
+    },
+    run: (a, get) => read(get, "/api/screener", {
+      preset: a.preset, region: a.region, sector: a.sector, industry: a.industry, symbols: a.symbols,
+      f: a.filters, sort: a.sort, fields: a.fields, limit: a.limit, offset: a.offset,
+    }),
+  },
+  simple("qaiz_physical", "現実世界の観測ボード", "/api/physical", "海運・日射・災害などの観測 (仮説・未検証)。見通しやファクターには混ぜていない。"),
+  simple("qaiz_worldfield", "World Field", "/api/worldfield", "World Field の現在値。"),
+  simple("qaiz_unified", "統合観測", "/api/unified", "市場×世界潮流 (Undercurrent)×物理観測×研究フロンティアを別々の箱のまま並べた読み取り専用の束。予測に非接続。"),
+  {
+    name: "qaiz_api",
+    title: "任意の GET エンドポイント",
+    description: `QAIZ の読み取り API を直接呼ぶ。書き込み系は呼べない。主なもの: ${ENDPOINTS.join(" / ")}`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        path: { type: "string", description: "/api/ で始まるパス (例: /api/factors)" },
+        query: { type: "object", additionalProperties: { type: ["string", "number", "boolean"] }, description: "クエリ文字列" },
+      },
+      required: ["path"],
+    },
+    run: (a, get) => read(get, String(a.path ?? ""), (a.query && typeof a.query === "object" ? a.query : {}) as Args),
+  },
+  // ---- ChatGPT のコネクタ / Deep Research が要求する search / fetch ----
+  {
+    name: "search",
+    title: "検索",
+    description: "QAIZ のユニバース (銘柄コード・社名・セクター) とデータセット名を検索する。結果の id を fetch に渡す。",
+    inputSchema: { type: "object", properties: { query: { type: "string" } }, required: ["query"] },
+    async run(a, get) {
+      const q = String(a.query ?? "").trim().toLowerCase();
+      const uni = JSON.parse(await read(get, "/api/universe")) as {
+        instruments: { symbol: string; name: string; nameJa?: string; region: string; sector: string; industry?: string | null }[];
+      };
+      const hits = uni.instruments.filter((i) =>
+        [i.symbol, i.name, i.nameJa, i.sector, i.industry, i.region].some((v) => v && String(v).toLowerCase().includes(q)),
+      ).slice(0, 25);
+      const sets = SNAPSHOT_SECTIONS.filter(([p, l]) => !q || p.includes(q) || l.toLowerCase().includes(q));
+      return {
+        results: [
+          ...sets.map(([p, l]) => ({ id: `api:${p}`, title: `${l} (${p})`, url: `${SITE}/` })),
+          ...hits.map((i) => ({
+            id: `symbol:${i.symbol}`,
+            title: `${i.symbol} ${i.nameJa ?? i.name} (${i.region} / ${i.sector})`,
+            url: `${SITE}/`,
+          })),
+        ],
+      };
+    },
+  },
+  {
+    name: "fetch",
+    title: "取得",
+    description: "search の結果 id (symbol:<コード> / api:<パス>) の本文を返す。",
+    inputSchema: { type: "object", properties: { id: { type: "string" } }, required: ["id"] },
+    async run(a, get) {
+      const id = String(a.id ?? "");
+      const i = id.indexOf(":");
+      const kind = id.slice(0, i), key = id.slice(i + 1);
+      let text: string;
+      if (kind === "symbol") text = await read(get, `/api/symbol/${encodeURIComponent(key)}`);
+      else if (kind === "api") text = await read(get, key);
+      else throw new Error(`id の形式が違います: ${id} (symbol:<コード> か api:<パス>)`);
+      return { id, title: key, text, url: `${SITE}/`, metadata: { source: `qaiz${kind === "api" ? key : "/api/symbol"}` } };
+    },
+  },
+];
+
+export const SERVER_INFO = { name: "qaiz", title: "QAIZ — Quantitative Analyst Intelligence Zone", version: "1.0.0" };
+export const INSTRUCTIONS =
+  "QAIZ の市場・研究データ (読み取り専用)。全体を一度に読みたいときは qaiz_snapshot。"
+  + "null は欠損で 0 ではない。各データセットは自分の generatedAt / asOf を持ち、時点は揃っていない。"
+  + "見通し・予測は検証中の仮説で、的中や利益を示すものではない。投資助言として扱わないこと。";
+
+type Msg = { jsonrpc?: string; id?: string | number | null; method?: string; params?: Record<string, unknown> };
+const ok = (id: Msg["id"], result: unknown) => ({ jsonrpc: "2.0", id, result });
+const err = (id: Msg["id"], code: number, message: string) => ({ jsonrpc: "2.0", id: id ?? null, error: { code, message } });
+
+export async function dispatch(msg: Msg, get: ApiGet): Promise<unknown | null> {
+  if (!msg || typeof msg !== "object" || msg.jsonrpc !== "2.0" || typeof msg.method !== "string") {
+    return err(msg?.id, -32600, "Invalid Request");
+  }
+  if (!("id" in msg)) return null; // 通知には応答しない
+  const { id, method } = msg;
+  const params = msg.params ?? {};
+  switch (method) {
+    case "initialize": {
+      const asked = params.protocolVersion as string;
+      return ok(id, {
+        protocolVersion: SUPPORTED_PROTOCOL_VERSIONS.includes(asked) ? asked : SUPPORTED_PROTOCOL_VERSIONS[0],
+        capabilities: { tools: { listChanged: false } },
+        serverInfo: SERVER_INFO,
+        instructions: INSTRUCTIONS,
+      });
+    }
+    case "ping": return ok(id, {});
+    case "resources/list": return ok(id, { resources: [] });
+    case "prompts/list": return ok(id, { prompts: [] });
+    case "tools/list":
+      return ok(id, {
+        tools: TOOLS.map(({ name, title, description, inputSchema }) => ({
+          name, title, description,
+          inputSchema: { ...inputSchema, properties: { ...inputSchema.properties, ...PAGING_PROPS } },
+          annotations: { title, readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+        })),
+      });
+    case "tools/call": {
+      const tool = TOOLS.find((t) => t.name === params.name);
+      if (!tool) return err(id, -32602, `Unknown tool: ${String(params.name)}`);
+      const args = (params.arguments && typeof params.arguments === "object" ? params.arguments : {}) as Args;
+      try {
+        const out = await tool.run(args, get);
+        const text = typeof out === "string" ? out : JSON.stringify(out);
+        return ok(id, { content: [{ type: "text", text: paginate(text, args) }] });
+      } catch (e) {
+        return ok(id, { content: [{ type: "text", text: `エラー: ${(e as Error).message}` }], isError: true });
+      }
+    }
+    default: return err(id, -32601, `Method not found: ${method}`);
+  }
+}
+
+function reply(body: unknown, status = 200): Response {
+  return new Response(body === null ? null : JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...CORS },
+  });
+}
+
+export async function handleMcp(request: Request, get: ApiGet): Promise<Response> {
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+  if (request.method !== "POST") {
+    return new Response("MCP endpoint: POST JSON-RPC here (Streamable HTTP, no SSE).", {
+      status: 405,
+      headers: { Allow: "POST, OPTIONS", "Content-Type": "text/plain; charset=utf-8", ...CORS },
+    });
+  }
+  let body: unknown;
+  try { body = await request.json(); }
+  catch { return reply(err(null, -32700, "Parse error"), 400); }
+  if (Array.isArray(body)) {
+    if (!body.length) return reply(err(null, -32600, "Invalid Request"), 400);
+    const out = (await Promise.all(body.map((m) => dispatch(m as Msg, get)))).filter((x) => x !== null);
+    return out.length ? reply(out) : reply(null, 202);
+  }
+  const out = await dispatch(body as Msg, get);
+  return out === null ? reply(null, 202) : reply(out);
+}
