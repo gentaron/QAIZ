@@ -22,7 +22,7 @@ export class EgressBlockedError extends Error {
   }
 }
 
-/** 止めた要求の記録 (直近だけ。/api/compliance に出す) */
+/** 止めた要求の内部記録 (公開しない) */
 export const BLOCKED_LOG: { host: string; at: string }[] = [];
 const LOG_MAX = 50;
 
@@ -46,7 +46,7 @@ export function guardFetch(inner: typeof fetch, reg: RightsRegistry = activeRegi
       return Promise.reject(new EgressBlockedError(h));
     }
     const response = await inner(input, { ...init, redirect: "manual" });
-    if (response.type === "opaqueredirect" || [301, 302, 303, 307, 308].includes(response.status)) {
+    if (String(response.type) === "opaqueredirect" || [301, 302, 303, 307, 308].includes(response.status)) {
       throw new EgressBlockedError("redirect");
     }
     return response;

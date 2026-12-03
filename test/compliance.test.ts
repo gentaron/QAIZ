@@ -342,3 +342,12 @@ test("public boundary: reject redirects and insecure URLs before following", asy
 test("public boundary: internal reviewer, evidence, notes and logs do not enter public registry", () => {
   assert.doesNotMatch(JSON.stringify(compliancePayload(clearedRegistry())), /"(reviewer|evidence|notes|recentlyBlockedEgress)"\s*:/);
 });
+
+test("philosophy: eight principles, static content", () => {
+ const html = read("public/philosophy.html");
+ assert.equal((html.match(/class="principle card"/g) || []).length, 8);
+ for (const title of ["自然に生きる","執着しない","隣人を愛する","自分で考え、価値ある問いを立てる","現実を直視する","行動し、価値を創造する","生命と時間を大切にする","自分自身を絶対視しない"]) assert.ok(html.includes(title), title);
+ assert.ok(html.includes("生命と時間の有限性"));
+ assert.ok(html.includes("人生は解き尽くすべき問題ではない。生きるものでもあるのだから。"));
+ assert.doesNotMatch(html, /\/api\/|<iframe\b|<script\b/i);
+});
