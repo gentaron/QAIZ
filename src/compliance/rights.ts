@@ -25,6 +25,8 @@ export interface SourceRights {
   usedFor: string[];
   licenseStatus: LicenseStatus;
   automatedAccess: Permission;
+  storage?: Permission;
+  processing?: Permission;
   commercialUse: Permission;
   redistribution: Permission;
   mcpDistribution: Permission | "blocked";
@@ -37,6 +39,7 @@ export interface SourceRights {
 }
 
 export interface FeatureRights {
+  reviewChecks?: Record<string, boolean>;
   status: LicenseStatus;
   reviewer: string | null;
   reviewedAt: string | null;
@@ -84,16 +87,19 @@ export type Use = "collect" | "publish" | "mcp";
 /** その用途に使ってよいか。用途ごとに要る許可が増える (取得 ⊂ 公開 ⊂ MCP 配布) */
 export function sourceAllows(s: SourceRights | undefined, use: Use): boolean {
   if (!s || !sourceCleared(s)) return false;
-  if (s.automatedAccess !== "allowed") return false;
+  if (s.automatedAccess !== "allowed" || s.storage !== "allowed" || s.processing !== "allowed") return false;
   if (use === "collect") return true;
   if (s.redistribution !== "allowed" || s.commercialUse !== "allowed") return false;
   if (use === "publish") return true;
   return s.mcpDistribution === "allowed";
 }
 
+export const INTEGRITY_REVIEW_CHECKS = ["purposeNecessary","rightsAndRetentionReviewed","provenanceAndUncertaintyReviewed","privacyAndHarmReviewed","nonAdvisoryOutputReviewed","aiAndConflictsReviewed","applicableLawReviewed","correctionsReady","outputAndReleaseTestsReviewed"] as const;
+
 export function featureCleared(reg: RightsRegistry, name: string): boolean {
   const f = reg.features?.[name];
-  return !!f && f.status === "cleared" && reviewed(f);
+  return !!f && f.status === "cleared" && reviewed(f) &&
+    (!name.startsWith("public-curation:") || INTEGRITY_REVIEW_CHECKS.every((key) => f.reviewChecks?.[key] === true));
 }
 
 export function findSource(reg: RightsRegistry, id: string): SourceRights | undefined {
@@ -269,6 +275,7 @@ export function compliancePayload(reg: RightsRegistry = active) {
     purpose: "general-information-curation-and-descriptive-market-research",
     investmentAdvice: false,
     legalCertification: false,
+    integrityReviewRequired: true,
     policy: reg.policy,
     registryUpdatedAt: reg.updatedAt,
     howToClear: reg.howToClear,
@@ -290,7 +297,7 @@ export function compliancePayload(reg: RightsRegistry = active) {
     }),
     sources: reg.sources.map((s) => ({
       id: s.id, name: s.name, category: s.category, usedFor: s.usedFor, licenseStatus: s.licenseStatus,
-      automatedAccess: s.automatedAccess, commercialUse: s.commercialUse, redistribution: s.redistribution,
+      automatedAccess: s.automatedAccess, storage: s.storage ?? "unknown", processing: s.processing ?? "unknown", commercialUse: s.commercialUse, redistribution: s.redistribution,
       mcpDistribution: s.mcpDistribution, attributionRequired: s.attributionRequired, attribution: s.attribution,
       reviewedAt: s.reviewedAt,
       effective: { collect: sourceAllows(s, "collect"), publish: sourceAllows(s, "publish"), mcp: sourceAllows(s, "mcp") },

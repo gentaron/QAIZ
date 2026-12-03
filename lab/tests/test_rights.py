@@ -10,7 +10,7 @@ from qaiz_lab.providers.jquants import JQuantsProvider
 
 def _cleared(src: dict) -> dict:
     s = copy.deepcopy(src)
-    s.update(licenseStatus="cleared", automatedAccess="allowed", reviewer="owner",
+    s.update(licenseStatus="cleared", automatedAccess="allowed", storage="allowed", processing="allowed", reviewer="owner",
              reviewedAt="2026-12-03", evidence=["書面 #1"])
     return s
 
@@ -47,3 +47,10 @@ def test_require_blocks_before_network(monkeypatch):
 def test_unknown_source_is_blocked():
     with pytest.raises(rights.RightsNotClearedError):
         rights.require("does-not-exist")
+
+
+def test_storage_and_processing_are_separate_permissions():
+    src = _cleared(rights.find("jquants"))
+    for key in ("storage", "processing"):
+        assert not rights.allows(dict(src, **{key: "unknown"}))
+        assert not rights.allows(dict(src, **{key: "prohibited"}), "mcp")

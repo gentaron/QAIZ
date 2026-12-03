@@ -59,7 +59,7 @@ test("台帳: cleared と書いても、確認者・確認日・証拠が欠け�
 
 test("台帳: 用途ごとに許可が要る (取得してよくても、再配布・商用・MCP が未確認なら公開しない)", () => {
   const ok = { reviewer: "owner", reviewedAt: "2026-12-03", evidence: ["契約書 #1"] };
-  const s: SourceRights = { ...REGISTRY.sources[0], ...ok, licenseStatus: "cleared", automatedAccess: "allowed" };
+  const s: SourceRights = { ...REGISTRY.sources[0], ...ok, licenseStatus: "cleared", automatedAccess: "allowed", storage: "allowed", processing: "allowed" };
   assert.equal(sourceAllows(s, "collect"), true);
   assert.equal(sourceAllows(s, "publish"), false, "redistribution / commercialUse が unknown");
   const pub = { ...s, redistribution: "allowed" as const, commercialUse: "allowed" as const };
@@ -372,4 +372,27 @@ test("maintenance notice: visible reason, apology and local static mascot", () =
   const mascot = read("public/eureka-maintenance.webp");
   assert.equal(mascot.slice(0, 4), "RIFF");
   assert.equal(mascot.slice(8, 12), "WEBP");
+});
+
+test("integrity: collection requires distinct storage and processing rights", () => {
+ const s = clearedRegistry().sources[0];
+ assert.equal(sourceAllows(s, "collect"), true);
+ for (const key of ["storage", "processing"] as const) {
+   assert.equal(sourceAllows({...s, [key]: "unknown"}, "collect"), false);
+   assert.equal(sourceAllows({...s, [key]: "prohibited"}, "mcp"), false);
+ }
+});
+test("integrity: every public review criterion must be explicitly true", () => {
+ const path = "/api/sectors";
+ const reg = clearedRegistry();
+ const review = reg.features["public-curation:" + path];
+ assert.equal(decide(path, "publish", reg).allowed, true);
+ for (const key of Object.keys(review.reviewChecks!)) {
+   review.reviewChecks![key] = false;
+   assert.equal(decide(path, "publish", reg).allowed, false, key);
+   assert.equal(decide(path, "mcp", reg).allowed, false, key);
+   review.reviewChecks![key] = true;
+ }
+ delete review.reviewChecks;
+ assert.equal(decide(path, "publish", reg).allowed, false);
 });

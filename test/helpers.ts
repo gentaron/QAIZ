@@ -88,10 +88,13 @@ export function clearedRegistry(): RightsRegistry {
   const review = { reviewer: "test-owner", reviewedAt: "2026-12-03", evidence: ["test: 架空の許諾"] };
   for (const s of reg.sources) {
     Object.assign(s, review, {
-      licenseStatus: "cleared", automatedAccess: "allowed", commercialUse: "allowed",
+      licenseStatus: "cleared", automatedAccess: "allowed", storage: "allowed", processing: "allowed", commercialUse: "allowed",
       redistribution: "allowed", mcpDistribution: "allowed",
     });
   }
-  for (const f of Object.values(reg.features)) Object.assign(f, review, { status: "cleared" });
+  for (const f of Object.values(reg.features)) {
+    Object.assign(f, review, { status: "cleared" });
+    if (f.reviewChecks) for (const k of Object.keys(f.reviewChecks)) f.reviewChecks[k] = true;
+  }
   return reg;
 }

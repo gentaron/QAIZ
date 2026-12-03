@@ -129,3 +129,28 @@ EU AI Act 第 50 条)。
 目的は一般情報のキュレーションと記述的市場観測。投資助言、売買・保有推奨、投資戦略、勧誘・仲介を提供しない。すべての第三者データ公開面は、出所の許諾や旧機能の確認とは独立した `features["public-curation:<path>"]` を要求する。初期値は全て blocked。旧出力に含まれる推奨・目標価格・ランキング・売買評価はそのまま公開しない。再設計された非推奨の出力について、適用法、データ権利、帰属、保存、個人情報、AI 透明性、利益相反、対象地域、公開キャッシュ、下流経路を運営者が確認し、必要に応じ専門家に相談する。単なる名称変更・免責・無料提供は審査の代替にならない。全法域への適法性の認証ではない。
 
 参考: [Malaysia SC guidance](https://www.sc.com.my/resources/media/media-release/sc-issues-guidance-for-finfluencers)、[ESMA investment recommendations](https://www.esma.europa.eu/press-news/esma-news/requirements-when-posting-investments-recommendations-social-media)、[ASIC online financial discussion](https://www.asic.gov.au/regulatory-resources/financial-services/giving-financial-product-advice/discussing-financial-products-and-services-online)。
+
+## Integrity: 独立した取得・公開審査
+
+- **誠実性 / Integrity**: 正確そうに見せることより、根拠と限界を正直に伝える。欠損をゼロとせず、相関を因果とせず、仮説を事実としない。
+- **尊厳 / Dignity**: 他者の権利、個人の尊厳と名誉を守る。公開されていることを取得・再配信の許可とみなさない。
+- **節度 / Restraint**: 目的のない収集、監視、刺激的なランキング、過剰な自動化を避ける。必要性を説明できない情報は扱わない。
+- **智慧 / Wisdom**: 一次資料、観測時点、反証可能性、不確実性を重視する。AIや自分の判断を絶対視しない。
+- **責任 / Responsibility**: 適用法と利用条件を尊重し、訂正・削除・利益相反・AIの透明性を確認する。確認できない場合は停止する。
+- **実践 / Practice**: 理念は免責文だけで終わらせない。取得・保存・加工・公開・MCPの関門と、失敗時に閉じるテストで検証する。
+
+取得には automatedAccess に加え storage と processing が allowed であることが必要。保存を伴う既存パイプラインのため、どちらか未確認ならネットワーク要求前に停止する。Python ラボも同じ条件。保存期間・削除作業そのものの実行をこの判定が保証するわけではない。
+
+各 public-curation 機能の reviewChecks は次の全項目を明示的に true とし、所有者の確認者・日付・証拠を伴う場合に限り通る。初期状態はすべて false。false・欠落・型違いは停止。審査記録は実装の代替ではない。
+
+- `purposeNecessary`
+- `rightsAndRetentionReviewed`
+- `provenanceAndUncertaintyReviewed`
+- `privacyAndHarmReviewed`
+- `nonAdvisoryOutputReviewed`
+- `aiAndConflictsReviewed`
+- `applicableLawReviewed`
+- `correctionsReady`
+- `outputAndReleaseTestsReviewed`
+
+公開前に非推奨の出力へ再設計し、出典・帰属・時点・欠損・不確実性・AI・利益相反・個人データ・訂正削除を実データと各公開経路で確認する。古い助言的表示や生データを台帳だけで復活させない。未確認の地域への提供、権利や安全性の保証はしない。履歴、キャッシュ、保存領域、地域別制限は個別監査が必要。

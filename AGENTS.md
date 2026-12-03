@@ -2,6 +2,10 @@
 
 This repository is the **financial and quantitative research specialist** in the independent AI fleet. It is **not** an orchestrator. A task may arrive through `gentaron/agent-runner` (`/run` or `/ask`), but all work, evidence, tests, and pull requests belong to **QAIZ**.
 
+## Binding integrity policy (highest priority)
+
+Read COMPLIANCE.md before any acquisition, release or UI change. General-information curation and descriptive research only; no investment recommendations, solicitation, personalized advice or brokerage. No source clearance by agents. Keep collection, storage, processing, publication and MCP permissions distinct. Do not reopen legacy outputs by changing labels or review flags. Verify necessity, rights, provenance, uncertainty, privacy, non-advisory output, AI/conflicts, applicable law, correction route and release tests. Do not disclose non-public project names, private infrastructure, credentials or internal review evidence. Fail closed; report actual test results, never claim legal certification.
+
 ## Read first, in this order
 
 1. `CLAUDE.md` — binding data, provenance, and cost rules

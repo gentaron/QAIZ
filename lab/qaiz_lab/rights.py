@@ -38,7 +38,7 @@ def allows(source: dict | None, use: str = "collect") -> bool:
         raise ValueError(f"use は {USES} のいずれか")
     if not source or source.get("licenseStatus") != "cleared" or not _reviewed(source):
         return False
-    if source.get("automatedAccess") != "allowed":
+    if any(source.get(key) != "allowed" for key in ("automatedAccess", "storage", "processing")):
         return False
     if use == "collect":
         return True
