@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Blob as NodeBlob } from "node:buffer";
 
-const html = readFileSync(import.meta.dirname + "/../public/index.html", "utf8");
+const html = readFileSync(import.meta.dirname + "/../legacy/public/index.html", "utf8");
 test("copy and file download share the full collected snapshot", () => {
   assert.match(html, /id="copyall"/);
   assert.match(html, /id="downloadall"/);

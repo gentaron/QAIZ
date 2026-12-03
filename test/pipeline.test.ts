@@ -548,7 +548,11 @@ test("パイプライン: 価格系列の保存失敗を黙殺せず、種類別
 
 test("API: レコードを読めなくても品質ページは 500 にせず、理由と中断の記録を返す (再検証の指摘)", async (t) => {
   installFetch();
-  t.after(() => { globalThis.fetch = realFetch; });
+  // 許諾後の振る舞いを検査する (本番の台帳では /api/quality は 451。test/compliance.test.ts)
+  const { useRegistryForTesting } = await import("../src/compliance/rights.ts");
+  const { clearedRegistry } = await import("./helpers.ts");
+  useRegistryForTesting(clearedRegistry());
+  t.after(() => { globalThis.fetch = realFetch; useRegistryForTesting(null); });
   const { env, storage } = makeEnv();
   await runPipeline(env, { shard: shardOf("^GSPC") });
   const parts = [...storage.data.keys()].filter((k) => k.startsWith("records:v2") && k !== "records:v2");

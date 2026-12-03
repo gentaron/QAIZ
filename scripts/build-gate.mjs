@@ -22,6 +22,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { checkPublicBoundary } from "./public-boundary.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(root, "src", "build-info.ts");
@@ -149,6 +150,7 @@ export function renderBuildInfo(info) {
 }
 
 function main() {
+  checkPublicBoundary(root);
   const env = process.env;
   const run = (cmd, args) => execFileSync(cmd, args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   const wranglerCommand = env.WRANGLER_COMMAND ?? null;

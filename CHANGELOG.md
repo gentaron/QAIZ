@@ -1,5 +1,54 @@
 # CHANGELOG
 
+## 未リリース — コンプライアンス: 権利台帳と deny-by-default (2026-12-03)
+
+国際法規制の調査 (投資助言規制・データ源の規約と著作権・個人データ・AI の透明性) を受けて、
+許諾を確認できないものは取得も公開もしない構成に切り替えた。詳細は `COMPLIANCE.md`。
+
+### 追加
+
+- `configs/data_rights.json`: 権利台帳 (24 出所・2 機能)。全部 `unverified` か `blocked`。
+  cleared には確認者・確認日・証拠が要り、欠ければ通らない
+- `src/compliance/rights.ts`: 公開面と出所の対応表、公開・MCP・収集・助言的表示・AI の判定、`/api/compliance`
+- `src/compliance/egress.ts`: Worker の `globalThis.fetch` を包み、許諾の無いホストへの要求を出す前に拒否する
+- `lab/qaiz_lab/rights.py`: 研究ラボ側の同じ判定。J-Quants への要求を許諾まで止める
+- 新しい静的ページ: トップ・暦と予定・方法論・権利台帳・利用規約・プライバシー・免責/利益相反/AI・訂正削除の依頼。
+  インラインのスクリプトもスタイルも使わない (CSP `script-src 'self'; style-src 'self'`)
+- MCP: `qaiz_rights`・`qaiz_almanac`・`qaiz_calendar`。止めた公開面に依存する道具は一覧に出さない
+- `test/compliance.test.ts`・`lab/tests/test_rights.py`: わざと許諾の無い出所を使って、全経路で止まることを検査
+
+### 変更
+
+- `/api/*` は台帳で開いている公開面 (`/api/health`・`/api/compliance`・`/api/almanac`・`/api/calendar`) 以外 451
+- cron: 許諾の無い収集は起動しない。Workers AI は呼ぶと必ず失敗する env を渡す
+- 旧ダッシュボード (`index.html`・`fx.*`・`worldfield.*`・`unified.*`・`about.html` など) を `legacy/public/` へ移動 (配信しない)
+- 研究 JSON の出力先を `legacy/public/research/` に変更 (配信しない)
+- `pit-archive.yml`: `/api/pit/status` が 451 なら何もせず成功で終える
+- r003 の案内から Yahoo の自動取得手順を削除
+
+### API の形の変化 (下流: genesisvault, VAIZ)
+
+`/api/feed`・`/api/atlas` を含む市場系の API は **451** を返す (本文の形は変えていない)。
+下流は 451 を停止中として扱い、古い値を新しいものとして出さないこと。
+
+## 未リリース — セキュリティの点検と修正 (2026-12-03)
+
+### 修正
+
+- `/api/social` のキャッシュを `?x=乱数` で素通りでき、そのたびに外部フィード 7 本を取りに行っていた。
+  鍵をパスだけにした。`/api/almanac`・`/api/calendar` も正規化した値だけで鍵を作る
+- ダッシュボードにセキュリティヘッダが無かった。`public/_headers` で CSP (インラインスクリプトは sha256 で 1 本ずつ許可)・
+  `X-Frame-Options: DENY`・HSTS・`nosniff` などを付ける。API の応答にも付ける。ハッシュは `scripts/update-csp.ts` が生成し、テストが食い違いを落とす
+- MCP: 結果を `<untrusted-data>` で囲み、本文に紛れた閉じタグはエスケープ (間接プロンプトインジェクション対策)。
+  本文 64 KiB・バッチ 16 件・IP ごとに毎分 60 要求の上限
+- 開発用依存 (wrangler 配下の undici・ws) の既知の脆弱性を解消 (`npm audit` 0 件)
+- `pit-archive.yml`: 書き込み権限のトークンを必要な手順だけに渡す・`QAIZ_URL` の形を検査・決まった名前のファイルだけを commit
+- detect-secrets のベースラインに、CSP の行 (公開されるハッシュ) を除外する規則を追加
+
+### API の形の変化 (下流: genesisvault, VAIZ)
+
+なし。応答ヘッダが増えただけで、本文は変えていない。
+
 ## 未リリース — MCP 窓口 (2026-12-02)
 
 ### 追加

@@ -1,5 +1,14 @@
 # QAIZ World Field — Quantum-geometric AI Zone
 
+> ## ⚠ 2026-12-03 から、第三者データの取得と公開を止めています
+>
+> 権利台帳 (`configs/data_rights.json`) で所有者が許諾を確認したデータ源だけを取得・公開する
+> **deny-by-default** に切り替えました。初期状態では許諾済みのデータ源は 0 件なので、以下に書いてある
+> 市場分析・ニュース・SNS・現実世界の観測・FX・World Field・MCP の市場系ツールは **すべて 451 を返します**。
+> 公開しているのは自前の内容 (暦・公表予定・方法論・権利台帳・規約類) だけです。蓄積済みのデータは消していません。
+> 仕組みと許諾の付け方は [COMPLIANCE.md](COMPLIANCE.md)。旧ダッシュボードは `legacy/public/` (配信しない)。
+> 以下の本文は、許諾を登録したあとに再開する機能の説明として残しています。
+
 **地域 × セクターの株式を一流の指標で横断分析するターミナル + 日本株クオンツ研究ラボ +
 世界状態の日次観測 (World Field)。**
 Cloudflare Workers 無料プランだけで動きます。API キーは 1 本も要りません。
@@ -422,6 +431,10 @@ Streamable HTTP の最小実装 (`src/mcp.ts`、依存なし・ステートレ�
 `qaiz_sectors` / `qaiz_symbol` / `qaiz_screener` / `qaiz_physical` / `qaiz_worldfield` / `qaiz_unified` /
 `qaiz_api` (任意の GET。`/api/refresh` 系は塞いである) / `search`・`fetch` (ChatGPT のコネクタ・Deep Research 用)。
 長い結果は黙って切らず、末尾に `char_offset` の続き位置を書く。取れなかったデータセットは「取得失敗」と明記する。
+結果は `<untrusted-data>` で囲む (ニュース・SNS の文章に書かれた指示に AI が従わないように)。
+本文 64 KiB・バッチ 16 件・IP ごとに毎分 60 要求まで。詳しくは `SECURITY.md`。
+
+`npm run export:csp` — `public/index.html` のインラインスクリプトを変えたら実行する (CSP のハッシュを作り直す)。
 
 ---
 

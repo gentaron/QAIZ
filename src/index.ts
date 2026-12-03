@@ -52,6 +52,8 @@ import { kvGet } from "./storage.ts";
 import { capture as captureWorldField, current as currentWorldField, history as worldFieldHistory } from "./worldfield/archive.ts";
 import { captureFX, fxDesk, parseFXQuery } from "./fx/desk.ts";
 import { handleMcp } from "./mcp.ts";
+import { aiAllowed, blockedResponse, collectorAllowed, compliancePayload, decide } from "./compliance/rights.ts";
+import { installEgressGuard } from "./compliance/egress.ts";
 
 export { AnalyticsStore };
 
@@ -101,7 +103,13 @@ export { AnalyticsStore };
  *   POST /api/physical/refresh?group=  物理データの手動収集 (Bearer REFRESH_TOKEN 必須)
  *   POST /api/refresh?shard=n&full=1  パイプライン手動実行 (Bearer REFRESH_TOKEN 必須)
  *   POST /api/mcp                   MCP (Claude / ChatGPT のコネクタ)。読み取り専用で上の GET を内部で呼ぶ
- *   GET  /*                         静的ダッシュボード
+ *   GET  /api/compliance            権利台帳と、公開面・収集ごとの現在の判定
+ *   GET  /*                         静的ページ (自前の内容だけ)
+ *
+ * コンプライアンス (src/compliance/, COMPLIANCE.md):
+ *   上の /api/* のうち、権利台帳 (configs/data_rights.json) で許諾を確認した出所だけで
+ *   できているものしか応答しない。それ以外は 451。外向きの fetch も台帳で止める。
+ *   投資判断に近い表示と AI 生成文は、データの許諾とは別の確認が済むまで出さない。
  */
 
 /**
@@ -307,19 +315,19 @@ async function handleApi(
    * 暦・予定・SNS は価格の収集が終わっていなくても出せる。見通しにもファクターにも入れない。 */
   if (path === "/api/almanac") {
     // 計算は数 ms だが Workers 無料枠の CPU は 10ms。1 時間単位で丸めてエッジにキャッシュする
-    return cached(request, ctx, 3600, () => {
-      const at = url.searchParams.get("at");
-      const t = at && isFinite(Date.parse(at)) ? Date.parse(at) : Date.now();
-      return json(buildAlmanac(Math.floor(t / 3600000) * 3600000), 200, 3600);
-    });
+    // キャッシュの鍵は正規化した値だけで作る。生のクエリを鍵にすると ?x=乱数 で毎回素通りされる
+    const at = url.searchParams.get("at");
+    const hour = Math.floor((at && isFinite(Date.parse(at)) ? Date.parse(at) : Date.now()) / 3600000) * 3600000;
+    return cached(new Request(`${url.origin}${path}?at=${hour}`), ctx, 3600, () => json(buildAlmanac(hour), 200, 3600));
   }
   if (path === "/api/calendar") {
     const days = Math.min(90, Math.max(1, Number(url.searchParams.get("days")) || 45));
-    return cached(request, ctx, 900, () => json(buildCalendar(Date.now(), days), 200, 900));
+    return cached(new Request(`${url.origin}${path}?days=${days}`), ctx, 900, () => json(buildCalendar(Date.now(), days), 200, 900));
   }
   if (path === "/api/social") {
-    // 外部フェッチはリクエスト時に行い、cron の予算 (FETCH_BUDGET) を使わない
-    return cached(request, ctx, 900, async () => json(await fetchSocial(), 200, 900));
+    // 外部フェッチはリクエスト時に行い、cron の予算 (FETCH_BUDGET) を使わない。
+    // 鍵はパスだけ。クエリを鍵に入れると ?x=乱数 の連打がそのまま外部 7 本への連打になる
+    return cached(new Request(url.origin + path), ctx, 900, async () => json(await fetchSocial(), 200, 900));
   }
 
   /* ---- Point-in-Time ジャーナル (研究ラボとの接続点) ----
@@ -922,11 +930,13 @@ async function handleApi(
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-    return withServedBy(await route(request, env, ctx));
+    installEgressGuard();
+    return withServedBy(await route(request, guardEnv(env), ctx), new URL(request.url).pathname.startsWith("/api/"));
   },
 
   async scheduled(c: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
-    return runScheduled(c, env, ctx);
+    installEgressGuard();
+    return runScheduled(c, guardEnv(env), ctx);
   },
 } satisfies ExportedHandler<Env>;
 
@@ -934,19 +944,56 @@ export default {
 const RECORDS_ERRORS = new WeakMap<Request, string>();
 
 /** 応答した時点のコード。X-QAIZ-Commit (作ったコード) と食い違えば、古いキャッシュが返っている */
-function withServedBy(res: Response): Response {
+/**
+ * Worker が作る応答 (API・アセットへの委譲) に付けるセキュリティヘッダ。
+ * 静的アセットは public/_headers が付ける。既に付いているものは上書きしない。
+ * API は JSON しか返さないので、CSP は「何も読み込ませない」最小のものにする。
+ */
+const API_SECURITY_HEADERS: Record<string, string> = {
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Strict-Transport-Security": "max-age=31536000",
+};
+const API_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'";
+
+function decorate(headers: Headers, isApi: boolean): void {
+  headers.set(SERVED_BY_HEADER, commitLabel(BUILD));
+  for (const [k, v] of Object.entries(API_SECURITY_HEADERS)) if (!headers.has(k)) headers.set(k, v);
+  if (isApi && !headers.has("Content-Security-Policy")) headers.set("Content-Security-Policy", API_CSP);
+}
+
+function withServedBy(res: Response, isApi = false): Response {
   try {
-    res.headers.set(SERVED_BY_HEADER, commitLabel(BUILD));
+    decorate(res.headers, isApi);
     return res;
   } catch {
     // 不変ヘッダ (ASSETS の応答など) は複製してから付ける
     const copy = new Response(res.body, res);
-    copy.headers.set(SERVED_BY_HEADER, commitLabel(BUILD));
+    decorate(copy.headers, isApi);
     return copy;
   }
 }
 
-async function route(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+/**
+ * AI 生成文の確認 (features["ai-generated-text"]) が済むまで、Workers AI を呼べない env を渡す。
+ * 呼び出し側はもともと AI の失敗を語彙・規則ベースへの劣化として扱っている (src/ai/)。
+ */
+function guardEnv(env: Env): Env {
+  if (aiAllowed()) return env;
+  const blockedAi = {
+    run: () => Promise.reject(new Error("Workers AI は停止中 (configs/data_rights.json の features.ai-generated-text)")),
+  } as unknown as Env["AI"];
+  return { ...env, AI: blockedAi };
+}
+
+/** 手動更新の窓口と、その窓口が動かす収集の仕事 */
+const REFRESH_COLLECTORS: Record<string, "pipeline" | "physical"> = {
+  "/api/refresh": "pipeline",
+  "/api/physical/refresh": "physical",
+};
+
+async function route(request: Request, env: Env, ctx: ExecutionContext, use: "publish" | "mcp" = "publish"): Promise<Response> {
     const url = new URL(request.url);
 
     if (request.method === "OPTIONS") {
@@ -962,10 +1009,32 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
 
     // MCP (Claude / ChatGPT のコネクタ)。中身は同じ Worker の GET /api/* を内部で呼ぶだけ (src/mcp.ts)
     if (url.pathname === "/api/mcp") {
-      return handleMcp(request, (p) => route(new Request(url.origin + p, { method: "GET" }), env, ctx));
+      return handleMcp(
+        request,
+        (p) => route(new Request(url.origin + p, { method: "GET" }), env, ctx, "mcp"),
+        undefined,
+        (p) => decide(p, "mcp").allowed,
+      );
+    }
+
+    if (url.pathname === "/api/compliance") {
+      const response = json(compliancePayload(), 200, 0);
+      response.headers.set("Cache-Control", "no-store");
+      return response;
     }
 
     if (url.pathname.startsWith("/api/")) {
+      // 関門: 許諾を確認していない出所に依存する公開面は、処理に入る前に 451 で止める。
+      // 手動更新は、その仕事が触る出所の取得が許諾されているときだけ認証に進む
+      const refreshJob = REFRESH_COLLECTORS[url.pathname];
+      if (refreshJob) {
+        if (!collectorAllowed(refreshJob)) {
+          return blockedResponse({ allowed: false, path: url.pathname, label: "手動更新", reasons: ["取得が許諾されていない出所を含む収集"], missing: [] });
+        }
+      } else {
+        const d = decide(url.pathname, use);
+        if (!d.allowed) return blockedResponse(d);
+      }
       try {
         const res = await handleApi(request, env, ctx, url);
         const recErr = RECORDS_ERRORS.get(request);
@@ -990,12 +1059,14 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
 async function runScheduled(c: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     // cron は 2 本ある (wrangler.toml)。発火ごとにサブリクエストの上限は別勘定なので、
     // 物理データの収集を分けておけば、価格の収集の予算を 1 本も食わない。
+    // 収集は、その仕事が触る出所すべての取得が許諾されているときだけ動かす (COMPLIANCE.md)。
+    // 止めている間も蓄積済みのデータは消さない。外向きの fetch は egress 関門でも止まる (二重の鍵)
     if (c.cron === PHYSICAL_CRON) {
       // World Field の日次記録はここに相乗りする (その UTC 日の初回だけ書く。cron を増やさない)
-      ctx.waitUntil(runPhysical(env).then(() => undefined));
-      ctx.waitUntil(captureWorldField(env).then(() => undefined, () => undefined));
-      ctx.waitUntil(captureFX(env, c.scheduledTime).catch(error => console.error("FX schedule", error)));
+      if (collectorAllowed("physical")) ctx.waitUntil(runPhysical(env).then(() => undefined));
+      if (collectorAllowed("worldfield")) ctx.waitUntil(captureWorldField(env).then(() => undefined, () => undefined));
+      if (collectorAllowed("fx")) ctx.waitUntil(captureFX(env, c.scheduledTime).catch(error => console.error("FX schedule", error)));
       return;
     }
-    ctx.waitUntil(runPipeline(env));
+    if (collectorAllowed("pipeline")) ctx.waitUntil(runPipeline(env));
 }

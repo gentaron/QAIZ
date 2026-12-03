@@ -1,0 +1,565 @@
+{
+  "schema": "qaiz.data-rights/1",
+  "policy": "deny-by-default",
+  "updatedAt": "2026-12-03",
+  "howToClear": "所有者 (人間) が規約・契約・書面の許諾を読み、licenseStatus を cleared にし、reviewer・reviewedAt・evidence (規約の URL と確認日、契約番号など) を埋める。AI やスクリプトが cleared にしてはならない。automatedAccess / commercialUse / redistribution / mcpDistribution はそれぞれ allowed にしたものだけが有効になる。",
+  "statuses": {
+    "cleared": "所有者が許諾を確認済み",
+    "unverified": "許諾を確認できていない (止める)",
+    "blocked": "規約が禁じている、または懸念が強い (止める)"
+  },
+  "features": {
+    "advisory": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "見通し・ランキング・スクリーナー・予測・期待リターンなど投資判断に近い表示。データの許諾とは別に、各国の投資助言規制 (マレーシア CMSA、日本 金商法、米国 Advisers Act ほか) について専門家の確認が済むまで出さない。"
+    },
+    "ai-generated-text": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "Workers AI による要約・センチメント判定。入力が第三者の著作物であり、EU AI Act 第 50 条の透明性表示も整っていないため、生成も公開もしない。"
+    }
+  },
+  "sources": [
+    {
+      "id": "yahoo-finance",
+      "name": "Yahoo Finance (チャート・財務サマリー・RSS)",
+      "category": "market",
+      "hosts": [
+        "query1.finance.yahoo.com",
+        "fc.yahoo.com",
+        "feeds.finance.yahoo.com"
+      ],
+      "usedFor": [
+        "prices",
+        "fundamentals",
+        "news"
+      ],
+      "licenseStatus": "blocked",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "利用規約が自動取得と再配布を制限している可能性が高い (2026-12-03 の調査報告)。書面の許諾か正規のデータ契約が無い限り使わない。"
+    },
+    {
+      "id": "stooq",
+      "name": "Stooq (日次 CSV)",
+      "category": "market",
+      "hosts": [
+        "stooq.com"
+      ],
+      "usedFor": [
+        "prices"
+      ],
+      "licenseStatus": "blocked",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "自動取得・再配布の可否を確認できていない。調査報告で再配布制限の懸念あり。"
+    },
+    {
+      "id": "news-cnbc",
+      "name": "CNBC RSS",
+      "category": "news",
+      "hosts": [
+        "www.cnbc.com"
+      ],
+      "usedFor": [
+        "news"
+      ],
+      "licenseStatus": "blocked",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "報道機関の見出し・要約は著作物。RSS の個人閲覧以外の利用 (保存・再配布・AI 要約・商用) は許諾が要る前提で扱う。"
+    },
+    {
+      "id": "news-dowjones",
+      "name": "MarketWatch / Dow Jones RSS",
+      "category": "news",
+      "hosts": [
+        "feeds.content.dowjones.io"
+      ],
+      "usedFor": [
+        "news"
+      ],
+      "licenseStatus": "blocked",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "報道機関の見出し・要約は著作物。RSS の個人閲覧以外の利用 (保存・再配布・AI 要約・商用) は許諾が要る前提で扱う。"
+    },
+    {
+      "id": "news-nhk",
+      "name": "NHK RSS",
+      "category": "news",
+      "hosts": [
+        "www3.nhk.or.jp"
+      ],
+      "usedFor": [
+        "news"
+      ],
+      "licenseStatus": "blocked",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "報道機関の見出し・要約は著作物。RSS の個人閲覧以外の利用 (保存・再配布・AI 要約・商用) は許諾が要る前提で扱う。"
+    },
+    {
+      "id": "news-reuters-worjp",
+      "name": "Reuters (wor.jp 経由) RSS",
+      "category": "news",
+      "hosts": [
+        "assets.wor.jp"
+      ],
+      "usedFor": [
+        "news"
+      ],
+      "licenseStatus": "blocked",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "報道機関の見出し・要約は著作物。RSS の個人閲覧以外の利用 (保存・再配布・AI 要約・商用) は許諾が要る前提で扱う。"
+    },
+    {
+      "id": "news-cointelegraph",
+      "name": "Cointelegraph RSS",
+      "category": "news",
+      "hosts": [
+        "cointelegraph.com"
+      ],
+      "usedFor": [
+        "news"
+      ],
+      "licenseStatus": "blocked",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "報道機関の見出し・要約は著作物。RSS の個人閲覧以外の利用 (保存・再配布・AI 要約・商用) は許諾が要る前提で扱う。"
+    },
+    {
+      "id": "reddit",
+      "name": "Reddit (RSS)",
+      "category": "social",
+      "hosts": [
+        "www.reddit.com"
+      ],
+      "usedFor": [
+        "social"
+      ],
+      "licenseStatus": "blocked",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "Reddit のデータ利用規約は商用・AI 用途の取得に許諾を求めている。投稿者の著作物とユーザー名 (個人データ) を含む。"
+    },
+    {
+      "id": "mastodon-social",
+      "name": "Mastodon (mastodon.social のタグ RSS)",
+      "category": "social",
+      "hosts": [
+        "mastodon.social"
+      ],
+      "usedFor": [
+        "social"
+      ],
+      "licenseStatus": "blocked",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "投稿は各投稿者の著作物で、ユーザー名は個人データ (GDPR / APPI / PDPA)。サーバーの規約と投稿者の意思を確認できていない。 利用条件と保存・公開の許諾確認まで停止。"
+    },
+    {
+      "id": "imf-portwatch",
+      "name": "IMF PortWatch (ArcGIS)",
+      "category": "physical",
+      "hosts": [
+        "services9.arcgis.com",
+        "portwatch.imf.org"
+      ],
+      "usedFor": [
+        "physical"
+      ],
+      "licenseStatus": "unverified",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "公的機関・公開 API だが、利用条件 (商用・再配布・帰属表示・自動取得の頻度) を所有者がまだ確認していない。"
+    },
+    {
+      "id": "nasa-power",
+      "name": "NASA POWER",
+      "category": "physical",
+      "hosts": [
+        "power.larc.nasa.gov"
+      ],
+      "usedFor": [
+        "physical"
+      ],
+      "licenseStatus": "unverified",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "公的機関・公開 API だが、利用条件 (商用・再配布・帰属表示・自動取得の頻度) を所有者がまだ確認していない。"
+    },
+    {
+      "id": "usgs-earthquakes",
+      "name": "USGS 地震 API",
+      "category": "physical",
+      "hosts": [
+        "earthquake.usgs.gov"
+      ],
+      "usedFor": [
+        "physical"
+      ],
+      "licenseStatus": "unverified",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "公的機関・公開 API だが、利用条件 (商用・再配布・帰属表示・自動取得の頻度) を所有者がまだ確認していない。"
+    },
+    {
+      "id": "gdacs",
+      "name": "GDACS 災害アラート",
+      "category": "physical",
+      "hosts": [
+        "www.gdacs.org"
+      ],
+      "usedFor": [
+        "physical"
+      ],
+      "licenseStatus": "unverified",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "公的機関・公開 API だが、利用条件 (商用・再配布・帰属表示・自動取得の頻度) を所有者がまだ確認していない。"
+    },
+    {
+      "id": "noaa-swpc",
+      "name": "NOAA SWPC",
+      "category": "physical",
+      "hosts": [
+        "services.swpc.noaa.gov"
+      ],
+      "usedFor": [
+        "physical"
+      ],
+      "licenseStatus": "unverified",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "公的機関・公開 API だが、利用条件 (商用・再配布・帰属表示・自動取得の頻度) を所有者がまだ確認していない。"
+    },
+    {
+      "id": "neso-carbon",
+      "name": "NESO Carbon Intensity API",
+      "category": "physical",
+      "hosts": [
+        "api.carbonintensity.org.uk"
+      ],
+      "usedFor": [
+        "physical"
+      ],
+      "licenseStatus": "unverified",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "公的機関・公開 API だが、利用条件 (商用・再配布・帰属表示・自動取得の頻度) を所有者がまだ確認していない。"
+    },
+    {
+      "id": "us-treasury-fiscaldata",
+      "name": "U.S. Treasury Fiscal Data",
+      "category": "physical",
+      "hosts": [
+        "api.fiscaldata.treasury.gov"
+      ],
+      "usedFor": [
+        "physical"
+      ],
+      "licenseStatus": "unverified",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "公的機関・公開 API だが、利用条件 (商用・再配布・帰属表示・自動取得の頻度) を所有者がまだ確認していない。"
+    },
+    {
+      "id": "frankfurter",
+      "name": "Frankfurter (ECB 参照レートの API)",
+      "category": "fx",
+      "hosts": [
+        "api.frankfurter.dev"
+      ],
+      "usedFor": [
+        "fx"
+      ],
+      "licenseStatus": "unverified",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "中継サービスの規約と、元データ (ECB) の再利用条件を確認できていない。"
+    },
+    {
+      "id": "fed-rss",
+      "name": "Federal Reserve RSS",
+      "category": "fx",
+      "hosts": [
+        "www.federalreserve.gov"
+      ],
+      "usedFor": [
+        "fx"
+      ],
+      "licenseStatus": "unverified",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "中央銀行の公表物。再配布・要約の条件を確認できていない。"
+    },
+    {
+      "id": "ecb-rss",
+      "name": "ECB RSS",
+      "category": "fx",
+      "hosts": [
+        "mid.ecb.europa.eu",
+        "www.ecb.europa.eu"
+      ],
+      "usedFor": [
+        "fx"
+      ],
+      "licenseStatus": "unverified",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "中央銀行の公表物。再配布・要約の条件を確認できていない。"
+    },
+    {
+      "id": "boj-rss",
+      "name": "日本銀行 RSS",
+      "category": "fx",
+      "hosts": [
+        "www.boj.or.jp"
+      ],
+      "usedFor": [
+        "fx"
+      ],
+      "licenseStatus": "unverified",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "中央銀行の公表物。再配布・要約の条件を確認できていない。"
+    },
+    {
+      "id": "undercurrent",
+      "name": "Undercurrent (seo リポジトリの /api/intelligence)",
+      "category": "own-derived",
+      "hosts": [
+        "seoaiweb.netlify.app"
+      ],
+      "usedFor": [
+        "worldfield",
+        "unified",
+        "fx"
+      ],
+      "licenseStatus": "blocked",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "自前のサービスだが、中身は第三者の投稿・見出し・定義の派生物。Undercurrent 側の台帳で元データが許諾されるまで、ここでも止める。"
+    },
+    {
+      "id": "frontier-mpl",
+      "name": "Mathematical-Physics-Lab レーダー digest",
+      "category": "own-derived",
+      "hosts": [
+        "raw.githubusercontent.com"
+      ],
+      "usedFor": [
+        "frontier"
+      ],
+      "licenseStatus": "unverified",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "自前リポジトリだが、digest は論文・リリースなど第三者の情報の要約を含む。元データの許諾を確認できていない。"
+    },
+    {
+      "id": "frontier-orbital",
+      "name": "Orbital Eternity レーダー digest",
+      "category": "own-derived",
+      "hosts": [
+        "orbieter.netlify.app"
+      ],
+      "usedFor": [
+        "frontier"
+      ],
+      "licenseStatus": "unverified",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "同上。"
+    },
+    {
+      "id": "jquants",
+      "name": "J-Quants API (研究ラボの probe / 取得)",
+      "category": "market",
+      "hosts": [
+        "api.jquants.com"
+      ],
+      "usedFor": [
+        "lab"
+      ],
+      "licenseStatus": "blocked",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "アカウント登録と規約への同意が要る。Free プランの範囲・個人利用の条件・派生データの公開可否を確認できていない (CLAUDE.md の UNVERIFIED)。 利用条件と保存・公開の許諾確認まで停止。"
+    }
+  ]
+}

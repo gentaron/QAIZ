@@ -76,3 +76,22 @@ export const WILDER_CLOSES = [
   46.21, 46.25, 45.71, 46.45, 45.78, 45.35, 44.03, 44.18, 44.22, 44.57,
   43.42, 42.66, 43.13,
 ];
+
+/**
+ * 全出所・全機能を「所有者が確認済み」にしたテスト用の台帳。
+ * 許諾後に旧来の API がどう振る舞うかを検査するためだけに使う (本番の台帳は書き換えない)。
+ */
+import { REGISTRY } from "../src/compliance/rights.ts";
+import type { RightsRegistry } from "../src/compliance/rights.ts";
+export function clearedRegistry(): RightsRegistry {
+  const reg = JSON.parse(JSON.stringify(REGISTRY)) as RightsRegistry;
+  const review = { reviewer: "test-owner", reviewedAt: "2026-12-03", evidence: ["test: 架空の許諾"] };
+  for (const s of reg.sources) {
+    Object.assign(s, review, {
+      licenseStatus: "cleared", automatedAccess: "allowed", commercialUse: "allowed",
+      redistribution: "allowed", mcpDistribution: "allowed",
+    });
+  }
+  for (const f of Object.values(reg.features)) Object.assign(f, review, { status: "cleared" });
+  return reg;
+}

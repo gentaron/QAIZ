@@ -41,9 +41,9 @@ def run(raw_dir: Path, archive_dir: Path, *, quick: bool = False) -> dict:
     f = raw_dir / "yahoo" / "%5EGSPC.json"
     if not f.exists():
         raise FileNotFoundError(
-            f"{f} が無い。Yahoo chart API の ^GSPC 日足 (2000 年〜) を保存すること。"
-            "例: curl -A 'Mozilla/5.0' 'https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPC"
-            "?period1=946684800&period2=<now>&interval=1d' -o data/raw/yahoo/%5EGSPC.json"
+            f"{f} が無い。^GSPC 日足 (2000 年〜、Yahoo chart API と同じ JSON 形式) を置くこと。"
+            "取得元は、権利台帳 (configs/data_rights.json) で所有者が許諾を確認したものに限る。"
+            "自動取得の手順はここでは案内しない (Yahoo の規約上の懸念。COMPLIANCE.md)。"
         )
     closes = wf.us_sessions_from_yahoo(f)
     returns = np.diff(np.log(closes.to_numpy()))

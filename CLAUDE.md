@@ -69,6 +69,12 @@ Limitation of free alternative / Estimated cost`。
 **儲かるバックテストを作るより、儲かるように見えるインチキバックテストを
 見破るほうを優先する。**
 
+### 5. 許諾を確認していないデータは取らない・出さない
+
+第三者のデータは `configs/data_rights.json` で所有者が許諾を確認したものだけを使う (deny-by-default)。
+**エージェントは台帳を cleared にしない。** 新しいデータ源は `unverified` で登録し、`src/compliance/rights.ts`
+の `SURFACES` に公開面を足す。関門 (`src/compliance/`) を迂回するコードを書かない。詳細は `COMPLIANCE.md`。
+
 ---
 
 ## 触る前に読むもの
@@ -76,6 +82,7 @@ Limitation of free alternative / Estimated cost`。
 | やること | 先に読む |
 |---|---|
 | 何か変更する | `PROJECT_AUDIT.md` (現状・問題点・優先度) |
+| データ源・公開面を触る | `COMPLIANCE.md` (権利台帳と 3 つの関門) |
 | 研究を始める | `RESEARCH_PROTOCOL.md` (13ステップと降り方) |
 | データを足す | `DATA_DICTIONARY.md` (3つの日付・PIT の扱い) |
 | 過去の研究を見る | `EXPERIMENT_LOG.md` (失敗も残っている) |
@@ -217,6 +224,7 @@ npm run typecheck              # tsc (src と test/scripts の両方)
 npm test                       # node --test
 npm run export:shared          # configs/ の生成物を更新
 npm run export:feed            # research/feed.json (ネットワーク向け、gentaron.feed/1) を更新
+npm run export:csp             # public/_headers の CSP ハッシュを更新 (index.html のインラインスクリプトを変えたら必須)
 node scripts/backtest-outlook.ts   # R002 用: 過去の各時点で見通しを再生 (data/raw/yahoo が要る)
 npm run dev                    # wrangler dev
 npm run deploy                 # wrangler deploy
