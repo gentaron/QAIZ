@@ -33,10 +33,20 @@ def _reviewed(x: dict) -> bool:
     return bool(reviewer) and bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", reviewed_at)) and bool(evidence)
 
 
+SOURCE_CHECKS = ["necessity","licenseScope","storageAndDeletion","processingAndDerivatives","privacyAndAttribution"]
+
+
+def _checks_complete(source: dict) -> bool:
+    checks = source.get("reviewChecks")
+    return isinstance(checks, dict) and all(
+        isinstance(checks.get(key), str) and checks[key].strip() for key in SOURCE_CHECKS
+    )
+
+
 def allows(source: dict | None, use: str = "collect") -> bool:
     if use not in USES:
         raise ValueError(f"use は {USES} のいずれか")
-    if not source or source.get("licenseStatus") != "cleared" or not _reviewed(source):
+    if not source or source.get("licenseStatus") != "cleared" or not _reviewed(source) or not _checks_complete(source):
         return False
     if source.get("automatedAccess") != "allowed":
         return False

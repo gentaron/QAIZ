@@ -33,6 +33,7 @@ export interface SourceRights {
   reviewedAt: string | null;
   reviewer: string | null;
   evidence: string[];
+  reviewChecks?: Record<string, string>;
   notes: string;
 }
 
@@ -41,6 +42,7 @@ export interface FeatureRights {
   reviewer: string | null;
   reviewedAt: string | null;
   evidence: string[];
+  reviewChecks?: Record<string, string>;
   notes: string;
 }
 
@@ -75,8 +77,14 @@ function reviewed(x: { reviewer: string | null; reviewedAt: string | null; evide
     Array.isArray(x.evidence) && x.evidence.some((e) => typeof e === "string" && e.trim().length > 0);
 }
 
+const SOURCE_CHECKS = ["necessity","licenseScope","storageAndDeletion","processingAndDerivatives","privacyAndAttribution"];
+const FEATURE_CHECKS = ["necessity","legalAndRights","provenanceAndAccuracy","misinterpretationPrevention","privacyAndTransparency","correctionAndWithdrawal","distributionAndCache"];
+function checksComplete(x: { reviewChecks?: Record<string, string> }, keys: string[]): boolean {
+  return keys.every(key => typeof x.reviewChecks?.[key] === "string" && x.reviewChecks[key].trim().length > 0);
+}
+
 export function sourceCleared(s: SourceRights | undefined): boolean {
-  return !!s && s.licenseStatus === "cleared" && reviewed(s);
+  return !!s && s.licenseStatus === "cleared" && reviewed(s) && checksComplete(s, SOURCE_CHECKS);
 }
 
 export type Use = "collect" | "publish" | "mcp";
@@ -93,7 +101,7 @@ export function sourceAllows(s: SourceRights | undefined, use: Use): boolean {
 
 export function featureCleared(reg: RightsRegistry, name: string): boolean {
   const f = reg.features?.[name];
-  return !!f && f.status === "cleared" && reviewed(f);
+  return !!f && f.status === "cleared" && reviewed(f) && checksComplete(f, FEATURE_CHECKS);
 }
 
 export function findSource(reg: RightsRegistry, id: string): SourceRights | undefined {
