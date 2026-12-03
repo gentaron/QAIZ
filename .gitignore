@@ -17,6 +17,7 @@ data/raw/**
 data/normalized/**
 data/features/**
 data/cache/**
+data/genesis-vault/
 !data/**/.gitkeep
 
 lab/*.egg-info/

@@ -136,6 +136,8 @@ const FX = ["frankfurter", "fed-rss", "ecb-rss", "boj-rss", "undercurrent"] as c
 const FRONTIER = ["frontier-mpl", "frontier-orbital"] as const;
 
 export const OWN_SURFACES: readonly Surface[] = [
+  { path: "/api/1q/today", label: "今日の問い", sources: [] },
+  { path: "/api/1q/questions", label: "問いの候補と根拠", sources: [] },
   { path: "/api/health", label: "稼働確認", sources: [] },
   { path: "/api/compliance", label: "権利台帳と停止状況", sources: [] },
   { path: "/api/almanac", label: "暦 (天文計算・暦法。外部データなし)", sources: [] },

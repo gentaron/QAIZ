@@ -1,10 +1,14 @@
-# QAIZ World Field — Quantum-geometric AI Zone
+# QAIZ 1Q — Genesis Vault の研究ノート
 
 **一般情報のキュレーション・記述的市場分析の研究プロジェクトです。投資助言ではありません。**
 
 > General information curation and descriptive market research only. No investment advice, recommendations, investment strategies, solicitation or brokerage.
 
 QAIZ は Genesis Vault の独立研究ノート。情報を整理・分類し、観測と仮説を区別する方法を研究する。投資家の個別事情に合わせた助言、金融商品の売買・保有推奨、目標価格、資産配分の指示、勧誘や取引仲介は提供しない。Quantum-geometric は状態空間として観測する設計上の名称で、量子計算を使用しているという意味ではない。
+
+QAIZ World Field の観測方法を引き継ぎ、QAIZ 1Q では検証できる主問を一つに絞る。
+問いには前提・原典・反論・反証条件・次に見るべき観測を付ける。根拠の独立性や品質を満たさない日は見送る。
+[QAIZ 1Q と Genesis Vault ナレッジ](docs/qaiz-1q.md)に公開 API、MCP、ローカル索引の使い方を記載。
 
 ## 現在の公開状態 (2026-12-03)
 
@@ -21,7 +25,7 @@ QAIZ は Genesis Vault の独立研究ノート。情報を整理・分類し、
 | `/rights` | 公開状況と権利確認 |
 | `/legal/` | 利用規約、免責、プライバシー、訂正・削除 |
 
-公開 API: `/api/health`、`/api/compliance`、`/api/almanac`、`/api/calendar`。MCP は許可された公開面だけに限定する。第三者データや旧分析は汎用 API、MCP、静的 JSON、キャッシュからも再公開しない方針。
+公開 API: `/api/health`、`/api/compliance`、`/api/almanac`、`/api/calendar`、`/api/1q/today`、`/api/1q/questions`。MCP は許可された公開面だけに限定する。第三者データや旧分析は汎用 API、MCP、静的 JSON、キャッシュからも再公開しない方針。
 
 ## 公開方針と国際的な運用
 

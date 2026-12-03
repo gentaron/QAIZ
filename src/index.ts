@@ -52,6 +52,7 @@ import { kvGet } from "./storage.ts";
 import { capture as captureWorldField, current as currentWorldField, history as worldFieldHistory } from "./worldfield/archive.ts";
 import { captureFX, fxDesk, parseFXQuery } from "./fx/desk.ts";
 import { handleMcp } from "./mcp.ts";
+import { buildQuestionDocument } from "./one-question/index.ts";
 import { aiAllowed, blockedResponse, collectorAllowed, compliancePayload, decide } from "./compliance/rights.ts";
 import { installEgressGuard } from "./compliance/egress.ts";
 
@@ -319,6 +320,9 @@ async function handleApi(
     const at = url.searchParams.get("at");
     const hour = Math.floor((at && isFinite(Date.parse(at)) ? Date.parse(at) : Date.now()) / 3600000) * 3600000;
     return cached(new Request(`${url.origin}${path}?at=${hour}`), ctx, 3600, () => json(buildAlmanac(hour), 200, 3600));
+  }
+  if (path === "/api/1q/today" || path === "/api/1q/questions") {
+    return json(await buildQuestionDocument(path.endsWith("/today") ? "today" : "questions"), 200, 0);
   }
   if (path === "/api/calendar") {
     const days = Math.min(90, Math.max(1, Number(url.searchParams.get("days")) || 45));
