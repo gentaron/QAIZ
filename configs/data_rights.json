@@ -22,6 +22,265 @@
       "reviewedAt": null,
       "evidence": [],
       "notes": "Workers AI による要約・センチメント判定。入力が第三者の著作物であり、EU AI Act 第 50 条の透明性表示も整っていないため、生成も公開もしない。"
+    },
+    "public-curation:/api/universe": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/meta": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/sectors": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/symbol/": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/compare": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/history/": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/rotation": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/breadth": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/correlation": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/quality": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/quality/anomalies": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/pit/status": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/pit/export": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/overview": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/regime": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/screener": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/presets": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/factors": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/atlas": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/outlook": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/expectations": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/forecasts": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/forecasts/": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/feed": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/news": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/social": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/physical": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/physical/sources": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/physical/status": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/physical/fluctuations": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/physical/series/": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/physical/export": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/fx": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/worldfield": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/worldfield/history": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/frontier": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/unified": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
     }
   },
   "sources": [

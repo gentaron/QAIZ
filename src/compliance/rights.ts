@@ -147,10 +147,10 @@ export const SURFACES: readonly Surface[] = [
   { path: "/api/universe", label: "ユニバース", sources: MARKET },
   { path: "/api/meta", label: "収集の状態", sources: MARKET },
   { path: "/api/sectors", label: "地域×セクター集計", sources: MARKET },
-  { path: "/api/symbol/", label: "個別銘柄", sources: MARKET },
-  { path: "/api/compare", label: "横並び", sources: MARKET },
+  { path: "/api/symbol/", label: "個別銘柄", sources: MARKET, advisory: true },
+  { path: "/api/compare", label: "横並び", sources: MARKET, advisory: true },
   { path: "/api/history/", label: "日次バー", sources: MARKET },
-  { path: "/api/rotation", label: "ローテーション", sources: MARKET },
+  { path: "/api/rotation", label: "ローテーション", sources: MARKET, advisory: true },
   { path: "/api/breadth", label: "市場の幅", sources: MARKET },
   { path: "/api/correlation", label: "相関", sources: MARKET },
   { path: "/api/quality", label: "データ品質", sources: MARKET },
@@ -176,11 +176,11 @@ export const SURFACES: readonly Surface[] = [
   { path: "/api/physical/fluctuations", label: "現実世界の変動", sources: PHYSICAL },
   { path: "/api/physical/series/", label: "現実世界の系列", sources: PHYSICAL },
   { path: "/api/physical/export", label: "現実世界の退避", sources: PHYSICAL },
-  { path: "/api/fx", label: "FX", sources: FX },
+  { path: "/api/fx", label: "FX", sources: FX, advisory: true },
   { path: "/api/worldfield", label: "World Field", sources: ["undercurrent", ...PHYSICAL] },
   { path: "/api/worldfield/history", label: "World Field 履歴", sources: ["undercurrent", ...PHYSICAL] },
   { path: "/api/frontier", label: "研究フロンティア", sources: FRONTIER },
-  { path: "/api/unified", label: "統合観測", sources: [...MARKET, ...PHYSICAL, "undercurrent", ...FRONTIER] },
+  { path: "/api/unified", label: "統合観測", sources: [...MARKET, ...PHYSICAL, "undercurrent", ...FRONTIER], advisory: true },
 ];
 
 /** 収集の仕事と、その仕事が触る出所 (cron と手動更新の関門) */
@@ -219,6 +219,8 @@ export function decide(path: string, use: "publish" | "mcp" = "publish", reg: Ri
   const missing = s.sources.filter((id) => !sourceAllows(findSource(reg, id), use));
   const reasons: string[] = [];
   if (missing.length) reasons.push(`許諾を確認していない出所: ${missing.join(", ")}`);
+  // Data rights alone never authorize a public release; each surface needs an independent curation review.
+  if (s.sources.length && !featureCleared(reg, `public-curation:${s.path}`)) reasons.push("公開面のキュレーション審査 (public-curation) が未確認");
   if (s.advisory && !featureCleared(reg, "advisory")) reasons.push("投資判断に近い表示 (advisory) は法的確認が済むまで出さない");
   if (s.aiText && !featureCleared(reg, "ai-generated-text")) reasons.push("AI 生成文 (ai-generated-text) は透明性表示と確認が済むまで出さない");
   return { allowed: reasons.length === 0, path, label: s.label, reasons, missing };
@@ -264,6 +266,9 @@ export function blockedResponse(d: Decision): Response {
 export function compliancePayload(reg: RightsRegistry = active) {
   return {
     schema: "qaiz.compliance/1",
+    purpose: "general-information-curation-and-descriptive-market-research",
+    investmentAdvice: false,
+    legalCertification: false,
     policy: reg.policy,
     registryUpdatedAt: reg.updatedAt,
     howToClear: reg.howToClear,

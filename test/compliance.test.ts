@@ -351,3 +351,13 @@ test("philosophy: eight principles, static content", () => {
  assert.ok(html.includes("人生は解き尽くすべき問題ではない。生きるものでもあるのだから。"));
  assert.doesNotMatch(html, /\/api\/|<iframe\b|<script\b/i);
 });
+
+test("curation-only: source and legacy feature clearance alone cannot reopen public or MCP surfaces", () => {
+  const reg = clearedRegistry();
+  for (const key of Object.keys(reg.features)) if (key.startsWith("public-curation:")) delete reg.features[key];
+  for (const surface of SURFACES.filter(s => s.sources.length)) {
+    assert.equal(decide(surface.path, "publish", reg).allowed, false, surface.path);
+    assert.equal(decide(surface.path, "mcp", reg).allowed, false, surface.path);
+  }
+  for (const surface of OWN_SURFACES) assert.equal(decide(surface.path, "publish", reg).allowed, true);
+});

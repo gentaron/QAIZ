@@ -68,7 +68,7 @@ EU AI Act 第 50 条)。
 
 - `src/compliance/egress.ts`: Worker の入口 (`fetch` / `scheduled`) で `globalThis.fetch` を包み、
   **取得が許諾された出所のホスト以外への要求をネットワークに出す前に拒否する**。取得コード側に
-  書き忘れがあっても漏れない。止めたホストは `/api/compliance` の `recentlyBlockedEgress` に出る
+  書き忘れがあっても漏れない。止めた通信は内部ログに限定し、公開 API には出さない
 - cron は、その仕事が触る出所すべての取得が許諾されているときだけ起動する (`COLLECTORS`)
 - Workers AI は `features.ai-generated-text` が開くまで、呼ぶと必ず失敗する env を渡す
   (既存コードは AI の失敗を語彙・規則ベースへの劣化として扱う)
@@ -95,7 +95,7 @@ EU AI Act 第 50 条)。
 
 | パス | 中身 |
 |---|---|
-| `/` `/almanac.html` `/methodology.html` `/rights.html` `/legal/*` | 自前のページ (インラインのスクリプト・スタイルなし) |
+| `/` `/almanac.html` `/methodology.html` `/philosophy.html` `/rights.html` `/legal/*` | 自前のページ (インラインのスクリプト・スタイルなし) |
 | `/api/health` | 稼働確認 |
 | `/api/compliance` | 権利台帳と、公開面・収集ごとの現在の判定 |
 | `/api/almanac` | 天文計算と暦法 |
@@ -123,3 +123,9 @@ EU AI Act 第 50 条)。
 - 旧データの再公開前に、取得時の許諾・保存権限・削除義務・由来を確認する。第三者の情報源を一件も cleared にしていない。
 - 既存の Git 履歴、過去のデプロイ、プレビュー、CDN キャッシュ、ストレージのアクセス権はこの変更では消えない。別途監査・必要に応じて失効または適法な削除を行う。
 - 独立した非公開研究環境を構築するときも、取得自体の権限が不明な出所は停止し続ける。公開環境から非公開ストレージへの読み取り権限は付与しない。
+
+## キュレーション限定の公開審査 (2026-12-03)
+
+目的は一般情報のキュレーションと記述的市場観測。投資助言、売買・保有推奨、投資戦略、勧誘・仲介を提供しない。すべての第三者データ公開面は、出所の許諾や旧機能の確認とは独立した `features["public-curation:<path>"]` を要求する。初期値は全て blocked。旧出力に含まれる推奨・目標価格・ランキング・売買評価はそのまま公開しない。再設計された非推奨の出力について、適用法、データ権利、帰属、保存、個人情報、AI 透明性、利益相反、対象地域、公開キャッシュ、下流経路を運営者が確認し、必要に応じ専門家に相談する。単なる名称変更・免責・無料提供は審査の代替にならない。全法域への適法性の認証ではない。
+
+参考: [Malaysia SC guidance](https://www.sc.com.my/resources/media/media-release/sc-issues-guidance-for-finfluencers)、[ESMA investment recommendations](https://www.esma.europa.eu/press-news/esma-news/requirements-when-posting-investments-recommendations-social-media)、[ASIC online financial discussion](https://www.asic.gov.au/regulatory-resources/financial-services/giving-financial-product-advice/discussing-financial-products-and-services-online)。
