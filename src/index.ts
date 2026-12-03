@@ -307,19 +307,19 @@ async function handleApi(
    * 暦・予定・SNS は価格の収集が終わっていなくても出せる。見通しにもファクターにも入れない。 */
   if (path === "/api/almanac") {
     // 計算は数 ms だが Workers 無料枠の CPU は 10ms。1 時間単位で丸めてエッジにキャッシュする
-    return cached(request, ctx, 3600, () => {
-      const at = url.searchParams.get("at");
-      const t = at && isFinite(Date.parse(at)) ? Date.parse(at) : Date.now();
-      return json(buildAlmanac(Math.floor(t / 3600000) * 3600000), 200, 3600);
-    });
+    // キャッシュの鍵は正規化した値だけで作る。生のクエリを鍵にすると ?x=乱数 で毎回素通りされる
+    const at = url.searchParams.get("at");
+    const hour = Math.floor((at && isFinite(Date.parse(at)) ? Date.parse(at) : Date.now()) / 3600000) * 3600000;
+    return cached(new Request(`${url.origin}${path}?at=${hour}`), ctx, 3600, () => json(buildAlmanac(hour), 200, 3600));
   }
   if (path === "/api/calendar") {
     const days = Math.min(90, Math.max(1, Number(url.searchParams.get("days")) || 45));
-    return cached(request, ctx, 900, () => json(buildCalendar(Date.now(), days), 200, 900));
+    return cached(new Request(`${url.origin}${path}?days=${days}`), ctx, 900, () => json(buildCalendar(Date.now(), days), 200, 900));
   }
   if (path === "/api/social") {
-    // 外部フェッチはリクエスト時に行い、cron の予算 (FETCH_BUDGET) を使わない
-    return cached(request, ctx, 900, async () => json(await fetchSocial(), 200, 900));
+    // 外部フェッチはリクエスト時に行い、cron の予算 (FETCH_BUDGET) を使わない。
+    // 鍵はパスだけ。クエリを鍵に入れると ?x=乱数 の連打がそのまま外部 7 本への連打になる
+    return cached(new Request(url.origin + path), ctx, 900, async () => json(await fetchSocial(), 200, 900));
   }
 
   /* ---- Point-in-Time ジャーナル (研究ラボとの接続点) ----
@@ -922,7 +922,7 @@ async function handleApi(
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-    return withServedBy(await route(request, env, ctx));
+    return withServedBy(await route(request, env, ctx), new URL(request.url).pathname.startsWith("/api/"));
   },
 
   async scheduled(c: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
@@ -934,14 +934,33 @@ export default {
 const RECORDS_ERRORS = new WeakMap<Request, string>();
 
 /** 応答した時点のコード。X-QAIZ-Commit (作ったコード) と食い違えば、古いキャッシュが返っている */
-function withServedBy(res: Response): Response {
+/**
+ * Worker が作る応答 (API・アセットへの委譲) に付けるセキュリティヘッダ。
+ * 静的アセットは public/_headers が付ける。既に付いているものは上書きしない。
+ * API は JSON しか返さないので、CSP は「何も読み込ませない」最小のものにする。
+ */
+const API_SECURITY_HEADERS: Record<string, string> = {
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Strict-Transport-Security": "max-age=31536000",
+};
+const API_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'";
+
+function decorate(headers: Headers, isApi: boolean): void {
+  headers.set(SERVED_BY_HEADER, commitLabel(BUILD));
+  for (const [k, v] of Object.entries(API_SECURITY_HEADERS)) if (!headers.has(k)) headers.set(k, v);
+  if (isApi && !headers.has("Content-Security-Policy")) headers.set("Content-Security-Policy", API_CSP);
+}
+
+function withServedBy(res: Response, isApi = false): Response {
   try {
-    res.headers.set(SERVED_BY_HEADER, commitLabel(BUILD));
+    decorate(res.headers, isApi);
     return res;
   } catch {
     // 不変ヘッダ (ASSETS の応答など) は複製してから付ける
     const copy = new Response(res.body, res);
-    copy.headers.set(SERVED_BY_HEADER, commitLabel(BUILD));
+    decorate(copy.headers, isApi);
     return copy;
   }
 }

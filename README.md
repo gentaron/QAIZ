@@ -422,6 +422,10 @@ Streamable HTTP の最小実装 (`src/mcp.ts`、依存なし・ステートレ�
 `qaiz_sectors` / `qaiz_symbol` / `qaiz_screener` / `qaiz_physical` / `qaiz_worldfield` / `qaiz_unified` /
 `qaiz_api` (任意の GET。`/api/refresh` 系は塞いである) / `search`・`fetch` (ChatGPT のコネクタ・Deep Research 用)。
 長い結果は黙って切らず、末尾に `char_offset` の続き位置を書く。取れなかったデータセットは「取得失敗」と明記する。
+結果は `<untrusted-data>` で囲む (ニュース・SNS の文章に書かれた指示に AI が従わないように)。
+本文 64 KiB・バッチ 16 件・IP ごとに毎分 60 要求まで。詳しくは `SECURITY.md`。
+
+`npm run export:csp` — `public/index.html` のインラインスクリプトを変えたら実行する (CSP のハッシュを作り直す)。
 
 ---
 

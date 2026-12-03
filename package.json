@@ -15,12 +15,16 @@
     "export:shared": "node scripts/export-shared.ts",
     "export:feed": "node scripts/export-feed.ts",
     "lab:test": "cd lab && python -m pytest -q",
-    "lab:doctor": "cd lab && python -m qaiz_lab.cli doctor"
+    "lab:doctor": "cd lab && python -m qaiz_lab.cli doctor",
+    "export:csp": "node scripts/update-csp.ts"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261008.1",
     "@types/node": "^26.6.4",
     "typescript": "^7.0.2",
     "wrangler": "^4.149.0"
+  },
+  "overrides": {
+    "ws": "^8.23.1"
   }
 }

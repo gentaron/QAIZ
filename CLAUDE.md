@@ -217,6 +217,7 @@ npm run typecheck              # tsc (src と test/scripts の両方)
 npm test                       # node --test
 npm run export:shared          # configs/ の生成物を更新
 npm run export:feed            # research/feed.json (ネットワーク向け、gentaron.feed/1) を更新
+npm run export:csp             # public/_headers の CSP ハッシュを更新 (index.html のインラインスクリプトを変えたら必須)
 node scripts/backtest-outlook.ts   # R002 用: 過去の各時点で見通しを再生 (data/raw/yahoo が要る)
 npm run dev                    # wrangler dev
 npm run deploy                 # wrangler deploy
