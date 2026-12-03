@@ -132,7 +132,7 @@ test("ZERO-013: 標本 40 件とは別に、全件を返す API と画面から�
   const src = readFileSync(import.meta.dirname + "/../src/index.ts", "utf8");
   assert.match(src, /case path === "\/api\/quality\/anomalies": \{[\s\S]*?const all = findAnomalies\(list\);[\s\S]*?total: all\.length,[\s\S]*?anomalies: all,/);
   assert.match(src, /path === "\/api\/quality\/anomalies" \|\|/, "レコードを読み込まずに空の一覧を返してしまう");
-  const html = readFileSync(import.meta.dirname + "/../public/index.html", "utf8");
+  const html = readFileSync(import.meta.dirname + "/../legacy/public/index.html", "utf8");
   assert.match(html, /href="\/api\/quality\/anomalies"/);
 });
 

@@ -48,14 +48,30 @@ jobs:
             exit 1
           fi
 
+      # 権利台帳で市場データの公開が止まっている間 (/api/pit/status が 451)、Worker は新しい観測を
+      # 作らず、蓄積の掃除 (prunePit) も走らない。取り直すものが無いので、ここで何もせず成功で終える
+      - name: 公開の関門を確かめる (451 なら休む)
+        id: gate
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "${QAIZ_URL%/}/api/pit/status" || echo 000)
+          if [ "$code" = "451" ]; then
+            echo "::notice::PIT の公開は権利台帳で停止中 (HTTP 451)。退避は休む (COMPLIANCE.md)"
+            echo "open=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "open=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        if: steps.gate.outputs.open == 'true'
         with:
           python-version: "3.11"
 
       - name: Install lab
+        if: steps.gate.outputs.open == 'true'
         run: python -m pip install -e lab
 
       - name: 退避ブランチを取り出す (無ければ作る)
+        if: steps.gate.outputs.open == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -72,6 +88,7 @@ jobs:
           fi
 
       - name: 直近 40 日ぶんを月別ファイルに追記
+        if: steps.gate.outputs.open == 'true'
         working-directory: lab
         run: |
           start=$(date -u -d '40 days ago' +%F)
@@ -81,6 +98,7 @@ jobs:
       # 検査に落ちたら commit しない。壊れたアーカイブを「退避済み」として積むと、
       # Worker 側の保持期限が過ぎた後に初めて気付くことになる。
       - name: 検査 (重複・欠損・観測時刻と日付の整合)
+        if: steps.gate.outputs.open == 'true'
         working-directory: lab
         run: |
           shopt -s nullglob
@@ -96,6 +114,7 @@ jobs:
           cat ../archive/MANIFEST.ndjson
 
       - name: commit & push
+        if: steps.gate.outputs.open == 'true'
         working-directory: archive
         run: |
           # 決まった名前のファイルだけを積む。それ以外が出来ていたら commit せずに止める

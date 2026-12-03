@@ -249,7 +249,7 @@ def cmd_correlation_report(args: argparse.Namespace) -> int:
         return 3
     res["generated_at"] = __import__("datetime").datetime.now(__import__("datetime").UTC).isoformat()
     res["git_revision"] = git_revision()
-    out = Path(args.out or (REPO_ROOT / "public" / "research" / "correlation.json"))
+    out = Path(args.out or (REPO_ROOT / "legacy" / "public" / "research" / "correlation.json"))
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(res, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     for p_ in res["pairs"]:
@@ -350,7 +350,8 @@ def _run_r002(args: argparse.Namespace) -> int:
     path = experiment_log.save(result)
 
     # 画面 (予測検証ページ) が読む要約。Worker は計算せず、この静的ファイルを配るだけ
-    public = REPO_ROOT / "public" / "research"
+    # 公開しない (コンプライアンス: 許諾未確認のデータ由来。COMPLIANCE.md)
+    public = REPO_ROOT / "legacy" / "public" / "research"
     public.mkdir(parents=True, exist_ok=True)
     summary = {
         "schema": "qaiz.validation/1",

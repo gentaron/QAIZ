@@ -85,8 +85,8 @@ test("統合: 秘密URLや内部ネットワークへの任意転送を認めな
 });
 
 test("統合: HTMLと追加スクリプトの構文・導線が壊れていない", () => {
-  const html = readFileSync("public/index.html", "utf8");
-  const script = readFileSync("public/unified.js", "utf8");
+  const html = readFileSync("legacy/public/index.html", "utf8");
+  const script = readFileSync("legacy/public/unified.js", "utf8");
   assert.match(html, /\["unified", "統合観測", viewUnified\]/);
   assert.match(html, /src="\/unified.js"/);
   assert.match(html, /href="\/unified.css"/);
@@ -128,5 +128,5 @@ test("統合: 急上昇トレンドは独立の相対スコアとして受け取
   const d = buildUnifiedObservation(null, null, got, NOW);
   assert.equal(d.world.trends.length, 2);
   assert.equal(d.boundaries.scoreComparability, "none");
-  assert.match(readFileSync("public/unified.js", "utf8"), /esc\(t.term\)/, "出所不明の投稿文字列をHTMLへ直接挿入しない");
+  assert.match(readFileSync("legacy/public/unified.js", "utf8"), /esc\(t.term\)/, "出所不明の投稿文字列をHTMLへ直接挿入しない");
 });

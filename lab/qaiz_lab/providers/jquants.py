@@ -53,6 +53,7 @@ from datetime import UTC, datetime
 
 import pandas as pd
 
+from .. import rights
 from .base import Cache, CapabilityReport, RateLimiter, retry_with_backoff
 
 BASE_URL = "https://api.jquants.com/v1"
@@ -111,6 +112,7 @@ class JQuantsProvider:
                 "J-Quants に登録して取得したリフレッシュトークンを環境変数に入れること。"
                 "無料プランでもトークンは必要。トークンをコードやリポジトリに書かない。"
             )
+        rights.require("jquants", "collect")
         qs = urllib.parse.urlencode({"refreshtoken": self.refresh_token})
         req = urllib.request.Request(
             f"{BASE_URL}/token/auth_refresh?{qs}", data=b"", method="POST"
@@ -123,6 +125,8 @@ class JQuantsProvider:
         return token
 
     def _get(self, path: str, params: dict | None = None) -> dict:
+        # 権利台帳で取得の許諾を確認するまで、外へ 1 本も出さない (COMPLIANCE.md)
+        rights.require("jquants", "collect")
         self.limiter.acquire()
         token = self._ensure_token()
         qs = ""

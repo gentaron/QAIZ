@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { inlineScripts, scriptHashes, withHashes } from "../scripts/update-csp.ts";
+import { htmlFiles, inlineScripts, scriptHashes, withHashes } from "../scripts/update-csp.ts";
 
 const root = import.meta.dirname + "/..";
 const headers = readFileSync(root + "/public/_headers", "utf8");
@@ -28,28 +28,34 @@ test("CSP: スクリプトはインラインも eval も許さず、ハッシュ
   assert.equal(directive("connect-src"), "connect-src 'self'", "画面は同一オリジンの API しか呼ばない");
 });
 
-test("CSP: ハッシュが public/*.html のインラインスクリプトと一致する (ずれると画面が真っ白になる)", () => {
-  const hashes = scriptHashes(root + "/public");
-  assert.ok(hashes.length >= 1, "index.html にインラインスクリプトがある");
-  assert.equal(withHashes(headers, hashes), headers, "`node scripts/update-csp.ts` を実行する");
+test("CSP: 配信するページにはインラインスクリプトが 1 本も無く、ハッシュも 0 本 (script-src 'self' だけ)", () => {
+  const pages = htmlFiles(root + "/public");
+  assert.ok(pages.length >= 5, "public/ のページ (サブディレクトリ含む) を全部見ている");
+  for (const f of pages) assert.deepEqual(inlineScripts(readFileSync(f, "utf8")), [], f);
+  assert.deepEqual(scriptHashes(root + "/public"), []);
+  assert.equal(withHashes(headers, []), headers, "`node scripts/update-csp.ts` を実行する");
+  assert.equal(directive("script-src"), "script-src 'self'");
+  assert.equal(directive("style-src"), "style-src 'self'", "style 属性も使わない");
 });
 
-test("CSP: インラインスクリプトを 1 文字変えたら検査が落ちる (わざと壊した入力)", () => {
-  const html = readFileSync(root + "/public/index.html", "utf8");
-  const [original] = inlineScripts(html);
-  assert.ok(original);
+test("CSP: インラインスクリプトを足したら検査が落ちる (わざと壊した入力)", () => {
+  const original = "console.log(1)";
   assert.deepEqual(inlineScripts(`<script src="/a.js"></script><script>${original} </script>`), [`${original} `]);
   const tampered = withHashes(headers, ["'sha256-AAAA'"]);
   assert.notEqual(tampered, headers);
   assert.match(tampered, /script-src 'self' 'sha256-AAAA';/);
 });
 
-test("画面のどこにもインラインのイベントハンドラや javascript: が無い (CSP で止まって壊れる)", () => {
-  for (const f of ["index.html", "about.html", "fx.html", "worldfield.html"]) {
-    const html = readFileSync(`${root}/public/${f}`, "utf8");
+test("画面のどこにもインラインのイベントハンドラ・javascript:・style 属性が無い (CSP で止まって壊れる)", () => {
+  for (const f of htmlFiles(root + "/public")) {
+    const html = readFileSync(f, "utf8");
     assert.doesNotMatch(html, /<[a-z][^>]*\son[a-z]+\s*=/i, f);
     assert.doesNotMatch(html, /href\s*=\s*["']?\s*javascript:/i, f);
+    assert.doesNotMatch(html, /<[a-z][^>]*\sstyle\s*=/i, f);
   }
+  // 画面のスクリプトは API の文字列を innerHTML に入れない
+  const js = readFileSync(root + "/public/site.js", "utf8");
+  assert.doesNotMatch(js, /innerHTML|outerHTML|insertAdjacentHTML|document\.write/);
 });
 
 test("Worker の応答 (API) にもセキュリティヘッダを付け、既存の値は上書きしない", () => {
@@ -57,7 +63,7 @@ test("Worker の応答 (API) にもセキュリティヘッダを付け、既存
   assert.match(index, /"X-Frame-Options": "DENY"/);
   assert.match(index, /const API_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'"/);
   assert.match(index, /if \(!headers\.has\(k\)\) headers\.set\(k, v\)/);
-  assert.match(index, /withServedBy\(await route\(request, env, ctx\), new URL\(request\.url\)\.pathname\.startsWith\("\/api\/"\)\)/);
+  assert.match(index, /withServedBy\(await route\(request, guardEnv\(env\), ctx\), new URL\(request\.url\)\.pathname\.startsWith\("\/api\/"\)\)/);
 });
 
 test("リクエスト時に外部を取りに行くエンドポイントは、キャッシュの鍵に生のクエリを使わない", () => {

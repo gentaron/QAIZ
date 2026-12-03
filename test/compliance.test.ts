@@ -1,0 +1,328 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+import {
+  OWN_SURFACES, REGISTRY, SURFACES, collectableHosts, collectorAllowed, decide, findSurface,
+  sourceAllows, sourceCleared, useRegistryForTesting,
+} from "../src/compliance/rights.ts";
+import type { RightsRegistry, SourceRights } from "../src/compliance/rights.ts";
+import { EgressBlockedError, guardFetch } from "../src/compliance/egress.ts";
+import { RSS_FEEDS } from "../src/config/index.ts";
+import { SOCIAL_FEEDS } from "../src/datasources/social.ts";
+import { FRONTIER_SOURCES } from "../src/frontier.ts";
+import { clearedRegistry } from "./helpers.ts";
+import type { Env } from "../src/types.ts";
+
+const root = join(import.meta.dirname, "..");
+const read = (p: string) => readFileSync(join(root, p), "utf8");
+const clone = (r: RightsRegistry) => JSON.parse(JSON.stringify(r)) as RightsRegistry;
+
+/** env に触れたら落ちる。止めた公開面は保存領域にも Workers AI にも触れずに答える */
+function untouchableEnv(): Env {
+  return new Proxy({}, {
+    get(_t, k) {
+      if (k === "UNDERCURRENT_INTELLIGENCE_URL") return "https://seoaiweb.netlify.app/api/intelligence";
+      throw new Error(`env.${String(k)} に触れた`);
+    },
+  }) as Env;
+}
+const ctx = { waitUntil() {}, passThroughOnException() {} } as unknown as ExecutionContext;
+
+async function worker() {
+  return (await import("../src/index.ts")).default;
+}
+
+/** 外向きの fetch を数える偽物を入れ、関門を入れ直す (関門は差し替え時点の fetch を包む) */
+function spyFetch(t: { after: (fn: () => void) => void }) {
+  const real = globalThis.fetch;
+  const calls: string[] = [];
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    calls.push(String(input instanceof Request ? input.url : input));
+    return new Response("{}", { status: 200 });
+  }) as typeof fetch;
+  t.after(() => { globalThis.fetch = real; });
+  return calls;
+}
+
+/* ---------------- 台帳そのもの ---------------- */
+
+test("台帳: cleared と書いても、確認者・確認日・証拠が欠ければ許諾済みにならない (わざと壊した入力)", () => {
+  const base = REGISTRY.sources[0];
+  const forged: SourceRights = { ...base, licenseStatus: "cleared", automatedAccess: "allowed", commercialUse: "allowed", redistribution: "allowed", mcpDistribution: "allowed" };
+  assert.equal(sourceCleared(forged), false, "確認の記録なし");
+  assert.equal(sourceCleared({ ...forged, reviewer: "owner", reviewedAt: "2026-12-03", evidence: [] }), false, "証拠なし");
+  assert.equal(sourceCleared({ ...forged, reviewer: "owner", reviewedAt: "昨日", evidence: ["x"] }), false, "日付の形が違う");
+  assert.equal(sourceCleared({ ...forged, reviewer: " ", reviewedAt: "2026-12-03", evidence: ["x"] }), false, "確認者が空白");
+  assert.equal(sourceCleared({ ...forged, reviewer: "owner", reviewedAt: "2026-12-03", evidence: ["https://example.com/terms 2026-12-03 確認"] }), true);
+});
+
+test("台帳: 用途ごとに許可が要る (取得してよくても、再配布・商用・MCP が未確認なら公開しない)", () => {
+  const ok = { reviewer: "owner", reviewedAt: "2026-12-03", evidence: ["契約書 #1"] };
+  const s: SourceRights = { ...REGISTRY.sources[0], ...ok, licenseStatus: "cleared", automatedAccess: "allowed" };
+  assert.equal(sourceAllows(s, "collect"), true);
+  assert.equal(sourceAllows(s, "publish"), false, "redistribution / commercialUse が unknown");
+  const pub = { ...s, redistribution: "allowed" as const, commercialUse: "allowed" as const };
+  assert.equal(sourceAllows(pub, "publish"), true);
+  assert.equal(sourceAllows(pub, "mcp"), false, "MCP 配布は別に許可が要る");
+  assert.equal(sourceAllows({ ...pub, automatedAccess: "unknown" }, "collect"), false, "自動取得が未確認なら取得しない");
+});
+
+test("台帳: 出荷時の状態は「確認なしで許諾済み」が 1 件も無い。advisory と AI 生成文も止まっている", () => {
+  for (const s of REGISTRY.sources) {
+    if (s.licenseStatus === "cleared") assert.ok(sourceCleared(s), `${s.id} は cleared なのに確認の記録が無い`);
+    assert.ok(s.hosts.length > 0 && s.notes.length > 0, s.id);
+  }
+  assert.equal(REGISTRY.policy, "deny-by-default");
+  // 所有者が許諾を登録したら、この 3 行は更新してよい (それ以外の検査は残す)
+  assert.equal(REGISTRY.sources.filter(sourceCleared).length, 0);
+  assert.equal(REGISTRY.features.advisory.status, "blocked");
+  assert.equal(REGISTRY.features["ai-generated-text"].status, "blocked");
+});
+
+test("台帳: コードが取りに行く外部ホストは、全部台帳に載っている (載っていなければ関門が止めるが、台帳から消えた出所を作らない)", () => {
+  const registered = new Set(REGISTRY.sources.flatMap((s) => s.hosts));
+  const toml = read("wrangler.toml");
+  const hosts = [
+    ...RSS_FEEDS.map((f) => f.url),
+    ...SOCIAL_FEEDS.map((s) => s.url),
+    ...FRONTIER_SOURCES.map((f) => f.url),
+    /UNDERCURRENT_INTELLIGENCE_URL = "([^"]+)"/.exec(toml)![1],
+    // src に直書きされた取得先 (説明用の URL ではなく、実際に要求を出すもの)
+    ...[...read("src/datasources/yahoo.ts").matchAll(/"(https:\/\/[^"/]+)/g)].map((m) => m[1]),
+    ...[...read("src/datasources/stooq.ts").matchAll(/`(https:\/\/[^`/]+)/g)].map((m) => m[1]),
+    ...[...read("src/physical/sources.ts").matchAll(/["`](https:\/\/[^"`/]+)/g)].map((m) => m[1]),
+    ...[...read("src/physical/fluctuations.ts").matchAll(/url: "(https:\/\/[^"/]+)/g)].map((m) => m[1]),
+    ...[...read("src/fx/desk.ts").matchAll(/"(https:\/\/[^"/]+)/g)].map((m) => m[1]),
+  ].map((u) => new URL(u).hostname);
+  assert.ok(hosts.length >= 20);
+  const missing = [...new Set(hosts)].filter((h) => !registered.has(h));
+  assert.deepEqual(missing, [], "configs/data_rights.json に出所を登録する (licenseStatus は unverified か blocked で)");
+});
+
+test("台帳: index.ts のすべての /api/* ルートに、公開面の対応がある (無いものは常に 451 になるが、台帳で見えなくなる)", () => {
+  const src = read("src/index.ts");
+  const paths = new Set<string>();
+  for (const m of src.matchAll(/path === "(\/api\/[^"]+)"/g)) paths.add(m[1]);
+  for (const m of src.matchAll(/path\.startsWith\("(\/api\/[^"]+)"\)/g)) paths.add(m[1]);
+  const exempt = new Set(["/api/refresh", "/api/physical/refresh"]); // 収集の関門で別に判定する
+  const unmapped = [...paths].filter((p) => !exempt.has(p) && !findSurface(p));
+  assert.ok(paths.size >= 30);
+  assert.deepEqual(unmapped, []);
+});
+
+test("台帳: 本番のコードはテスト用の差し替え口を呼ばない", () => {
+  const walk = (dir: string): string[] => readdirSync(dir).flatMap((n) => {
+    const p = join(dir, n);
+    return statSync(p).isDirectory() ? walk(p) : p.endsWith(".ts") ? [p] : [];
+  });
+  for (const f of walk(join(root, "src"))) {
+    if (f.endsWith(join("compliance", "rights.ts"))) continue;
+    assert.doesNotMatch(readFileSync(f, "utf8"), /useRegistryForTesting/, f);
+  }
+});
+
+/* ---------------- 公開の関門 ---------------- */
+
+test("公開: 出荷時の台帳では、自前の公開面だけが開いていて、それ以外は全部止まっている", () => {
+  const open = SURFACES.filter((s) => decide(s.path).allowed).map((s) => s.path);
+  assert.deepEqual(open.sort(), OWN_SURFACES.map((s) => s.path).sort());
+  assert.ok(OWN_SURFACES.every((s) => s.sources.length === 0), "自前の公開面は外部の出所に依存しない");
+  assert.equal(decide("/api/does-not-exist").allowed, false, "台帳に無いパスは止める");
+  assert.equal(decide("/api/symbol/7203.T").allowed, false);
+});
+
+test("公開: データを許諾しても、投資判断に近い表示と AI 生成文は別の確認が済むまで止まる", () => {
+  const reg = clearedRegistry();
+  reg.features.advisory.status = "blocked";
+  reg.features["ai-generated-text"].status = "blocked";
+  assert.equal(decide("/api/sectors", "publish", reg).allowed, true);
+  for (const p of ["/api/outlook", "/api/screener", "/api/factors", "/api/forecasts", "/api/feed", "/api/overview", "/api/presets", "/api/expectations"]) {
+    const d = decide(p, "publish", reg);
+    assert.equal(d.allowed, false, p);
+    assert.ok(d.reasons.some((r) => r.includes("advisory")), p);
+  }
+  assert.ok(decide("/api/news", "publish", reg).reasons.some((r) => r.includes("AI")));
+  // 1 つの出所だけ未確認に戻すと、それに依存する公開面だけが止まる
+  const one = clearedRegistry();
+  one.sources.find((s) => s.id === "reddit")!.licenseStatus = "unverified";
+  assert.equal(decide("/api/social", "publish", one).allowed, false);
+  assert.deepEqual(decide("/api/social", "publish", one).missing, ["reddit"]);
+  assert.equal(decide("/api/sectors", "publish", one).allowed, true);
+});
+
+test("公開: 止めた /api/* は 451 で理由を返し、保存領域・AI・外部に一切触れない (Worker 経由)", async (t) => {
+  const calls = spyFetch(t);
+  const w = await worker();
+  const closed = SURFACES.filter((s) => !decide(s.path).allowed).map((s) => s.path.endsWith("/") ? s.path + "X" : s.path);
+  closed.push("/api/does-not-exist", "/api/meta");
+  for (const p of closed) {
+    const res = await w.fetch(new Request(`https://qaiz.test${p}`), untouchableEnv(), ctx);
+    assert.equal(res.status, 451, p);
+    const body = await res.json() as { reasons: string[]; registry: string };
+    assert.ok(body.reasons.length > 0 && body.registry === "/api/compliance", p);
+    assert.equal(res.headers.get("Cache-Control"), "no-store", p);
+  }
+  // 手動更新は認証より前に止める (トークンが正しくても収集しない)
+  for (const p of ["/api/refresh", "/api/physical/refresh"]) {
+    const res = await w.fetch(new Request(`https://qaiz.test${p}`, { method: "POST", headers: { Authorization: "Bearer x".repeat(3) } }), untouchableEnv(), ctx);
+    assert.equal(res.status, 451, p);
+  }
+  assert.deepEqual(calls, [], "外部への要求が 1 本も出ていない");
+});
+
+test("公開: 自前の公開面 (暦・予定・稼働確認・台帳) は 200 で答え、外部に触れない", async (t) => {
+  const calls = spyFetch(t);
+  const w = await worker();
+  const env = { UNDERCURRENT_INTELLIGENCE_URL: "", AI: { run: async () => { throw new Error("no"); } } } as unknown as Env;
+  for (const p of ["/api/almanac", "/api/calendar", "/api/health", "/api/compliance"]) {
+    const res = await w.fetch(new Request(`https://qaiz.test${p}`), env, ctx);
+    assert.equal(res.status, 200, p);
+  }
+  const c = await (await w.fetch(new Request("https://qaiz.test/api/compliance"), env, ctx)).json() as {
+    summary: { cleared: number; surfacesOpen: string[] }; sources: { effective: { collect: boolean } }[];
+  };
+  assert.equal(c.summary.cleared, 0);
+  assert.ok(c.sources.every((s) => !s.effective.collect));
+  assert.deepEqual(calls, []);
+});
+
+/* ---------------- 取得の関門 ---------------- */
+
+test("取得: 関門は許諾されていないホストへの要求をネットワークに出す前に止める (わざと Yahoo を呼ぶ)", async () => {
+  const seen: string[] = [];
+  const inner = (async (u: RequestInfo | URL) => { seen.push(String(u)); return new Response("ok"); }) as typeof fetch;
+  const guarded = guardFetch(inner, REGISTRY);
+  await assert.rejects(guarded("https://query1.finance.yahoo.com/v8/finance/chart/AAPL"), EgressBlockedError);
+  await assert.rejects(guarded(new Request("https://www.reddit.com/r/stocks/.rss")), EgressBlockedError);
+  await assert.rejects(guarded("https://evil.example/"), EgressBlockedError, "台帳に無いホストも止める");
+  await assert.rejects(guarded("not a url"), EgressBlockedError);
+  assert.deepEqual(seen, []);
+  assert.equal(collectableHosts(REGISTRY).size, 0);
+  // 許諾すれば通る (ホスト単位)
+  const reg = clone(REGISTRY);
+  const y = reg.sources.find((s) => s.id === "stooq")!;
+  Object.assign(y, { licenseStatus: "cleared", automatedAccess: "allowed", reviewer: "owner", reviewedAt: "2026-12-03", evidence: ["書面 #1"] });
+  const g2 = guardFetch(inner, reg);
+  assert.equal(await (await g2("https://stooq.com/q/d/l/?s=aapl.us&i=d")).text(), "ok");
+  await assert.rejects(g2("https://query1.finance.yahoo.com/"), EgressBlockedError);
+});
+
+test("取得: Worker の入口を通ると globalThis.fetch に関門が付き、取得コードの生の fetch も止まる", async (t) => {
+  const calls = spyFetch(t);
+  const w = await worker();
+  await w.fetch(new Request("https://qaiz.test/api/health"), { UNDERCURRENT_INTELLIGENCE_URL: "" } as unknown as Env, ctx);
+  await assert.rejects(fetch("https://seoaiweb.netlify.app/api/intelligence"), EgressBlockedError);
+  const { fetchFrontier } = await import("../src/frontier.ts");
+  const feeds = await fetchFrontier();
+  assert.ok(feeds.every((f) => f.status !== "ok"), "フロンティアの取得も止まっている");
+  assert.deepEqual(calls, []);
+});
+
+test("取得: cron は、出所の許諾が無い仕事を 1 つも起動しない (保存領域にも触れない)", async (t) => {
+  const calls = spyFetch(t);
+  const w = await worker();
+  const { PHYSICAL_CRON } = await import("../src/crons.ts");
+  const waited: Promise<unknown>[] = [];
+  const c2 = { waitUntil(p: Promise<unknown>) { waited.push(p); }, passThroughOnException() {} } as unknown as ExecutionContext;
+  for (const cron of ["*/15 * * * *", PHYSICAL_CRON]) {
+    await w.scheduled({ cron, scheduledTime: Date.now(), noRetry() {} } as unknown as ScheduledController, untouchableEnv(), c2);
+  }
+  assert.equal(waited.length, 0);
+  assert.deepEqual(calls, []);
+  assert.equal(collectorAllowed("pipeline"), false);
+  assert.equal(collectorAllowed("physical"), false);
+});
+
+/* ---------------- MCP ---------------- */
+
+async function mcp(method: string, params: Record<string, unknown> = {}) {
+  const w = await worker();
+  const res = await w.fetch(new Request("https://qaiz.test/api/mcp", {
+    method: "POST", headers: { "Content-Type": "application/json", "CF-Connecting-IP": "198.51.100.7" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+  }), { UNDERCURRENT_INTELLIGENCE_URL: "" } as unknown as Env, ctx);
+  return (await res.json() as { result: any }).result;
+}
+
+test("MCP: 道具一覧には止まっていない道具しか出ず、止まった公開面は qaiz_api 経由でも読めない", async (t) => {
+  const calls = spyFetch(t);
+  const names = ((await mcp("tools/list")).tools as { name: string }[]).map((x) => x.name).sort();
+  assert.deepEqual(names, ["fetch", "qaiz_almanac", "qaiz_api", "qaiz_calendar", "qaiz_rights", "qaiz_snapshot", "search"]);
+  for (const name of ["qaiz_overview", "qaiz_screener", "qaiz_symbol", "qaiz_outlook"]) {
+    const r = await mcp("tools/call", { name, arguments: { symbol: "AAPL" } });
+    assert.equal(r.isError, true, name);
+    assert.match(r.content[0].text, /停止中/);
+  }
+  const viaApi = await mcp("tools/call", { name: "qaiz_api", arguments: { path: "/api/overview" } });
+  assert.equal(viaApi.isError, true);
+  assert.match(viaApi.content[0].text, /HTTP 451/);
+  const viaFetch = await mcp("tools/call", { name: "fetch", arguments: { id: "symbol:AAPL" } });
+  assert.equal(viaFetch.isError, true);
+  const snap = (await mcp("tools/call", { name: "qaiz_snapshot", arguments: { max_chars: 200000 } })).content[0].text as string;
+  assert.match(snap, /停止中/);
+  assert.doesNotMatch(snap, /==== 概況|==== SNS|==== 統合観測/, "止めたデータセットの本文を出さない");
+  assert.match(snap, /==== 暦 \(\/api\/almanac\)/);
+  const search = JSON.parse(((await mcp("tools/call", { name: "search", arguments: { query: "" } })).content[0].text as string)
+    .replace(/^<untrusted-data[^\n]*\n[^\n]*\n/, "").replace(/\n<\/untrusted-data>$/, ""));
+  assert.ok(search.results.every((r: { id: string }) => r.id.startsWith("api:")), "銘柄を検索しない");
+  assert.ok(search.results.every((r: { id: string }) => decide(r.id.slice(4), "mcp").allowed));
+  assert.deepEqual(calls, []);
+});
+
+test("MCP: 公開 (publish) を許可しても、MCP 配布を許可していなければ MCP からは出ない", () => {
+  const reg = clearedRegistry();
+  for (const s of reg.sources) s.mcpDistribution = "unknown";
+  assert.equal(decide("/api/sectors", "publish", reg).allowed, true);
+  assert.equal(decide("/api/sectors", "mcp", reg).allowed, false);
+});
+
+test("MCP: 台帳の差し替えは許諾済みの状態でしか道具を戻さない (テスト用の台帳で全部戻る)", async (t) => {
+  spyFetch(t);
+  useRegistryForTesting(clearedRegistry());
+  t.after(() => useRegistryForTesting(null));
+  const names = ((await mcp("tools/list")).tools as { name: string }[]).map((x) => x.name);
+  assert.ok(names.includes("qaiz_screener") && names.includes("qaiz_overview"));
+});
+
+/* ---------------- 静的ページ ---------------- */
+
+test("静的: public/ は自前のページだけ。旧ダッシュボード・研究 JSON・止めた API への参照を含まない", () => {
+  const walk = (dir: string): string[] => readdirSync(dir).flatMap((n) => {
+    const p = join(dir, n);
+    return statSync(p).isDirectory() ? walk(p) : [p];
+  });
+  const files = walk(join(root, "public")).map((p) => p.slice(join(root, "public").length + 1));
+  for (const f of files) {
+    assert.ok(!f.startsWith("research/"), `研究 JSON (許諾未確認のデータ由来) を配信しない: ${f}`);
+    assert.ok(!/^(fx|worldfield|unified|about)\./.test(f), `旧ページを配信しない: ${f}`);
+  }
+  for (const f of files.filter((n) => /\.(html|js)$/.test(n))) {
+    const text = readFileSync(join(root, "public", f), "utf8");
+    for (const m of text.matchAll(/\/api\/[a-z/._-]+/g)) {
+      const p = m[0].replace(/[?.]$/, "");
+      assert.ok(decide(p).allowed || p === "/api/mcp", `${f} が止めた公開面を参照している: ${p}`);
+    }
+    assert.doesNotMatch(text, /https?:\/\/(?!github\.com\/gentaron\/seo\/issues|note\.com\/gensnotes)[a-z0-9.-]+\.[a-z]{2,}/i,
+      `${f} が外部のサイトを読み込む・案内する (許諾を確認した連絡先だけ)`);
+  }
+  for (const f of ["index.html", "legal/terms.html", "legal/privacy.html", "legal/disclaimer.html", "legal/contact.html", "rights.html"]) {
+    assert.ok(files.includes(f), f);
+  }
+  const disclaimer = read("public/legal/disclaimer.html");
+  for (const word of ["投資助言ではありません", "利益相反", "AI", "金融商品取引法", "CMSA"]) assert.ok(disclaimer.includes(word), word);
+  const privacy = read("public/legal/privacy.html");
+  for (const word of ["Cloudflare", "IP アドレス", "GDPR", "PDPA", "個人情報保護法"]) assert.ok(privacy.includes(word), word);
+});
+
+test("静的: ページの文言は「勝てる」「儲かる」「有望」「おすすめ銘柄」を使わない", () => {
+  const walk = (dir: string): string[] => readdirSync(dir).flatMap((n) => {
+    const p = join(dir, n);
+    return statSync(p).isDirectory() ? walk(p) : p.endsWith(".html") ? [p] : [];
+  });
+  for (const f of walk(join(root, "public"))) {
+    // 「…」で括って否定している箇所 (「勝てる」とは書きません) は除いて調べる
+    const text = readFileSync(f, "utf8").replace(/「[^」]*」/g, "");
+    assert.doesNotMatch(text, /勝てる|儲かる|有望|おすすめ銘柄|必ず上がる/, f);
+  }
+});

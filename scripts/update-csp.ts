@@ -9,7 +9,7 @@
  * (ブラウザが実行を拒否する)。だからテストで食い違いを落とす。
  */
 import { createHash } from "node:crypto";
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const PUBLIC = join(import.meta.dirname, "..", "public");
@@ -25,10 +25,21 @@ export function inlineScripts(html: string): string[] {
   return out;
 }
 
+/** dir の下の .html を、サブディレクトリも含めて全部 (配信されるのは public/ の全体) */
+export function htmlFiles(dir = PUBLIC): string[] {
+  const out: string[] = [];
+  for (const n of readdirSync(dir).sort()) {
+    const p = join(dir, n);
+    if (statSync(p).isDirectory()) out.push(...htmlFiles(p));
+    else if (n.endsWith(".html")) out.push(p);
+  }
+  return out;
+}
+
 export function scriptHashes(dir = PUBLIC): string[] {
   const hashes = new Set<string>();
-  for (const f of readdirSync(dir).filter((n) => n.endsWith(".html")).sort()) {
-    for (const s of inlineScripts(readFileSync(join(dir, f), "utf8"))) {
+  for (const f of htmlFiles(dir)) {
+    for (const s of inlineScripts(readFileSync(f, "utf8"))) {
       hashes.add(`'sha256-${createHash("sha256").update(s, "utf8").digest("base64")}'`);
     }
   }

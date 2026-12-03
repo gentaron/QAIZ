@@ -6,7 +6,7 @@ import { buildCalendar } from "../src/calendar.ts";
 
 // Execute the real overview rendering function without a browser or external HTTP.
 // Existing static syntax tests alone cannot catch wiring to the wrong API field.
-const html = readFileSync("public/index.html", "utf8");
+const html = readFileSync("legacy/public/index.html", "utf8");
 const start = html.indexOf("function panelSchedule(");
 const end = html.indexOf("\nfunction panelSocial(", start);
 assert.ok(start > 0 && end > start, "calendar renderer missing from HTML");

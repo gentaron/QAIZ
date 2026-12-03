@@ -132,7 +132,8 @@ test("index.ts は /api/mcp を既存の /api/* より前で受け、GET だけ�
   const mcpAt = src.indexOf('url.pathname === "/api/mcp"');
   const apiAt = src.indexOf('url.pathname.startsWith("/api/")', mcpAt > 0 ? 0 : undefined);
   assert.ok(mcpAt > 0 && mcpAt < apiAt);
-  assert.match(src, /handleMcp\(request, \(p\) => route\(new Request\(url\.origin \+ p, \{ method: "GET" \}\), env, ctx\)\)/);
+  assert.match(src, /\(p\) => route\(new Request\(url\.origin \+ p, \{ method: "GET" \}\), env, ctx, "mcp"\)/);
+  assert.match(src, /\(p\) => decide\(p, "mcp"\)\.allowed/, "MCP の道具一覧は権利台帳の判定で絞る");
 });
 
 test("mcp: 結果は外部データの境界で囲み、本文に紛れた閉じタグで境界を壊せない (間接プロンプトインジェクション)", async () => {

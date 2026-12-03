@@ -1,11 +1,12 @@
-# 静的アセット (ダッシュボード) のセキュリティヘッダ。Cloudflare Workers Static Assets が読む。
+# 静的アセット (自前の内容だけのページ) のセキュリティヘッダ。Cloudflare Workers Static Assets が読む。
 # API の応答には src/index.ts の withServedBy が同じ系統のヘッダを付ける。
 #
 # script-src のハッシュは scripts/update-csp.ts が生成する。手で書き換えない
 # (index.html のインラインスクリプトを変えたら `npm run export:csp`。テストが食い違いを落とす)。
-# style-src の 'unsafe-inline' は style 属性のため。スクリプトの実行には効かない。
+# いまのページはインラインのスクリプトもスタイルも使わない (ハッシュ 0 本・style-src 'self')。
+# 旧ダッシュボード (legacy/public/) は配信していない。
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-NaaspVhdWKsrhfwNGEIz/EaHy/A6nkmweCL/92pSDeM='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
