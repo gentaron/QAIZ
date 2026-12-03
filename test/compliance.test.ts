@@ -368,7 +368,8 @@ test("maintenance notice: visible reason, apology and local static mascot", () =
   assert.ok(html.includes("ごめんなさい"));
   assert.ok(html.includes("再開日は未定"));
   assert.ok(html.includes("投資助言ではありません"));
-  assert.ok(html.includes('src="/eureka-maintenance.svg"'));
-  const mascot = read("public/eureka-maintenance.svg");
-  assert.doesNotMatch(mascot, /<script\b|<foreignObject\b|\bon\w+\s*=|\b(?:href|src)\s*=/i);
+  assert.ok(html.includes('src="/eureka-maintenance.webp"'));
+  const mascot = read("public/eureka-maintenance.webp");
+  assert.equal(mascot.slice(0, 4), "RIFF");
+  assert.equal(mascot.slice(8, 12), "WEBP");
 });

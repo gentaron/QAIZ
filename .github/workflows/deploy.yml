@@ -193,10 +193,10 @@ jobs:
             }
             const home = await request("/");
             const html = await home.text();
-            if (!home.ok || !html.includes("一時メンテナンス中") || !html.includes("投資助言ではありません") || !html.includes("/eureka-maintenance.svg"))
+            if (!home.ok || !html.includes("一時メンテナンス中") || !html.includes("投資助言ではありません") || !html.includes("/eureka-maintenance.webp"))
               throw new Error("Live homepage is missing the maintenance notice or curation disclaimer");
-            const mascot = await request("/eureka-maintenance.svg");
-            if (!mascot.ok || !mascot.headers.get("content-type")?.includes("image/svg+xml"))
+            const mascot = await request("/eureka-maintenance.webp");
+            if (!mascot.ok || !mascot.headers.get("content-type")?.includes("image/webp"))
               throw new Error("Live maintenance mascot unavailable");
             console.log("Live maintenance boundary, disclaimer and mascot verified.");
           '
