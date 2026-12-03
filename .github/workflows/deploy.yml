@@ -159,7 +159,7 @@ jobs:
           '
           echo "Deployed calendar verified at $base_url." >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Smoke-test unified source federation (fail if the upstream is unavailable)
+      - name: Verify live curation-only maintenance boundary
         if: steps.credentials.outputs.configured == 'true'
         env:
           WORKER_URL: ${{ steps.deploy_worker.outputs.worker_url }}
@@ -168,33 +168,36 @@ jobs:
           set -euo pipefail
           base_url="${PUBLIC_URL:-$WORKER_URL}"
           if [ -z "$base_url" ]; then
-            echo "::error::No public Worker URL to test unified integration."
+            echo "::error::No public Worker URL to test the maintenance boundary."
             exit 1
           fi
-          curl -fsSL --retry 3 --retry-delay 2 --max-time 25 "${base_url%/}/api/unified" > "$RUNNER_TEMP/qaiz-unified.json"
+          export BASE_URL="$base_url"
           node --input-type=module -e '
             import { readFileSync } from "node:fs";
-            const d = JSON.parse(readFileSync(process.env.RUNNER_TEMP + "/qaiz-unified.json", "utf8"));
-            if (d.schema !== "qaiz.unified-observation/1")
-              throw new Error("Missing unified data contract");
-            if (d.boundaries?.worldToMarketFactors !== "disabled" || d.boundaries?.physicalToMarketFactors !== "disabled")
-              throw new Error("Federation bypassed the forecast evidence barrier");
-            const orbital = d.frontier?.find(f => f.key === "orbital");
-            if (d.boundaries?.researchToMarketFactors !== "disabled" ||
-                d.sources?.orbital?.status !== "ok" || d.sources?.orbital?.integrity !== "verified" || !orbital?.items?.length)
-              throw new Error("Orbital Eternity digest unavailable, empty, or unverified: " + JSON.stringify(d.sources?.orbital));
-            if (d.sources?.qaiz?.status !== "ok")
-              throw new Error("QAIZ data missing or stale");
-            if (d.sources?.undercurrent?.status !== "ok")
-              throw new Error("UNDERCURRENT upstream unavailable or stale: " + JSON.stringify(d.sources?.undercurrent));
-            if (!Array.isArray(d.world?.events))
-              throw new Error("World events array missing");
-            if (d.world.events.some(e => e.status !== "unverified"))
-              throw new Error("An unverified event was presented as verified");
-            if (!Array.isArray(d.world?.trends) || d.world.trends.length === 0)
-              throw new Error("UNDERCURRENT trend export missing from unified terminal");
-            if (d.world.trends.some(t => t.trendScore !== null && (t.trendScore < 0 || t.trendScore > 100)))
-              throw new Error("Trend relative score outside supported range");
-            console.log("Unified integration verified:", d.world.events.length, "world events");
+            const local = JSON.parse(readFileSync("configs/data_rights.json", "utf8"));
+            const base = process.env.BASE_URL.replace(/\/$/, "");
+            const request = path => fetch(base + path, { headers: { "Cache-Control": "no-cache" }, redirect: "error", signal: AbortSignal.timeout(20000) });
+            if (local.sources.some(s => s.licenseStatus === "cleared") ||
+                Object.entries(local.features).some(([k,v]) => k.startsWith("public-curation:") && v.status === "cleared"))
+              throw new Error("Maintenance policy changed: review the production smoke-test contract before release");
+            const rightsResponse = await request("/api/compliance");
+            if (!rightsResponse.ok) throw new Error("Public compliance status unavailable");
+            const rights = await rightsResponse.json();
+            if (rights.summary?.cleared !== 0 || rights.investmentAdvice !== false || rights.legalCertification !== false)
+              throw new Error("Live curation policy does not match the approved maintenance configuration");
+            for (const path of ["/api/unified", "/api/symbol/AAPL", "/api/social", "/api/outlook", "/api/news", "/api/fx", "/api/feed"]) {
+              const r = await request(path);
+              const body = await r.json();
+              if (r.status !== 451 || body.error !== "unavailable-for-legal-reasons" || !r.headers.get("cache-control")?.includes("no-store"))
+                throw new Error("Expected fail-closed 451 with no-store: " + path + " returned " + r.status);
+            }
+            const home = await request("/");
+            const html = await home.text();
+            if (!home.ok || !html.includes("一時メンテナンス中") || !html.includes("投資助言ではありません") || !html.includes("/eureka-maintenance.webp"))
+              throw new Error("Live homepage is missing the maintenance notice or curation disclaimer");
+            const mascot = await request("/eureka-maintenance.webp");
+            if (!mascot.ok || !mascot.headers.get("content-type")?.includes("image/webp"))
+              throw new Error("Live maintenance mascot unavailable");
+            console.log("Live maintenance boundary, disclaimer and mascot verified.");
           '
-          echo "Live UNDERCURRENT ↔ QAIZ federation verified at $base_url." >> "$GITHUB_STEP_SUMMARY"
+          echo "Curation-only maintenance boundary verified at $base_url." >> "$GITHUB_STEP_SUMMARY"
