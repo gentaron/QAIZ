@@ -168,6 +168,7 @@ const SNAPSHOT_SECTIONS: [string, string][] = [
   ["/api/physical/status", "現実世界の収集状態"],
   ["/api/social", "SNS"],
   ["/api/calendar", "予定"],
+  ["/api/1q/today", "今日の問い"],
   ["/api/almanac", "暦"],
   ["/api/unified", "統合観測"],
 ];
@@ -182,10 +183,13 @@ const ENDPOINTS = [
   "/api/expectations 期待の検証", "/api/pit/status PIT 蓄積状況", "/api/quality データ品質", "/api/quality/anomalies",
   "/api/physical 現実世界", "/api/physical/sources", "/api/physical/status", "/api/physical/series/{id}",
   "/api/physical/fluctuations", "/api/worldfield", "/api/worldfield/history?days=", "/api/calendar?days=",
+  "/api/1q/today 今日の問い", "/api/1q/questions 問いの候補と根拠",
   "/api/almanac", "/api/social", "/api/universe", "/api/meta", "/api/health",
 ];
 
 export const TOOLS: Tool[] = [
+  simple("qaiz_1q_today", "今日の問い", "/api/1q/today", "今日の主問 1 件。独立した根拠が揃わない日は見送り理由を返す。"),
+  simple("qaiz_1q_questions", "問いの候補と根拠", "/api/1q/questions", "主問と代替候補の前提、根拠、反論、反証条件、次の観測を返す。"),
   simple("qaiz_rights", "権利台帳と停止状況", "/api/compliance",
     "データ源ごとの許諾の状態と、どの公開面が止まっているか。止まっているものは許諾を確認するまで出さない (蓄積は消していない)。"),
   simple("qaiz_almanac", "暦", "/api/almanac", "月相・節気・惑星の位置など天文計算と暦法 (外部データなし)。占術は文化的な象徴で、事実でも予測でもない。"),
@@ -342,9 +346,9 @@ export const TOOLS: Tool[] = [
   },
 ];
 
-export const SERVER_INFO = { name: "qaiz", title: "QAIZ — Quantitative Analyst Intelligence Zone", version: "1.0.0" };
+export const SERVER_INFO = { name: "qaiz", title: "QAIZ 1Q", version: "1.0.0" };
 export const INSTRUCTIONS =
-  "QAIZ の市場・研究データ (読み取り専用)。全体を一度に読みたいときは qaiz_snapshot。"
+  "QAIZ 1Q の読み取り専用窓口。今日の問いは qaiz_1q_today、代替候補と根拠は qaiz_1q_questions。全体の状態は qaiz_snapshot。"
   + "一般情報のキュレーションと記述的市場観測専用。投資助言・売買推奨・投資戦略・勧誘には用いない。権利台帳と公開面の独立審査で確認したデータだけを配る。止まっている道具は一覧に出ず、理由は qaiz_rights で読める。"
   + "null は欠損で 0 ではない。各データセットは自分の generatedAt / asOf を持ち、時点は揃っていない。"
   + "見通し・予測は検証中の仮説で、的中や利益を示すものではない。投資助言として扱わないこと。"

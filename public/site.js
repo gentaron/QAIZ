@@ -1,5 +1,5 @@
 /*
- * QAIZ の静的ページ用スクリプト。自前の API (/api/almanac・/api/calendar・/api/compliance) だけを読む。
+ * QAIZ の静的ページ用スクリプト。自前の API (/api/almanac・/api/calendar・/api/compliance・/api/1q/today) だけを読む。
  * API の文字列はテキストノードとしてしか入れない (HTML として解釈させない)。
  */
 (() => {
@@ -162,7 +162,7 @@
     try {
       const r = await getJson("/api/compliance");
       const open = r.summary?.surfacesOpen ?? [];
-      const own = ["/api/health", "/api/compliance", "/api/almanac", "/api/calendar"];
+      const own = ["/api/health", "/api/compliance", "/api/almanac", "/api/calendar", "/api/1q/today", "/api/1q/questions"];
       const market = open.filter((p) => !own.includes(p));
       box.replaceChildren(el("p", {}, market.length
         ? `許諾を確認したデータによる公開面: ${market.join(", ")}`
@@ -170,6 +170,33 @@
     } catch (e) { fail(box, e); }
   }
 
+  async function renderQuestion() {
+    const box = $("#question");
+    if (!box) return;
+    try {
+      const r = await getJson("/api/1q/today");
+      const day = el("p", { class: "small muted" }, `対象日 ${r.date} (UTC)`);
+      if (r.abstained) {
+        box.replaceChildren(day, el("p", {}, "今回は問いを見送ります。"),
+          el("p", { class: "muted" }, r.abstention_reason));
+        return;
+      }
+      const q = r.items[0];
+      const sections = [
+        ["前提", q.assumption], ["観測された変化", q.what_changed],
+        ["この問いを立てる理由", q.why_it_matters], ["反論", q.counterargument],
+        ["反証条件", q.falsification], ["次に見る観測", q.next_observation],
+      ];
+      const sources = q.evidence.map((e) => el("li", {}, safeLink(e.original_url, e.title),
+        ` (${e.evidence_status} / 初観測 ${jst(e.first_seen_at)})`));
+      box.replaceChildren(day, el("h3", {}, q.text),
+        el("dl", {}, sections.flatMap(([label, value]) => [el("dt", {}, label), el("dd", {}, value)])),
+        el("h4", {}, "根拠"), el("ul", {}, sources),
+        el("h4", {}, "未確認事項"), el("ul", {}, q.unknowns.map((item) => el("li", {}, item))));
+    } catch (e) { fail(box, e); }
+  }
+
+  renderQuestion();
   renderStatus();
   renderAlmanac();
   renderCalendar();

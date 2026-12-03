@@ -175,7 +175,7 @@ test("公開: 自前の公開面 (暦・予定・稼働確認・台帳) は 200 
   const calls = spyFetch(t);
   const w = await worker();
   const env = { UNDERCURRENT_INTELLIGENCE_URL: "", AI: { run: async () => { throw new Error("no"); } } } as unknown as Env;
-  for (const p of ["/api/almanac", "/api/calendar", "/api/health", "/api/compliance"]) {
+  for (const p of OWN_SURFACES.map((surface) => surface.path)) {
     const res = await w.fetch(new Request(`https://qaiz.test${p}`), env, ctx);
     assert.equal(res.status, 200, p);
   }
@@ -248,7 +248,7 @@ async function mcp(method: string, params: Record<string, unknown> = {}) {
 test("MCP: 道具一覧には止まっていない道具しか出ず、止まった公開面は qaiz_api 経由でも読めない", async (t) => {
   const calls = spyFetch(t);
   const names = ((await mcp("tools/list")).tools as { name: string }[]).map((x) => x.name).sort();
-  assert.deepEqual(names, ["fetch", "qaiz_almanac", "qaiz_api", "qaiz_calendar", "qaiz_rights", "qaiz_snapshot", "search"]);
+  assert.deepEqual(names, ["fetch", "qaiz_1q_questions", "qaiz_1q_today", "qaiz_almanac", "qaiz_api", "qaiz_calendar", "qaiz_rights", "qaiz_snapshot", "search"]);
   for (const name of ["qaiz_overview", "qaiz_screener", "qaiz_symbol", "qaiz_outlook"]) {
     const r = await mcp("tools/call", { name, arguments: { symbol: "AAPL" } });
     assert.equal(r.isError, true, name);
@@ -299,7 +299,7 @@ test("静的: public/ は自前のページだけ。旧ダッシュボード・�
   }
   for (const f of files.filter((n) => /\.(html|js)$/.test(n))) {
     const text = readFileSync(join(root, "public", f), "utf8");
-    for (const m of text.matchAll(/\/api\/[a-z/._-]+/g)) {
+    for (const m of text.matchAll(/\/api\/[a-z0-9/._-]+/g)) {
       const p = m[0].replace(/[?.]$/, "");
       assert.ok(decide(p).allowed || p === "/api/mcp", `${f} が止めた公開面を参照している: ${p}`);
     }
