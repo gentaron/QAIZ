@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "QAIZ — Quantitative Analyst Intelligence Zone: 地域×セクターの株式をバリュエーション・クオリティ・成長・テクニカル・リスク・アナリストコンセンサスで横断分析する Cloudflare Workers 製ダッシュボード",
+  "description": "QAIZ World Field — 一般情報のキュレーション・記述的市場観測と研究方法論。投資助言・推奨・勧誘ではない。",
   "scripts": {
     "dev": "wrangler dev",
     "dev:mock": "node dev/mock-server.mjs",
