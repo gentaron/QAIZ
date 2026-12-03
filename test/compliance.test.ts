@@ -361,3 +361,14 @@ test("curation-only: source and legacy feature clearance alone cannot reopen pub
   }
   for (const surface of OWN_SURFACES) assert.equal(decide(surface.path, "publish", reg).allowed, true);
 });
+
+test("maintenance notice: visible reason, apology and local static mascot", () => {
+  const html = read("public/index.html");
+  assert.ok(html.includes("一時メンテナンス中"));
+  assert.ok(html.includes("ごめんなさい"));
+  assert.ok(html.includes("再開日は未定"));
+  assert.ok(html.includes("投資助言ではありません"));
+  assert.ok(html.includes('src="/eureka-maintenance.svg"'));
+  const mascot = read("public/eureka-maintenance.svg");
+  assert.doesNotMatch(mascot, /<script\b|<foreignObject\b|\bon\w+\s*=|\b(?:href|src)\s*=/i);
+});
