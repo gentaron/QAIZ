@@ -90,7 +90,7 @@ export async function fetchEcbReference(fetcher: typeof fetch = fetch) {
     throw new Error("ECB reference rates unavailable");
   }
   const reader = response.body.getReader();
-  const decoder = new TextDecoder("utf-8", { fatal: true });
+  const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: false });
   let bytes = 0;
   let csv = "";
   try {
