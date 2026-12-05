@@ -85,7 +85,7 @@ import { REGISTRY } from "../src/compliance/rights.ts";
 import type { RightsRegistry } from "../src/compliance/rights.ts";
 export function clearedRegistry(): RightsRegistry {
   const reg = JSON.parse(JSON.stringify(REGISTRY)) as RightsRegistry;
-  const review = { reviewer: "test-owner", reviewedAt: "2026-12-03", evidence: ["test: 架空の許諾"] };
+  const review = { reviewChecks: {"necessity":"test-only evidence","licenseScope":"test-only evidence","storageAndDeletion":"test-only evidence","processingAndDerivatives":"test-only evidence","privacyAndAttribution":"test-only evidence","legalAndRights":"test-only evidence","provenanceAndAccuracy":"test-only evidence","misinterpretationPrevention":"test-only evidence","privacyAndTransparency":"test-only evidence","correctionAndWithdrawal":"test-only evidence","distributionAndCache":"test-only evidence"}, reviewer: "test-owner", reviewedAt: "2026-12-03", evidence: ["test: 架空の許諾"] };
   for (const s of reg.sources) {
     Object.assign(s, review, {
       licenseStatus: "cleared", automatedAccess: "allowed", commercialUse: "allowed",

@@ -54,11 +54,11 @@ test("台帳: cleared と書いても、確認者・確認日・証拠が欠け�
   assert.equal(sourceCleared({ ...forged, reviewer: "owner", reviewedAt: "2026-12-03", evidence: [] }), false, "証拠なし");
   assert.equal(sourceCleared({ ...forged, reviewer: "owner", reviewedAt: "昨日", evidence: ["x"] }), false, "日付の形が違う");
   assert.equal(sourceCleared({ ...forged, reviewer: " ", reviewedAt: "2026-12-03", evidence: ["x"] }), false, "確認者が空白");
-  assert.equal(sourceCleared({ ...forged, reviewer: "owner", reviewedAt: "2026-12-03", evidence: ["https://example.com/terms 2026-12-03 確認"] }), true);
+  assert.equal(sourceCleared({ ...forged, reviewer: "owner", reviewedAt: "2026-12-03", evidence: ["https://example.com/terms 2026-12-03 確認"], reviewChecks: {"necessity":"test-only evidence","licenseScope":"test-only evidence","storageAndDeletion":"test-only evidence","processingAndDerivatives":"test-only evidence","privacyAndAttribution":"test-only evidence","legalAndRights":"test-only evidence","provenanceAndAccuracy":"test-only evidence","misinterpretationPrevention":"test-only evidence","privacyAndTransparency":"test-only evidence","correctionAndWithdrawal":"test-only evidence","distributionAndCache":"test-only evidence"} }), true);
 });
 
 test("台帳: 用途ごとに許可が要る (取得してよくても、再配布・商用・MCP が未確認なら公開しない)", () => {
-  const ok = { reviewer: "owner", reviewedAt: "2026-12-03", evidence: ["契約書 #1"] };
+  const ok = { reviewChecks: {"necessity":"test-only evidence","licenseScope":"test-only evidence","storageAndDeletion":"test-only evidence","processingAndDerivatives":"test-only evidence","privacyAndAttribution":"test-only evidence","legalAndRights":"test-only evidence","provenanceAndAccuracy":"test-only evidence","misinterpretationPrevention":"test-only evidence","privacyAndTransparency":"test-only evidence","correctionAndWithdrawal":"test-only evidence","distributionAndCache":"test-only evidence"}, reviewer: "owner", reviewedAt: "2026-12-03", evidence: ["契約書 #1"] };
   const s: SourceRights = { ...REGISTRY.sources[0], ...ok, licenseStatus: "cleared", automatedAccess: "allowed" };
   assert.equal(sourceAllows(s, "collect"), true);
   assert.equal(sourceAllows(s, "publish"), false, "redistribution / commercialUse が unknown");
@@ -202,7 +202,7 @@ test("取得: 関門は許諾されていないホストへの要求をネット
   // 許諾すれば通る (ホスト単位)
   const reg = clone(REGISTRY);
   const y = reg.sources.find((s) => s.id === "stooq")!;
-  Object.assign(y, { licenseStatus: "cleared", automatedAccess: "allowed", reviewer: "owner", reviewedAt: "2026-12-03", evidence: ["書面 #1"] });
+  Object.assign(y, { licenseStatus: "cleared", automatedAccess: "allowed", reviewer: "owner", reviewedAt: "2026-12-03", evidence: ["書面 #1"], reviewChecks: {"necessity":"test-only evidence","licenseScope":"test-only evidence","storageAndDeletion":"test-only evidence","processingAndDerivatives":"test-only evidence","privacyAndAttribution":"test-only evidence","legalAndRights":"test-only evidence","provenanceAndAccuracy":"test-only evidence","misinterpretationPrevention":"test-only evidence","privacyAndTransparency":"test-only evidence","correctionAndWithdrawal":"test-only evidence","distributionAndCache":"test-only evidence"} });
   const g2 = guardFetch(inner, reg);
   assert.equal(await (await g2("https://stooq.com/q/d/l/?s=aapl.us&i=d")).text(), "ok");
   await assert.rejects(g2("https://query1.finance.yahoo.com/"), EgressBlockedError);
@@ -372,4 +372,19 @@ test("maintenance notice: visible reason, apology and local static mascot", () =
   const mascot = read("public/eureka-maintenance.webp");
   assert.equal(mascot.slice(0, 4), "RIFF");
   assert.equal(mascot.slice(8, 12), "WEBP");
+});
+
+
+test("evidence gates: missing source or release checks block use", () => {
+  for (const key of ["necessity","licenseScope","storageAndDeletion","processingAndDerivatives","privacyAndAttribution"]) {
+    const reg = clearedRegistry();
+    reg.sources[0].reviewChecks![key] = "";
+    assert.equal(sourceAllows(reg.sources[0], "collect"), false, key);
+  }
+  for (const key of ["necessity","legalAndRights","provenanceAndAccuracy","misinterpretationPrevention","privacyAndTransparency","correctionAndWithdrawal","distributionAndCache"]) {
+    const reg = clearedRegistry();
+    reg.features["public-curation:/api/sectors"].reviewChecks![key] = "";
+    assert.equal(decide("/api/sectors", "publish", reg).allowed, false, key);
+    assert.equal(decide("/api/sectors", "mcp", reg).allowed, false, key);
+  }
 });

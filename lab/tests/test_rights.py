@@ -11,7 +11,8 @@ from qaiz_lab.providers.jquants import JQuantsProvider
 def _cleared(src: dict) -> dict:
     s = copy.deepcopy(src)
     s.update(licenseStatus="cleared", automatedAccess="allowed", reviewer="owner",
-             reviewedAt="2026-12-03", evidence=["書面 #1"])
+             reviewedAt="2026-12-03", evidence=["書面 #1"],
+             reviewChecks={key: "test-only evidence" for key in rights.SOURCE_CHECKS})
     return s
 
 
@@ -47,3 +48,11 @@ def test_require_blocks_before_network(monkeypatch):
 def test_unknown_source_is_blocked():
     with pytest.raises(rights.RightsNotClearedError):
         rights.require("does-not-exist")
+
+
+def test_missing_review_checks_block_collection():
+    src = _cleared(rights.find("jquants"))
+    for key in rights.SOURCE_CHECKS:
+        invalid = copy.deepcopy(src)
+        invalid["reviewChecks"][key] = ""
+        assert not rights.allows(invalid)

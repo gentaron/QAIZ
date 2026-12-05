@@ -129,3 +129,13 @@ EU AI Act 第 50 条)。
 目的は一般情報のキュレーションと記述的市場観測。投資助言、売買・保有推奨、投資戦略、勧誘・仲介を提供しない。すべての第三者データ公開面は、出所の許諾や旧機能の確認とは独立した `features["public-curation:<path>"]` を要求する。初期値は全て blocked。旧出力に含まれる推奨・目標価格・ランキング・売買評価はそのまま公開しない。再設計された非推奨の出力について、適用法、データ権利、帰属、保存、個人情報、AI 透明性、利益相反、対象地域、公開キャッシュ、下流経路を運営者が確認し、必要に応じ専門家に相談する。単なる名称変更・免責・無料提供は審査の代替にならない。全法域への適法性の認証ではない。
 
 参考: [Malaysia SC guidance](https://www.sc.com.my/resources/media/media-release/sc-issues-guidance-for-finfluencers)、[ESMA investment recommendations](https://www.esma.europa.eu/press-news/esma-news/requirements-when-posting-investments-recommendations-social-media)、[ASIC online financial discussion](https://www.asic.gov.au/regulatory-resources/financial-services/giving-financial-product-advice/discussing-financial-products-and-services-online)。
+
+## 誠実性の実行条件
+
+取得・保存・加工・公開・MCP 配布の必要性と権限は別々に確認する。確認者・確認日・証拠に加え、`reviewChecks` の全項目に運営者が確認した非機密の記録参照 ID を入れなければ関門は開かない。
+
+出所: `necessity` (必要性・最小化)、`licenseScope` (用途別の権利範囲)、`storageAndDeletion` (保存期間と削除)、`processingAndDerivatives` (加工・派生物)、`privacyAndAttribution` (個人情報と帰属)。
+
+機能・公開面: `necessity` (必要性)、`legalAndRights` (適用法・権利)、`provenanceAndAccuracy` (由来・鮮度・正確性・欠損)、`misinterpretationPrevention` (事実と仮説の分離、誤認・助言の防止)、`privacyAndTransparency` (個人情報・AI透明性・利益相反)、`correctionAndWithdrawal` (訂正・撤回・受付責任)、`distributionAndCache` (配布経路・キャッシュ失効)。
+
+記録の存在は法的適合性を証明しない。規約変更、誤り、権利撤回を認識したら該当許諾を停止し、必要な訂正・撤回・キャッシュ失効を行う。実際の契約書・個人情報・機密 URL は記録しない。AI は審査を代行して cleared にしてはならない。

@@ -2,7 +2,7 @@
   "schema": "qaiz.data-rights/1",
   "policy": "deny-by-default",
   "updatedAt": "2026-12-03",
-  "howToClear": "所有者 (人間) が規約・契約・書面の許諾を読み、licenseStatus を cleared にし、reviewer・reviewedAt・evidence (規約の URL と確認日、契約番号など) を埋める。AI やスクリプトが cleared にしてはならない。automatedAccess / commercialUse / redistribution / mcpDistribution はそれぞれ allowed にしたものだけが有効になる。",
+  "howToClear": "所有者 (人間) が規約・契約・書面の許諾を読み、licenseStatus を cleared にし、reviewer・reviewedAt・evidence (規約の URL と確認日、契約番号など) を埋める。AI やスクリプトが cleared にしてはならない。automatedAccess / commercialUse / redistribution / mcpDistribution はそれぞれ allowed にしたものだけが有効になる。 各 reviewChecks に非機密の確認記録参照 ID を記入する。空欄は停止。",
   "statuses": {
     "cleared": "所有者が許諾を確認済み",
     "unverified": "許諾を確認できていない (止める)",
@@ -14,273 +14,624 @@
       "reviewer": null,
       "reviewedAt": null,
       "evidence": [],
-      "notes": "見通し・ランキング・スクリーナー・予測・期待リターンなど投資判断に近い表示。データの許諾とは別に、各国の投資助言規制 (マレーシア CMSA、日本 金商法、米国 Advisers Act ほか) について専門家の確認が済むまで出さない。"
+      "notes": "見通し・ランキング・スクリーナー・予測・期待リターンなど投資判断に近い表示。データの許諾とは別に、各国の投資助言規制 (マレーシア CMSA、日本 金商法、米国 Advisers Act ほか) について専門家の確認が済むまで出さない。",
+      "reviewChecks": {
+        "necessity": "",
+        "legalAndRights": "",
+        "provenanceAndAccuracy": "",
+        "misinterpretationPrevention": "",
+        "privacyAndTransparency": "",
+        "correctionAndWithdrawal": "",
+        "distributionAndCache": ""
+      }
     },
     "ai-generated-text": {
       "status": "blocked",
       "reviewer": null,
       "reviewedAt": null,
       "evidence": [],
-      "notes": "Workers AI による要約・センチメント判定。入力が第三者の著作物であり、EU AI Act 第 50 条の透明性表示も整っていないため、生成も公開もしない。"
+      "notes": "Workers AI による要約・センチメント判定。入力が第三者の著作物であり、EU AI Act 第 50 条の透明性表示も整っていないため、生成も公開もしない。",
+      "reviewChecks": {
+        "necessity": "",
+        "legalAndRights": "",
+        "provenanceAndAccuracy": "",
+        "misinterpretationPrevention": "",
+        "privacyAndTransparency": "",
+        "correctionAndWithdrawal": "",
+        "distributionAndCache": ""
+      }
     },
     "public-curation:/api/universe": {
       "status": "blocked",
       "reviewer": null,
       "reviewedAt": null,
       "evidence": [],
-      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。",
+      "reviewChecks": {
+        "necessity": "",
+        "legalAndRights": "",
+        "provenanceAndAccuracy": "",
+        "misinterpretationPrevention": "",
+        "privacyAndTransparency": "",
+        "correctionAndWithdrawal": "",
+        "distributionAndCache": ""
+      }
     },
     "public-curation:/api/meta": {
       "status": "blocked",
       "reviewer": null,
       "reviewedAt": null,
       "evidence": [],
-      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。",
+      "reviewChecks": {
+        "necessity": "",
+        "legalAndRights": "",
+        "provenanceAndAccuracy": "",
+        "misinterpretationPrevention": "",
+        "privacyAndTransparency": "",
+        "correctionAndWithdrawal": "",
+        "distributionAndCache": ""
+      }
     },
     "public-curation:/api/sectors": {
       "status": "blocked",
       "reviewer": null,
       "reviewedAt": null,
       "evidence": [],
-      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。",
+      "reviewChecks": {
+        "necessity": "",
+        "legalAndRights": "",
+        "provenanceAndAccuracy": "",
+        "misinterpretationPrevention": "",
+        "privacyAndTransparency": "",
+        "correctionAndWithdrawal": "",
+        "distributionAndCache": ""
+      }
     },
     "public-curation:/api/symbol/": {
       "status": "blocked",
       "reviewer": null,
       "reviewedAt": null,
       "evidence": [],
-      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。",
+      "reviewChecks": {
+        "necessity": "",
+        "legalAndRights": "",
+        "provenanceAndAccuracy": "",
+        "misinterpretationPrevention": "",
+        "privacyAndTransparency": "",
+        "correctionAndWithdrawal": "",
+        "distributionAndCache": ""
+      }
     },
     "public-curation:/api/compare": {
       "status": "blocked",
       "reviewer": null,
       "reviewedAt": null,
       "evidence": [],
-      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。",
+      "reviewChecks": {
+        "necessity": "",
+        "legalAndRights": "",
+        "provenanceAndAccuracy": "",
+        "misinterpretationPrevention": "",
+        "privacyAndTransparency": "",
+        "correctionAndWithdrawal": "",
+        "distributionAndCache": ""
+      }
     },
     "public-curation:/api/history/": {
       "status": "blocked",
       "reviewer": null,
       "reviewedAt": null,
       "evidence": [],
-      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。",
+      "reviewChecks": {
+        "necessity": "",
+        "legalAndRights": "",
+        "provenanceAndAccuracy": "",
+        "misinterpretationPrevention": "",
+        "privacyAndTransparency": "",
+        "correctionAndWithdrawal": "",
+        "distributionAndCache": ""
+      }
     },
     "public-curation:/api/rotation": {
       "status": "blocked",
       "reviewer": null,
       "reviewedAt": null,
       "evidence": [],
-      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。",
+      "reviewChecks": {
+        "necessity": "",
+        "legalAndRights": "",
+        "provenanceAndAccuracy": "",
+        "misinterpretationPrevention": "",
+        "privacyAndTransparency": "",
+        "correctionAndWithdrawal": "",
+        "distributionAndCache": ""
+      }
     },
     "public-curation:/api/breadth": {
       "status": "blocked",
       "reviewer": null,
       "reviewedAt": null,
       "evidence": [],
-      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。",
+      "reviewChecks": {
+        "necessity": "",
+        "legalAndRights": "",
+        "provenanceAndAccuracy": "",
+        "misinterpretationPrevention": "",
+        "privacyAndTransparency": "",
+        "correctionAndWithdrawal": "",
+        "distributionAndCache": ""
+      }
     },
     "public-curation:/api/correlation": {
       "status": "blocked",
       "reviewer": null,
       "reviewedAt": null,
       "evidence": [],
-      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。",
+      "reviewChecks": {
+        "necessity": "",
+        "legalAndRights": "",
+        "provenanceAndAccuracy": "",
+        "misinterpretationPrevention": "",
+        "privacyAndTransparency": "",
+        "correctionAndWithdrawal": "",
+        "distributionAndCache": ""
+      }
     },
     "public-curation:/api/quality": {
       "status": "blocked",
       "reviewer": null,
       "reviewedAt": null,
       "evidence": [],
-      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。",
+      "reviewChecks": {
+        "necessity": "",
+        "legalAndRights": "",
+        "provenanceAndAccuracy": "",
+        "misinterpretationPrevention": "",
+        "privacyAndTransparency": "",
+        "correctionAndWithdrawal": "",
+        "distributionAndCache": ""
+      }
     },
     "public-curation:/api/quality/anomalies": {
       "status": "blocked",
       "reviewer": null,
       "reviewedAt": null,
       "evidence": [],
-      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。",
+      "reviewChecks": {
+        "necessity": "",
+        "legalAndRights": "",
+        "provenanceAndAccuracy": "",
+        "misinterpretationPrevention": "",
+        "privacyAndTransparency": "",
+        "correctionAndWithdrawal": "",
+        "distributionAndCache": ""
+      }
     },
     "public-curation:/api/pit/status": {
       "status": "blocked",
       "reviewer": null,
       "reviewedAt": null,
       "evidence": [],
-      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。",
+      "reviewChecks": {
+        "necessity": "",
+        "legalAndRights": "",
+        "provenanceAndAccuracy": "",
+        "misinterpretationPrevention": "",
+        "privacyAndTransparency": "",
+        "correctionAndWithdrawal": "",
+        "distributionAndCache": ""
+      }
     },
     "public-curation:/api/pit/export": {
       "status": "blocked",
       "reviewer": null,
       "reviewedAt": null,
       "evidence": [],
-      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。",
+      "reviewChecks": {
+        "necessity": "",
+        "legalAndRights": "",
+        "provenanceAndAccuracy": "",
+        "misinterpretationPrevention": "",
+        "privacyAndTransparency": "",
+        "correctionAndWithdrawal": "",
+        "distributionAndCache": ""
+      }
     },
     "public-curation:/api/overview": {
       "status": "blocked",
       "reviewer": null,
       "reviewedAt": null,
       "evidence": [],
-      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。",
+      "reviewChecks": {
+        "necessity": "",
+        "legalAndRights": "",
+        "provenanceAndAccuracy": "",
+        "misinterpretationPrevention": "",
+        "privacyAndTransparency": "",
+        "correctionAndWithdrawal": "",
+        "distributionAndCache": ""
+      }
     },
     "public-curation:/api/regime": {
       "status": "blocked",
       "reviewer": null,
       "reviewedAt": null,
       "evidence": [],
-      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。",
+      "reviewChecks": {
+        "necessity": "",
+        "legalAndRights": "",
+        "provenanceAndAccuracy": "",
+        "misinterpretationPrevention": "",
+        "privacyAndTransparency": "",
+        "correctionAndWithdrawal": "",
+        "distributionAndCache": ""
+      }
     },
     "public-curation:/api/screener": {
       "status": "blocked",
       "reviewer": null,
       "reviewedAt": null,
       "evidence": [],
-      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。",
+      "reviewChecks": {
+        "necessity": "",
+        "legalAndRights": "",
+        "provenanceAndAccuracy": "",
+        "misinterpretationPrevention": "",
+        "privacyAndTransparency": "",
+        "correctionAndWithdrawal": "",
+        "distributionAndCache": ""
+      }
     },
     "public-curation:/api/presets": {
       "status": "blocked",
       "reviewer": null,
       "reviewedAt": null,
       "evidence": [],
-      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。",
+      "reviewChecks": {
+        "necessity": "",
+        "legalAndRights": "",
+        "provenanceAndAccuracy": "",
+        "misinterpretationPrevention": "",
+        "privacyAndTransparency": "",
+        "correctionAndWithdrawal": "",
+        "distributionAndCache": ""
+      }
     },
     "public-curation:/api/factors": {
       "status": "blocked",
       "reviewer": null,
       "reviewedAt": null,
       "evidence": [],
-      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。",
+      "reviewChecks": {
+        "necessity": "",
+        "legalAndRights": "",
+        "provenanceAndAccuracy": "",
+        "misinterpretationPrevention": "",
+        "privacyAndTransparency": "",
+        "correctionAndWithdrawal": "",
+        "distributionAndCache": ""
+      }
     },
     "public-curation:/api/atlas": {
       "status": "blocked",
       "reviewer": null,
       "reviewedAt": null,
       "evidence": [],
-      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。",
+      "reviewChecks": {
+        "necessity": "",
+        "legalAndRights": "",
+        "provenanceAndAccuracy": "",
+        "misinterpretationPrevention": "",
+        "privacyAndTransparency": "",
+        "correctionAndWithdrawal": "",
+        "distributionAndCache": ""
+      }
     },
     "public-curation:/api/outlook": {
       "status": "blocked",
       "reviewer": null,
       "reviewedAt": null,
       "evidence": [],
-      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。",
+      "reviewChecks": {
+        "necessity": "",
+        "legalAndRights": "",
+        "provenanceAndAccuracy": "",
+        "misinterpretationPrevention": "",
+        "privacyAndTransparency": "",
+        "correctionAndWithdrawal": "",
+        "distributionAndCache": ""
+      }
     },
     "public-curation:/api/expectations": {
       "status": "blocked",
       "reviewer": null,
       "reviewedAt": null,
       "evidence": [],
-      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。",
+      "reviewChecks": {
+        "necessity": "",
+        "legalAndRights": "",
+        "provenanceAndAccuracy": "",
+        "misinterpretationPrevention": "",
+        "privacyAndTransparency": "",
+        "correctionAndWithdrawal": "",
+        "distributionAndCache": ""
+      }
     },
     "public-curation:/api/forecasts": {
       "status": "blocked",
       "reviewer": null,
       "reviewedAt": null,
       "evidence": [],
-      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。",
+      "reviewChecks": {
+        "necessity": "",
+        "legalAndRights": "",
+        "provenanceAndAccuracy": "",
+        "misinterpretationPrevention": "",
+        "privacyAndTransparency": "",
+        "correctionAndWithdrawal": "",
+        "distributionAndCache": ""
+      }
     },
     "public-curation:/api/forecasts/": {
       "status": "blocked",
       "reviewer": null,
       "reviewedAt": null,
       "evidence": [],
-      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。",
+      "reviewChecks": {
+        "necessity": "",
+        "legalAndRights": "",
+        "provenanceAndAccuracy": "",
+        "misinterpretationPrevention": "",
+        "privacyAndTransparency": "",
+        "correctionAndWithdrawal": "",
+        "distributionAndCache": ""
+      }
     },
     "public-curation:/api/feed": {
       "status": "blocked",
       "reviewer": null,
       "reviewedAt": null,
       "evidence": [],
-      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。",
+      "reviewChecks": {
+        "necessity": "",
+        "legalAndRights": "",
+        "provenanceAndAccuracy": "",
+        "misinterpretationPrevention": "",
+        "privacyAndTransparency": "",
+        "correctionAndWithdrawal": "",
+        "distributionAndCache": ""
+      }
     },
     "public-curation:/api/news": {
       "status": "blocked",
       "reviewer": null,
       "reviewedAt": null,
       "evidence": [],
-      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。",
+      "reviewChecks": {
+        "necessity": "",
+        "legalAndRights": "",
+        "provenanceAndAccuracy": "",
+        "misinterpretationPrevention": "",
+        "privacyAndTransparency": "",
+        "correctionAndWithdrawal": "",
+        "distributionAndCache": ""
+      }
     },
     "public-curation:/api/social": {
       "status": "blocked",
       "reviewer": null,
       "reviewedAt": null,
       "evidence": [],
-      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。",
+      "reviewChecks": {
+        "necessity": "",
+        "legalAndRights": "",
+        "provenanceAndAccuracy": "",
+        "misinterpretationPrevention": "",
+        "privacyAndTransparency": "",
+        "correctionAndWithdrawal": "",
+        "distributionAndCache": ""
+      }
     },
     "public-curation:/api/physical": {
       "status": "blocked",
       "reviewer": null,
       "reviewedAt": null,
       "evidence": [],
-      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。",
+      "reviewChecks": {
+        "necessity": "",
+        "legalAndRights": "",
+        "provenanceAndAccuracy": "",
+        "misinterpretationPrevention": "",
+        "privacyAndTransparency": "",
+        "correctionAndWithdrawal": "",
+        "distributionAndCache": ""
+      }
     },
     "public-curation:/api/physical/sources": {
       "status": "blocked",
       "reviewer": null,
       "reviewedAt": null,
       "evidence": [],
-      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。",
+      "reviewChecks": {
+        "necessity": "",
+        "legalAndRights": "",
+        "provenanceAndAccuracy": "",
+        "misinterpretationPrevention": "",
+        "privacyAndTransparency": "",
+        "correctionAndWithdrawal": "",
+        "distributionAndCache": ""
+      }
     },
     "public-curation:/api/physical/status": {
       "status": "blocked",
       "reviewer": null,
       "reviewedAt": null,
       "evidence": [],
-      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。",
+      "reviewChecks": {
+        "necessity": "",
+        "legalAndRights": "",
+        "provenanceAndAccuracy": "",
+        "misinterpretationPrevention": "",
+        "privacyAndTransparency": "",
+        "correctionAndWithdrawal": "",
+        "distributionAndCache": ""
+      }
     },
     "public-curation:/api/physical/fluctuations": {
       "status": "blocked",
       "reviewer": null,
       "reviewedAt": null,
       "evidence": [],
-      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。",
+      "reviewChecks": {
+        "necessity": "",
+        "legalAndRights": "",
+        "provenanceAndAccuracy": "",
+        "misinterpretationPrevention": "",
+        "privacyAndTransparency": "",
+        "correctionAndWithdrawal": "",
+        "distributionAndCache": ""
+      }
     },
     "public-curation:/api/physical/series/": {
       "status": "blocked",
       "reviewer": null,
       "reviewedAt": null,
       "evidence": [],
-      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。",
+      "reviewChecks": {
+        "necessity": "",
+        "legalAndRights": "",
+        "provenanceAndAccuracy": "",
+        "misinterpretationPrevention": "",
+        "privacyAndTransparency": "",
+        "correctionAndWithdrawal": "",
+        "distributionAndCache": ""
+      }
     },
     "public-curation:/api/physical/export": {
       "status": "blocked",
       "reviewer": null,
       "reviewedAt": null,
       "evidence": [],
-      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。",
+      "reviewChecks": {
+        "necessity": "",
+        "legalAndRights": "",
+        "provenanceAndAccuracy": "",
+        "misinterpretationPrevention": "",
+        "privacyAndTransparency": "",
+        "correctionAndWithdrawal": "",
+        "distributionAndCache": ""
+      }
     },
     "public-curation:/api/fx": {
       "status": "blocked",
       "reviewer": null,
       "reviewedAt": null,
       "evidence": [],
-      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。",
+      "reviewChecks": {
+        "necessity": "",
+        "legalAndRights": "",
+        "provenanceAndAccuracy": "",
+        "misinterpretationPrevention": "",
+        "privacyAndTransparency": "",
+        "correctionAndWithdrawal": "",
+        "distributionAndCache": ""
+      }
     },
     "public-curation:/api/worldfield": {
       "status": "blocked",
       "reviewer": null,
       "reviewedAt": null,
       "evidence": [],
-      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。",
+      "reviewChecks": {
+        "necessity": "",
+        "legalAndRights": "",
+        "provenanceAndAccuracy": "",
+        "misinterpretationPrevention": "",
+        "privacyAndTransparency": "",
+        "correctionAndWithdrawal": "",
+        "distributionAndCache": ""
+      }
     },
     "public-curation:/api/worldfield/history": {
       "status": "blocked",
       "reviewer": null,
       "reviewedAt": null,
       "evidence": [],
-      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。",
+      "reviewChecks": {
+        "necessity": "",
+        "legalAndRights": "",
+        "provenanceAndAccuracy": "",
+        "misinterpretationPrevention": "",
+        "privacyAndTransparency": "",
+        "correctionAndWithdrawal": "",
+        "distributionAndCache": ""
+      }
     },
     "public-curation:/api/frontier": {
       "status": "blocked",
       "reviewer": null,
       "reviewedAt": null,
       "evidence": [],
-      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。",
+      "reviewChecks": {
+        "necessity": "",
+        "legalAndRights": "",
+        "provenanceAndAccuracy": "",
+        "misinterpretationPrevention": "",
+        "privacyAndTransparency": "",
+        "correctionAndWithdrawal": "",
+        "distributionAndCache": ""
+      }
     },
     "public-curation:/api/unified": {
       "status": "blocked",
       "reviewer": null,
       "reviewedAt": null,
       "evidence": [],
-      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。",
+      "reviewChecks": {
+        "necessity": "",
+        "legalAndRights": "",
+        "provenanceAndAccuracy": "",
+        "misinterpretationPrevention": "",
+        "privacyAndTransparency": "",
+        "correctionAndWithdrawal": "",
+        "distributionAndCache": ""
+      }
     }
   },
   "sources": [
@@ -308,7 +659,14 @@
       "reviewedAt": null,
       "reviewer": null,
       "evidence": [],
-      "notes": "利用規約が自動取得と再配布を制限している可能性が高い (2026-12-03 の調査報告)。書面の許諾か正規のデータ契約が無い限り使わない。"
+      "notes": "利用規約が自動取得と再配布を制限している可能性が高い (2026-12-03 の調査報告)。書面の許諾か正規のデータ契約が無い限り使わない。",
+      "reviewChecks": {
+        "necessity": "",
+        "licenseScope": "",
+        "storageAndDeletion": "",
+        "processingAndDerivatives": "",
+        "privacyAndAttribution": ""
+      }
     },
     {
       "id": "stooq",
@@ -330,7 +688,14 @@
       "reviewedAt": null,
       "reviewer": null,
       "evidence": [],
-      "notes": "自動取得・再配布の可否を確認できていない。調査報告で再配布制限の懸念あり。"
+      "notes": "自動取得・再配布の可否を確認できていない。調査報告で再配布制限の懸念あり。",
+      "reviewChecks": {
+        "necessity": "",
+        "licenseScope": "",
+        "storageAndDeletion": "",
+        "processingAndDerivatives": "",
+        "privacyAndAttribution": ""
+      }
     },
     {
       "id": "news-cnbc",
@@ -352,7 +717,14 @@
       "reviewedAt": null,
       "reviewer": null,
       "evidence": [],
-      "notes": "報道機関の見出し・要約は著作物。RSS の個人閲覧以外の利用 (保存・再配布・AI 要約・商用) は許諾が要る前提で扱う。"
+      "notes": "報道機関の見出し・要約は著作物。RSS の個人閲覧以外の利用 (保存・再配布・AI 要約・商用) は許諾が要る前提で扱う。",
+      "reviewChecks": {
+        "necessity": "",
+        "licenseScope": "",
+        "storageAndDeletion": "",
+        "processingAndDerivatives": "",
+        "privacyAndAttribution": ""
+      }
     },
     {
       "id": "news-dowjones",
@@ -374,7 +746,14 @@
       "reviewedAt": null,
       "reviewer": null,
       "evidence": [],
-      "notes": "報道機関の見出し・要約は著作物。RSS の個人閲覧以外の利用 (保存・再配布・AI 要約・商用) は許諾が要る前提で扱う。"
+      "notes": "報道機関の見出し・要約は著作物。RSS の個人閲覧以外の利用 (保存・再配布・AI 要約・商用) は許諾が要る前提で扱う。",
+      "reviewChecks": {
+        "necessity": "",
+        "licenseScope": "",
+        "storageAndDeletion": "",
+        "processingAndDerivatives": "",
+        "privacyAndAttribution": ""
+      }
     },
     {
       "id": "news-nhk",
@@ -396,7 +775,14 @@
       "reviewedAt": null,
       "reviewer": null,
       "evidence": [],
-      "notes": "報道機関の見出し・要約は著作物。RSS の個人閲覧以外の利用 (保存・再配布・AI 要約・商用) は許諾が要る前提で扱う。"
+      "notes": "報道機関の見出し・要約は著作物。RSS の個人閲覧以外の利用 (保存・再配布・AI 要約・商用) は許諾が要る前提で扱う。",
+      "reviewChecks": {
+        "necessity": "",
+        "licenseScope": "",
+        "storageAndDeletion": "",
+        "processingAndDerivatives": "",
+        "privacyAndAttribution": ""
+      }
     },
     {
       "id": "news-reuters-worjp",
@@ -418,7 +804,14 @@
       "reviewedAt": null,
       "reviewer": null,
       "evidence": [],
-      "notes": "報道機関の見出し・要約は著作物。RSS の個人閲覧以外の利用 (保存・再配布・AI 要約・商用) は許諾が要る前提で扱う。"
+      "notes": "報道機関の見出し・要約は著作物。RSS の個人閲覧以外の利用 (保存・再配布・AI 要約・商用) は許諾が要る前提で扱う。",
+      "reviewChecks": {
+        "necessity": "",
+        "licenseScope": "",
+        "storageAndDeletion": "",
+        "processingAndDerivatives": "",
+        "privacyAndAttribution": ""
+      }
     },
     {
       "id": "news-cointelegraph",
@@ -440,7 +833,14 @@
       "reviewedAt": null,
       "reviewer": null,
       "evidence": [],
-      "notes": "報道機関の見出し・要約は著作物。RSS の個人閲覧以外の利用 (保存・再配布・AI 要約・商用) は許諾が要る前提で扱う。"
+      "notes": "報道機関の見出し・要約は著作物。RSS の個人閲覧以外の利用 (保存・再配布・AI 要約・商用) は許諾が要る前提で扱う。",
+      "reviewChecks": {
+        "necessity": "",
+        "licenseScope": "",
+        "storageAndDeletion": "",
+        "processingAndDerivatives": "",
+        "privacyAndAttribution": ""
+      }
     },
     {
       "id": "reddit",
@@ -462,7 +862,14 @@
       "reviewedAt": null,
       "reviewer": null,
       "evidence": [],
-      "notes": "Reddit のデータ利用規約は商用・AI 用途の取得に許諾を求めている。投稿者の著作物とユーザー名 (個人データ) を含む。"
+      "notes": "Reddit のデータ利用規約は商用・AI 用途の取得に許諾を求めている。投稿者の著作物とユーザー名 (個人データ) を含む。",
+      "reviewChecks": {
+        "necessity": "",
+        "licenseScope": "",
+        "storageAndDeletion": "",
+        "processingAndDerivatives": "",
+        "privacyAndAttribution": ""
+      }
     },
     {
       "id": "mastodon-social",
@@ -484,7 +891,14 @@
       "reviewedAt": null,
       "reviewer": null,
       "evidence": [],
-      "notes": "投稿は各投稿者の著作物で、ユーザー名は個人データ (GDPR / APPI / PDPA)。サーバーの規約と投稿者の意思を確認できていない。 利用条件と保存・公開の許諾確認まで停止。"
+      "notes": "投稿は各投稿者の著作物で、ユーザー名は個人データ (GDPR / APPI / PDPA)。サーバーの規約と投稿者の意思を確認できていない。 利用条件と保存・公開の許諾確認まで停止。",
+      "reviewChecks": {
+        "necessity": "",
+        "licenseScope": "",
+        "storageAndDeletion": "",
+        "processingAndDerivatives": "",
+        "privacyAndAttribution": ""
+      }
     },
     {
       "id": "imf-portwatch",
@@ -507,7 +921,14 @@
       "reviewedAt": null,
       "reviewer": null,
       "evidence": [],
-      "notes": "公的機関・公開 API だが、利用条件 (商用・再配布・帰属表示・自動取得の頻度) を所有者がまだ確認していない。"
+      "notes": "公的機関・公開 API だが、利用条件 (商用・再配布・帰属表示・自動取得の頻度) を所有者がまだ確認していない。",
+      "reviewChecks": {
+        "necessity": "",
+        "licenseScope": "",
+        "storageAndDeletion": "",
+        "processingAndDerivatives": "",
+        "privacyAndAttribution": ""
+      }
     },
     {
       "id": "nasa-power",
@@ -529,7 +950,14 @@
       "reviewedAt": null,
       "reviewer": null,
       "evidence": [],
-      "notes": "公的機関・公開 API だが、利用条件 (商用・再配布・帰属表示・自動取得の頻度) を所有者がまだ確認していない。"
+      "notes": "公的機関・公開 API だが、利用条件 (商用・再配布・帰属表示・自動取得の頻度) を所有者がまだ確認していない。",
+      "reviewChecks": {
+        "necessity": "",
+        "licenseScope": "",
+        "storageAndDeletion": "",
+        "processingAndDerivatives": "",
+        "privacyAndAttribution": ""
+      }
     },
     {
       "id": "usgs-earthquakes",
@@ -551,7 +979,14 @@
       "reviewedAt": null,
       "reviewer": null,
       "evidence": [],
-      "notes": "公的機関・公開 API だが、利用条件 (商用・再配布・帰属表示・自動取得の頻度) を所有者がまだ確認していない。"
+      "notes": "公的機関・公開 API だが、利用条件 (商用・再配布・帰属表示・自動取得の頻度) を所有者がまだ確認していない。",
+      "reviewChecks": {
+        "necessity": "",
+        "licenseScope": "",
+        "storageAndDeletion": "",
+        "processingAndDerivatives": "",
+        "privacyAndAttribution": ""
+      }
     },
     {
       "id": "gdacs",
@@ -573,7 +1008,14 @@
       "reviewedAt": null,
       "reviewer": null,
       "evidence": [],
-      "notes": "公的機関・公開 API だが、利用条件 (商用・再配布・帰属表示・自動取得の頻度) を所有者がまだ確認していない。"
+      "notes": "公的機関・公開 API だが、利用条件 (商用・再配布・帰属表示・自動取得の頻度) を所有者がまだ確認していない。",
+      "reviewChecks": {
+        "necessity": "",
+        "licenseScope": "",
+        "storageAndDeletion": "",
+        "processingAndDerivatives": "",
+        "privacyAndAttribution": ""
+      }
     },
     {
       "id": "noaa-swpc",
@@ -595,7 +1037,14 @@
       "reviewedAt": null,
       "reviewer": null,
       "evidence": [],
-      "notes": "公的機関・公開 API だが、利用条件 (商用・再配布・帰属表示・自動取得の頻度) を所有者がまだ確認していない。"
+      "notes": "公的機関・公開 API だが、利用条件 (商用・再配布・帰属表示・自動取得の頻度) を所有者がまだ確認していない。",
+      "reviewChecks": {
+        "necessity": "",
+        "licenseScope": "",
+        "storageAndDeletion": "",
+        "processingAndDerivatives": "",
+        "privacyAndAttribution": ""
+      }
     },
     {
       "id": "neso-carbon",
@@ -617,7 +1066,14 @@
       "reviewedAt": null,
       "reviewer": null,
       "evidence": [],
-      "notes": "公的機関・公開 API だが、利用条件 (商用・再配布・帰属表示・自動取得の頻度) を所有者がまだ確認していない。"
+      "notes": "公的機関・公開 API だが、利用条件 (商用・再配布・帰属表示・自動取得の頻度) を所有者がまだ確認していない。",
+      "reviewChecks": {
+        "necessity": "",
+        "licenseScope": "",
+        "storageAndDeletion": "",
+        "processingAndDerivatives": "",
+        "privacyAndAttribution": ""
+      }
     },
     {
       "id": "us-treasury-fiscaldata",
@@ -639,7 +1095,14 @@
       "reviewedAt": null,
       "reviewer": null,
       "evidence": [],
-      "notes": "公的機関・公開 API だが、利用条件 (商用・再配布・帰属表示・自動取得の頻度) を所有者がまだ確認していない。"
+      "notes": "公的機関・公開 API だが、利用条件 (商用・再配布・帰属表示・自動取得の頻度) を所有者がまだ確認していない。",
+      "reviewChecks": {
+        "necessity": "",
+        "licenseScope": "",
+        "storageAndDeletion": "",
+        "processingAndDerivatives": "",
+        "privacyAndAttribution": ""
+      }
     },
     {
       "id": "frankfurter",
@@ -661,7 +1124,14 @@
       "reviewedAt": null,
       "reviewer": null,
       "evidence": [],
-      "notes": "中継サービスの規約と、元データ (ECB) の再利用条件を確認できていない。"
+      "notes": "中継サービスの規約と、元データ (ECB) の再利用条件を確認できていない。",
+      "reviewChecks": {
+        "necessity": "",
+        "licenseScope": "",
+        "storageAndDeletion": "",
+        "processingAndDerivatives": "",
+        "privacyAndAttribution": ""
+      }
     },
     {
       "id": "fed-rss",
@@ -683,7 +1153,14 @@
       "reviewedAt": null,
       "reviewer": null,
       "evidence": [],
-      "notes": "中央銀行の公表物。再配布・要約の条件を確認できていない。"
+      "notes": "中央銀行の公表物。再配布・要約の条件を確認できていない。",
+      "reviewChecks": {
+        "necessity": "",
+        "licenseScope": "",
+        "storageAndDeletion": "",
+        "processingAndDerivatives": "",
+        "privacyAndAttribution": ""
+      }
     },
     {
       "id": "ecb-rss",
@@ -706,7 +1183,14 @@
       "reviewedAt": null,
       "reviewer": null,
       "evidence": [],
-      "notes": "中央銀行の公表物。再配布・要約の条件を確認できていない。"
+      "notes": "中央銀行の公表物。再配布・要約の条件を確認できていない。",
+      "reviewChecks": {
+        "necessity": "",
+        "licenseScope": "",
+        "storageAndDeletion": "",
+        "processingAndDerivatives": "",
+        "privacyAndAttribution": ""
+      }
     },
     {
       "id": "boj-rss",
@@ -728,7 +1212,14 @@
       "reviewedAt": null,
       "reviewer": null,
       "evidence": [],
-      "notes": "中央銀行の公表物。再配布・要約の条件を確認できていない。"
+      "notes": "中央銀行の公表物。再配布・要約の条件を確認できていない。",
+      "reviewChecks": {
+        "necessity": "",
+        "licenseScope": "",
+        "storageAndDeletion": "",
+        "processingAndDerivatives": "",
+        "privacyAndAttribution": ""
+      }
     },
     {
       "id": "undercurrent",
@@ -752,7 +1243,14 @@
       "reviewedAt": null,
       "reviewer": null,
       "evidence": [],
-      "notes": "自前のサービスだが、中身は第三者の投稿・見出し・定義の派生物。Undercurrent 側の台帳で元データが許諾されるまで、ここでも止める。"
+      "notes": "自前のサービスだが、中身は第三者の投稿・見出し・定義の派生物。Undercurrent 側の台帳で元データが許諾されるまで、ここでも止める。",
+      "reviewChecks": {
+        "necessity": "",
+        "licenseScope": "",
+        "storageAndDeletion": "",
+        "processingAndDerivatives": "",
+        "privacyAndAttribution": ""
+      }
     },
     {
       "id": "frontier-mpl",
@@ -774,7 +1272,14 @@
       "reviewedAt": null,
       "reviewer": null,
       "evidence": [],
-      "notes": "自前リポジトリだが、digest は論文・リリースなど第三者の情報の要約を含む。元データの許諾を確認できていない。"
+      "notes": "自前リポジトリだが、digest は論文・リリースなど第三者の情報の要約を含む。元データの許諾を確認できていない。",
+      "reviewChecks": {
+        "necessity": "",
+        "licenseScope": "",
+        "storageAndDeletion": "",
+        "processingAndDerivatives": "",
+        "privacyAndAttribution": ""
+      }
     },
     {
       "id": "frontier-orbital",
@@ -796,7 +1301,14 @@
       "reviewedAt": null,
       "reviewer": null,
       "evidence": [],
-      "notes": "同上。"
+      "notes": "同上。",
+      "reviewChecks": {
+        "necessity": "",
+        "licenseScope": "",
+        "storageAndDeletion": "",
+        "processingAndDerivatives": "",
+        "privacyAndAttribution": ""
+      }
     },
     {
       "id": "jquants",
@@ -818,7 +1330,14 @@
       "reviewedAt": null,
       "reviewer": null,
       "evidence": [],
-      "notes": "アカウント登録と規約への同意が要る。Free プランの範囲・個人利用の条件・派生データの公開可否を確認できていない (CLAUDE.md の UNVERIFIED)。 利用条件と保存・公開の許諾確認まで停止。"
+      "notes": "アカウント登録と規約への同意が要る。Free プランの範囲・個人利用の条件・派生データの公開可否を確認できていない (CLAUDE.md の UNVERIFIED)。 利用条件と保存・公開の許諾確認まで停止。",
+      "reviewChecks": {
+        "necessity": "",
+        "licenseScope": "",
+        "storageAndDeletion": "",
+        "processingAndDerivatives": "",
+        "privacyAndAttribution": ""
+      }
     }
   ]
 }
