@@ -142,3 +142,13 @@ main { padding: 40px 20px 64px; }
 /* Locally hosted transparent character artwork; keep the original aspect ratio. */
 .maintenance img { object-fit:contain; max-width:200px; height:auto; }
 @media(max-width:600px) { .maintenance img { max-width:150px; } }
+
+/* Market overview */
+.market-section { margin-block: 1.5rem; }
+.section-heading { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:.5rem 1rem; }
+.section-heading h2 { margin-top:0; }
+.section-heading > a { padding:.35rem 0; }
+.market-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%, 13rem),1fr)); }
+.market-grid .card { margin:0; }
+.market-grid h3 { margin:.3rem 0; }
+#reference-rates { scroll-margin-top:4rem; }

@@ -9,6 +9,13 @@
     "blocked": "規約が禁じている、または懸念が強い (止める)"
   },
   "features": {
+    "public-curation:/api/reference-rates": {
+      "status": "unverified",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "固定のECB公表系列。EUR基準、観測日、取得時刻、前回公表比、欠損、鮮度、一次資料を表示。公開審査が必要。MCP配布は対象外。"
+    },
     "advisory": {
       "status": "blocked",
       "reviewer": null,
@@ -819,6 +826,24 @@
       "reviewer": null,
       "evidence": [],
       "notes": "アカウント登録と規約への同意が要る。Free プランの範囲・個人利用の条件・派生データの公開可否を確認できていない (CLAUDE.md の UNVERIFIED)。 利用条件と保存・公開の許諾確認まで停止。"
+    },
+    {
+      "id": "ecb-reference-rates",
+      "name": "ECB euro foreign exchange reference rates",
+      "category": "fx-reference",
+      "hosts": ["data-api.ecb.europa.eu"],
+      "usedFor": ["reference-rates"],
+      "licenseStatus": "unverified",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": "European Central Bank (ECB)",
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "候補: EXRのEUR基準5通貨のみ。ECBの出典表示・正確な転載・第三者データ例外・有料頒布条件と、API利用、15分キャッシュ、変化率の計算、再配布を所有者が確認するまで取得停止。"
     }
   ]
 }

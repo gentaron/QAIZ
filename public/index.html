@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="一般情報のキュレーションと市場観測の研究ノート。投資助言・売買推奨ではありません。">
 <meta name="robots" content="index,follow">
-<title>QAIZ 1Q | 今日の問い</title>
+<title>QAIZ | 世界の市場観測</title>
 <link rel="icon" type="image/png" sizes="64x64" href="/qaiz-favicon.png?v=2">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="/site.css">
@@ -17,6 +17,8 @@
   <div class="top-inner">
     <a class="brand" href="/">QAIZ<small>1Q</small></a>
     <nav class="nav" aria-label="サイト案内">
+      <a href="#markets">株式市場</a>
+      <a href="#reference-rates">参考為替</a>
       <a href="#one-question">今日の問い</a>
       <a href="/" aria-current="page">ホーム</a>
       <a href="/almanac">暦と予定</a>
@@ -30,10 +32,35 @@
 <main id="content">
 <section class="hero">
 <p class="eyebrow">Genesis Vault / Public research</p>
-<h1>QAIZ 1Q</h1>
+<h1>世界の市場観測</h1>
 <div class="notice"><p><strong>一般情報のキュレーション・市場観測です。投資助言ではありません。</strong></p><p>情報を整理し、過去と現在の市場を理解するための研究・教育用の内容です。金融商品の売買・保有の推奨、投資戦略の提案、個別助言、勧誘、取引仲介は行いません。</p><p class="small" lang="en">General information curation and descriptive market research only. No investment advice, recommendations, solicitation or brokerage.</p><p class="small"><a href="/legal/disclaimer">情報提供の範囲と国際的な運用方針</a></p></div>
-<p>市場と現実世界を観測し、独立した根拠が揃ったときに、一つの検証できる問いを立てます。</p>
+<p>株式市場の公式データ、公表予定、参考為替を辿り、値動きとその背景を検証するための観測ノートです。世界の技術・社会の動きは<a href="https://seoaiweb.netlify.app/" rel="noreferrer">Undercurrent</a>へ。</p>
 
+</section>
+<section id="markets" class="market-section" aria-labelledby="markets-heading">
+  <div class="section-heading">
+    <div><h2 id="markets-heading">世界の株式市場</h2>
+    <p>取引所の公式ページで、株価・指数と表示時点を確認できます。</p></div>
+    <a href="/rights">データ利用状況</a>
+  </div>
+  <div class="cards market-grid">
+    <article class="card"><p class="small muted">米国</p><h3><a href="https://www.nasdaq.com/market-activity" rel="noreferrer">Nasdaq</a></h3><p>米国の個別銘柄・指数</p></article>
+    <article class="card"><p class="small muted">日本</p><h3><a href="https://www.jpx.co.jp/english/markets/indices/index.html" rel="noreferrer">日本取引所グループ</a></h3><p>TOPIXなどの株価指数</p></article>
+    <article class="card"><p class="small muted">英国</p><h3><a href="https://www.londonstockexchange.com/en/indices/ftse-100" rel="noreferrer">London Stock Exchange</a></h3><p>FTSE 100構成銘柄・指数</p></article>
+    <article class="card"><p class="small muted">欧州</p><h3><a href="https://live.euronext.com/en/products/equities/list" rel="noreferrer">Euronext</a></h3><p>複数市場の欧州上場銘柄</p></article>
+    <article class="card"><p class="small muted">香港</p><h3><a href="https://www.hkex.com.hk/Market-Data/Securities-Prices/Equities?sc_lang=en" rel="noreferrer">HKEX</a></h3><p>香港上場銘柄の株価</p></article>
+    <article class="card"><p class="small muted">インド</p><h3><a href="https://www.nseindia.in/market-data/live-equity-market" rel="noreferrer">NSE India</a></h3><p>インドの株式市場</p></article>
+  </div>
+  <p class="small muted">QAIZ内の株価表示は利用条件の確認中です。各市場を比較する際は、現地の取引日、通貨、表示遅延を揃えて確認してください。</p>
+</section>
+<section id="reference-rates" class="card" aria-labelledby="reference-heading">
+  <div class="section-heading">
+    <div><h2 id="reference-heading">ユーロ参考為替レート</h2>
+    <p>1ユーロあたりのUSD・JPY・GBP・CHF・MYR。観測日と前回公表比を表示します。</p></div>
+    <a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html" rel="noreferrer">ECBの原典</a>
+  </div>
+  <div id="reference-rate-table" aria-live="polite"><p class="muted">表示状況を確認しています。</p></div>
+  <noscript><p>最新の公表値はECBの原典から確認できます。</p></noscript>
 </section>
 <section id="one-question" class="card" aria-labelledby="one-question-heading">
 <h2 id="one-question-heading">今日の問い</h2>
@@ -41,15 +68,7 @@
 <noscript><p>今日の問いは<a href="/api/1q/today">JSON</a>で確認できます。</p></noscript>
 <p><a href="/api/1q/questions">候補と根拠のデータ</a></p>
 </section>
-<section class="maintenance" aria-labelledby="maintenance-heading">
-<div><p class="eyebrow">SERVICE NOTICE / メンテナンス</p><p><span class="state-label">一時メンテナンス中</span></p>
-<h2 id="maintenance-heading">ごめんなさい。現在、一時メンテナンス中です。</h2>
-<p>いつもご覧いただきありがとうございます。市場データ・ニュース等の取得条件、保存・加工・再配信の権利、投資助言と誤認されない表示、適用される法令を確認するため、市場・FX・外部観測の提供を一時停止しています。</p>
-<p>ご不便をおかけして申し訳ありません。確認が済んだ機能から、安全性と利用条件を審査したうえで公開を検討します。再開日は未定です。</p>
-<p class="small">暦と予定、思考と人生哲学、方法論、公開状況、規約は引き続きご覧いただけます。</p><p class="muted small" lang="en">Temporarily under maintenance for data-rights and compliance review. No reopening date has been confirmed.</p>
-<div class="maintenance-links"><a href="/rights">公開状況と停止理由</a><a href="/legal/disclaimer">情報提供の方針</a></div></div>
-<img src="/eureka-maintenance.webp" width="200" height="250" alt="お辞儀してお詫びするデフォルメ姿のミナ・エウレカ">
-</section>
+
 <section class="card"><p class="eyebrow">Philosophy / Daily life</p><h2><a href="/philosophy">思考と人生哲学</a></h2><p>自然・自由・慈愛・智慧・実践。生命と時間の有限性を根底に、AI時代をどう生きるかを考える八つの原則。</p></section>
 <h2>公開ライブラリ</h2>
 <div class="cards">
@@ -59,7 +78,7 @@
 <article class="card"><p class="eyebrow">Governance</p><h3><a href="/legal/">規約・プライバシー</a></h3><p>利益相反、免責事項、訂正・削除の窓口。</p></article>
 </div>
 <h2>公開境界</h2>
-<div class="cards"><article class="card"><h3>公開対象</h3><p>自前の説明、計算、方法論。第三者データは用途別の確認と審査が必要です。</p></article><article class="card"><h3>停止対象</h3><p>株価、財務、売買評価、目標価格、ランキング、ニュース、SNSの提供。旧データは公開版に載せません。</p></article></div>
+<div class="cards"><article class="card"><h3>公開対象</h3><p>自前の説明、計算、方法論。第三者データは用途別の確認と審査が必要です。</p></article><article class="card"><h3>停止対象</h3><p>QAIZ内の株価・財務の表示、旧データの再配信、売買評価、ランキング、外部ニュース・SNSの自動取得。</p></article></div>
 <p class="muted small">個別の投資判断を指示するサービスではありません。<a href="/legal/contact">訂正・削除の依頼</a></p>
 </main>
 <footer class="foot">

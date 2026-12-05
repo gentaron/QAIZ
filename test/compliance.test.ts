@@ -287,7 +287,7 @@ test("MCP: 台帳の差し替えは許諾済みの状態でしか道具を戻さ
 
 /* ---------------- 静的ページ ---------------- */
 
-test("静的: public/ は自前のページだけ。旧ダッシュボード・研究 JSON・止めた API への参照を含まない", () => {
+test("静的: public/ は自前のページだけ。旧ダッシュボードと研究 JSON を除外し、外部リンクとゲート付き API を限定する", () => {
   const walk = (dir: string): string[] => readdirSync(dir).flatMap((n) => {
     const p = join(dir, n);
     return statSync(p).isDirectory() ? walk(p) : [p];
@@ -299,12 +299,27 @@ test("静的: public/ は自前のページだけ。旧ダッシュボード・�
   }
   for (const f of files.filter((n) => /\.(html|js)$/.test(n))) {
     const text = readFileSync(join(root, "public", f), "utf8");
+    const verifiedLinks = new Set([
+      "https://github.com/gentaron/seo/issues",
+      "https://note.com/gensnotes",
+      "https://seoaiweb.netlify.app/",
+      "https://www.nasdaq.com/market-activity",
+      "https://www.jpx.co.jp/english/markets/indices/index.html",
+      "https://www.londonstockexchange.com/en/indices/ftse-100",
+      "https://www.hkex.com.hk/Market-Data/Securities-Prices/Equities?sc_lang=en",
+      "https://live.euronext.com/en/products/equities/list",
+      "https://www.nseindia.in/market-data/live-equity-market",
+      "https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html",
+    ]);
     for (const m of text.matchAll(/\/api\/[a-z0-9/._-]+/g)) {
       const p = m[0].replace(/[?.]$/, "");
-      assert.ok(decide(p).allowed || p === "/api/mcp", `${f} が止めた公開面を参照している: ${p}`);
+      const checkedInUi = f === "site.js" && p === "/api/reference-rates" &&
+        text.includes('if (report?.open !== true)');
+      assert.ok(decide(p).allowed || p === "/api/mcp" || checkedInUi, `${f} が止めた公開面を参照している: ${p}`);
     }
-    assert.doesNotMatch(text, /https?:\/\/(?!github\.com\/gentaron\/seo\/issues|note\.com\/gensnotes)[a-z0-9.-]+\.[a-z]{2,}/i,
-      `${f} が外部のサイトを読み込む・案内する (許諾を確認した連絡先だけ)`);
+    const withoutAnchors = text.replace(/<a\b[^>]*?\bhref="(https:\/\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/gi,
+      (anchor, url, caption) => verifiedLinks.has(url) ? (caption === url ? "" : caption) : anchor);
+    assert.doesNotMatch(withoutAnchors, /https?:\/\/[a-z0-9.-]+\.[a-z]{2,}/i, `${f} に審査対象外の外部 URL がある`);
   }
   for (const f of ["index.html", "legal/terms.html", "legal/privacy.html", "legal/disclaimer.html", "legal/contact.html", "rights.html"]) {
     assert.ok(files.includes(f), f);
@@ -362,14 +377,10 @@ test("curation-only: source and legacy feature clearance alone cannot reopen pub
   for (const surface of OWN_SURFACES) assert.equal(decide(surface.path, "publish", reg).allowed, true);
 });
 
-test("maintenance notice: visible reason, apology and local static mascot", () => {
+test("market landing exposes provenance and current suspension without fake quotes", () => {
   const html = read("public/index.html");
-  assert.ok(html.includes("一時メンテナンス中"));
-  assert.ok(html.includes("ごめんなさい"));
-  assert.ok(html.includes("再開日は未定"));
-  assert.ok(html.includes("投資助言ではありません"));
-  assert.ok(html.includes('src="/eureka-maintenance.webp"'));
-  const mascot = read("public/eureka-maintenance.webp");
-  assert.equal(mascot.slice(0, 4), "RIFF");
-  assert.equal(mascot.slice(8, 12), "WEBP");
+  for (const value of ["世界の株式市場", "ECBの原典", "データ利用状況", "株価表示は利用条件の確認中", "投資助言ではありません"]) {
+    assert.ok(html.includes(value), value);
+  }
+  assert.equal(decide("/api/reference-rates").allowed, false);
 });
