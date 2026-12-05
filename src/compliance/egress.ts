@@ -1,3 +1,4 @@
+import { OBSERVATION_FEED } from "../public/observation-feed.ts";
 import { activeRegistry, collectableHosts } from "./rights.ts";
 import type { RightsRegistry } from "./rights.ts";
 
@@ -38,14 +39,23 @@ function hostOf(input: RequestInfo | URL): string | null {
 export function guardFetch(inner: typeof fetch, reg: RightsRegistry = activeRegistry()): typeof fetch {
   const allowed = collectableHosts(reg);
   const guarded = async (input: RequestInfo | URL, init?: RequestInit) => {
+    const target = input instanceof Request ? input.url : String(input);
+    const method = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
+    // First-party editorial relay: one public GET, with no forwarded cookies or caller headers.
+    const editorial = target === OBSERVATION_FEED && method === "GET";
     const host = hostOf(input);
-    if (!host || !allowed.has(host)) {
+    if (!host || (!editorial && !allowed.has(host))) {
       const h = host ?? "(不明な URL)";
       BLOCKED_LOG.push({ host: h, at: new Date().toISOString() });
       if (BLOCKED_LOG.length > LOG_MAX) BLOCKED_LOG.splice(0, BLOCKED_LOG.length - LOG_MAX);
       return Promise.reject(new EgressBlockedError(h));
     }
-    const response = await inner(input, { ...init, redirect: "manual" });
+    const response = editorial
+      ? await inner(OBSERVATION_FEED, {
+        method: "GET", headers: { Accept: "application/json" },
+        signal: init?.signal, redirect: "manual",
+      })
+      : await inner(input, { ...init, redirect: "manual" });
     if (String(response.type) === "opaqueredirect" || [301, 302, 303, 307, 308].includes(response.status)) {
       throw new EgressBlockedError("redirect");
     }

@@ -11,6 +11,8 @@
  * - 外部フェッチを増やさない。内部呼び出しはサブリクエストに数えられない
  */
 
+import { publicSourceById, publicSources } from "./public/source-directory.ts";
+
 export const SUPPORTED_PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 export const DEFAULT_MAX_CHARS = 60_000;
 export const HARD_MAX_CHARS = 200_000;
@@ -188,6 +190,16 @@ const ENDPOINTS = [
 ];
 
 export const TOOLS: Tool[] = [
+  simple("qaiz_observations", "世界の公開観測", "/api/observations",
+    "手動編集の政策・技術・科学の観測。出所ラベル・資料確認日・原典を返す。期限切れは項目を出さない。"),
+  simple("qaiz_sources", "市場と経済の一次資料", "/api/sources",
+    "株式・企業開示・マクロ・金利為替・貿易物流・資源・財政・自然現象の原典リンク。既定6件。本文や相場を取得しない。category は応答のカテゴリIDで指定。",
+    {
+      category: { type: "string", maxLength: 24 },
+      q: { type: "string", maxLength: 80 },
+      limit: { type: "integer", minimum: 1, maximum: 12 },
+      offset: { type: "integer", minimum: 0, maximum: 120 },
+    }),
   simple("qaiz_1q_today", "今日の問い", "/api/1q/today", "今日の主問 1 件。独立した根拠が揃わない日は見送り理由を返す。"),
   simple("qaiz_1q_questions", "問いの候補と根拠", "/api/1q/questions", "主問と代替候補の前提、根拠、反論、反証条件、次の観測を返す。"),
   simple("qaiz_rights", "権利台帳と停止状況", "/api/compliance",
@@ -300,7 +312,7 @@ export const TOOLS: Tool[] = [
     name: "search",
     paths: [],
     title: "検索",
-    description: "QAIZ のユニバース (銘柄コード・社名・セクター) とデータセット名を検索する。結果の id を fetch に渡す。",
+    description: "QAIZ のユニバース (銘柄コード・社名・セクター) とデータセット名・一次資料を検索する。結果の id を fetch に渡す。",
     inputSchema: { type: "object", properties: { query: { type: "string" } }, required: ["query"] },
     async run(a, get, allow) {
       const q = String(a.query ?? "").trim().toLowerCase();
@@ -315,8 +327,12 @@ export const TOOLS: Tool[] = [
       const sets = [["/api/compliance", "権利台帳"] as [string, string], ...SNAPSHOT_SECTIONS]
         .filter(([p]) => allow(p))
         .filter(([p, l]) => !q || p.includes(q) || l.toLowerCase().includes(q));
+      const sources = q && allow("/api/sources")
+        ? publicSources(new URLSearchParams({ q: q.slice(0, 80) })).items
+        : [];
       return {
         results: [
+          ...sources.map((source) => ({ id: `source:${source.id}`, title: source.publisher, url: source.url })),
           ...sets.map(([p, l]) => ({ id: `api:${p}`, title: `${l} (${p})`, url: `${SITE}/` })),
           ...hits.map((i) => ({
             id: `symbol:${i.symbol}`,
@@ -331,12 +347,17 @@ export const TOOLS: Tool[] = [
     name: "fetch",
     paths: [],
     title: "取得",
-    description: "search の結果 id (symbol:<コード> / api:<パス>) の本文を返す。",
+    description: "search の結果 id に対応する資料案内またはデータセットを返す。",
     inputSchema: { type: "object", properties: { id: { type: "string" } }, required: ["id"] },
-    async run(a, get) {
+    async run(a, get, allow) {
       const id = String(a.id ?? "");
       const i = id.indexOf(":");
       const kind = id.slice(0, i), key = id.slice(i + 1);
+      if (kind === "source") {
+        const source = allow("/api/sources") && publicSourceById(key);
+        if (!source) throw new Error("一次資料が見つかりません");
+        return { id, title: source.publisher, text: source.coverage, url: source.url, metadata: { mode: "primary-links" } };
+      }
       let text: string;
       if (kind === "symbol") text = await read(get, `/api/symbol/${encodeURIComponent(key)}`);
       else if (kind === "api") text = await read(get, key);

@@ -135,3 +135,35 @@ EU AI Act 第 50 条)。
 トップは取引所の公式ページへの手動リンクを掲載する。サイト側はリンク先の株価、本文、画像を取り込まない。株価の内製表示や計算に進むときは、取引所・商品・地域、日次終値／遅延／リアルタイム、外部表示・再配布・キャッシュ・派生指標を契約単位で確認する。例として [Twelve Dataの終値データ条件](https://support.twelvedata.com/en/articles/12682324-end-of-day-eod-pricing-market-data) は、外部のエンドユーザー向け配布に追加の権利または書面契約が必要としている。契約・有料利用・データ取得は開始していない。
 
 ECBの参考為替は、独立した候補 `ecb-reference-rates` と `public-curation:/api/reference-rates` に登録。実装は [ECBデータAPI](https://data.ecb.europa.eu/help/api/data) の EXR の5通貨・各2観測に固定し、接続先や対象はリクエストで指定できない。取引レートや旧FXの予測と混ぜない。[ECBの転載条件](https://www.ecb.europa.eu/services/using-our-site/disclaimer/html/index.en.html) と [参考値の利用方針](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html) を出発点に、APIでの自動取得、正確な表示、前回比の算出、15分キャッシュ、公開形態、帰属表示、第三者データ例外を所有者が確認する。両方の審査が揃うまでは数値を取得せず、APIは451。MCP配布は引き続き停止。
+
+## 公開の一次資料ディレクトリ
+
+`GET /api/sources` と `qaiz_sources` は、編集した出所名、地域、対象範囲、公式リンクだけを返す。`search` / `fetch` でも `source:<id>` として参照できる。リンク先へのサーバー通信や、その本文・価格・非公開データの転送は行わない。既定6件、最大12件。データリンクの追加では台帳上の取得・公開・MCP許諾の状態を変更しない。
+
+実データを追加する際の優先候補（レビュー前の調査。以下は実行許諾を付与する記録ではない）:
+
+| 候補 | 対象を限定する | 承認前に残る確認 |
+| --- | --- | --- |
+| [e-Stat利用規約](https://www.e-stat.go.jp/terms-of-use) | 総務省が作成する公表統計の集計値、系列定義、出典 | API個別規約、元表の第三者権利、出典と加工表示、商用画面とMCPそれぞれ |
+| [EIA 再利用案内](https://www.eia.gov/about/copyrights_reuse.php) | EIAが作成する米国の電力・在庫などの数値系列 | API利用条件と系列の第三者権利表示、帰属、単位・改訂、キャッシュとMCP配布 |
+| [世界銀行 Open Data ライセンス](https://datacatalog.worldbank.org/public-licenses) | 世界銀行自身がCC BY 4.0で公開した系列のみ | 系列単位の出所・例外、追加条件、帰属と変更表示 |
+| [USGS 著作権案内](https://www.usgs.gov/faqs/are-usgs-reportspublications-copyrighted) | USGS作成の地震・鉱物の数値と観測時点 | 米国外の提供条件、第三者帰属の有無と観測内容の限定 |
+| [JPX J-Quants](https://www.jpx.co.jp/english/markets/other-data-services/j-quants-api/index.html)・[Twelve Data 終値](https://support.twelvedata.com/en/articles/12682324-end-of-day-eod-pricing-market-data) | 取引所・銘柄・価格粒度・遅延を契約で指定 | 個人用契約の範囲、公開WebとMCPの外部表示、計算結果とキャッシュの扱いを書面確認 |
+
+海外の公的資料であっても、公開場所・提供先、第三者素材、個人データ、対象とする提供形態は別々に確認する。利用条件が未確認の出所には、公開用APIから通信しない。
+
+## QAIZを起点にした観測連携
+
+QAIZが表示・検索の起点になり、Undercurrentは短期の手動編集ノートを供給する。QAIZの `GET /api/observations` / `qaiz_observations` は、Undercurrentの同名公開APIへの固定GETだけを許容する。呼び出し元の認証情報・Cookieを渡さず、リダイレクト追従を拒否する。上流の生レスポンスを渡さず、スキーマ・供給元・日時・項目数とサイズを検証し、明示した項目だけを返す。確認期限の過ぎた観測は空、予定日を過ぎた項目は結果未確認とする。データは永続保存せず、QAIZの短期キャッシュは5分。日付の判定はマレーシア時間を使用する。価格・投資モデル・旧収集の通信は従来の権利台帳で制御する。
+
+所属ラベルは Federation A、供給元が `urn:gentaron:workload:a:seo`、利用側が `urn:gentaron:workload:a:qaiz`。ラベルはデータの来歴を示す。API間の接続は固定のHTTPS URLを使用し、SPIREやSVIDによるランタイム認証はこの経路で行わない。ダッシュボードの資料内訳は登録済みリンクの数、為替の変化幅は公開許諾済みの参考値のみ。
+
+### 数値データを増やすときの地域・用途確認
+
+公開連携は自作文と一次資料リンクを扱う。取引所の株価、公開記事の翻訳、研究の要旨、第三者データセットの反復取得や再配布は、それぞれ対象系列・項目・Web／MCP配布形態で利用条件を確認する。[EUデータベース指令](https://eur-lex.europa.eu/eli/dir/1996/9/oj) 第7条はデータベースの抽出・再利用を扱う。公開収集の自動化は既存の承認手順を経る。
+
+数値データ候補として、[マレーシア政府のOpen API](https://developer.data.gov.my/faq) は対象データにCC BY 4.0を案内している。発行元とデータセットの個別ページで権利・帰属・加工表記を確認してから、用途ごとに権利台帳を審査する。マレーシアの[SC投資助言ガイダンス](https://www.sc.com.my/regulation/guidance-notes-and-guiding-principles)と日本の[金融庁の市場参入ガイド](https://www.fsa.go.jp/en/policy/marketentry/guidebook/E01.pdf)も参照し、提供内容が投資判断の助言に当たるかはデータの著作権とは別に判断する。
+
+### ダッシュボードの日付チャート
+
+トップの観測タイムラインは、編集した公開観測の発行日と予定終了日を日別に集計する。資料の確認日を元資料の発行日に代用しない。日付を確認していない項目は一覧に残し、日別チャートには加えない。棒の色と凡例で公表済みと予定を区別し、日別内訳をテキストでも確認できる。市場欄の株価とECBの参考レートは公式ページから閲覧できる。データ取得・Web公開・MCP配布の審査状況は権利台帳で確認する。

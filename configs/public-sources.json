@@ -1,0 +1,287 @@
+{
+  "reviewedOn": "2026-12-06",
+  "categories": {
+    "markets": "取引所",
+    "filings": "企業開示",
+    "macro": "マクロ・労働",
+    "rates": "金融政策・為替",
+    "trade": "貿易・物流",
+    "energy": "エネルギー・鉱物",
+    "fiscal": "財政・国債",
+    "physical": "現実世界の観測"
+  },
+  "sources": [
+    {
+      "category": "markets",
+      "id": "jpx",
+      "publisher": "日本取引所グループ",
+      "region": "日本",
+      "coverage": "指数の構成・算出方法・公表資料を確認。",
+      "url": "https://www.jpx.co.jp/markets/indices/index.html"
+    },
+    {
+      "category": "markets",
+      "id": "nyse",
+      "publisher": "NYSE",
+      "region": "米国",
+      "coverage": "市場データ商品と取得・表示の契約を確認。",
+      "url": "https://www.nyse.com/data-products"
+    },
+    {
+      "category": "markets",
+      "id": "twse",
+      "publisher": "台湾証券取引所",
+      "region": "台湾",
+      "coverage": "現地の市場データと正式な提供ルートを確認。",
+      "url": "https://www.twse.com.tw/en/products/information/information.html"
+    },
+    {
+      "category": "markets",
+      "id": "sgx",
+      "publisher": "シンガポール取引所",
+      "region": "東南アジア",
+      "coverage": "上場銘柄の公式株価ページ。",
+      "url": "https://www.sgx.com/securities/securities-prices"
+    },
+    {
+      "category": "markets",
+      "id": "b3",
+      "publisher": "B3",
+      "region": "ブラジル",
+      "coverage": "ブラジルの株式市場・指数とデータ商品を確認。",
+      "url": "https://www.b3.com.br/en_us/market-data-and-indices/"
+    },
+    {
+      "category": "filings",
+      "id": "edinet",
+      "publisher": "金融庁 EDINET",
+      "region": "日本",
+      "coverage": "有価証券報告書・開示文書の提出元と公表日を確認。",
+      "url": "https://disclosure2.edinet-fsa.go.jp/"
+    },
+    {
+      "category": "filings",
+      "id": "sec",
+      "publisher": "SEC EDGAR",
+      "region": "米国",
+      "coverage": "決算書類と提出企業の一次開示を確認。",
+      "url": "https://www.sec.gov/search-filings"
+    },
+    {
+      "category": "filings",
+      "id": "tsmc",
+      "publisher": "TSMC Investor Relations",
+      "region": "台湾",
+      "coverage": "半導体製造の月次売上を会社公表で確認。",
+      "url": "https://investor.tsmc.com/english/monthly-revenue/2026"
+    },
+    {
+      "category": "macro",
+      "id": "world-bank",
+      "publisher": "世界銀行 Open Data",
+      "region": "世界",
+      "coverage": "各国の成長・物価・人口を同じ系列定義で比較。",
+      "url": "https://data.worldbank.org/"
+    },
+    {
+      "category": "macro",
+      "id": "imf",
+      "publisher": "IMF Data",
+      "region": "世界",
+      "coverage": "国際収支、財政、金融に関する国際統計を確認。",
+      "url": "https://data.imf.org/en"
+    },
+    {
+      "category": "macro",
+      "id": "e-stat",
+      "publisher": "e-Stat",
+      "region": "日本",
+      "coverage": "労働・物価・人口の政府統計と調査単位を確認。",
+      "url": "https://www.e-stat.go.jp/"
+    },
+    {
+      "category": "macro",
+      "id": "opendosm",
+      "publisher": "OpenDOSM",
+      "region": "マレーシア",
+      "coverage": "労働・物価・人口などの国内統計を確認。",
+      "url": "https://open.dosm.gov.my/"
+    },
+    {
+      "category": "macro",
+      "id": "aseanstats",
+      "publisher": "ASEANstats",
+      "region": "東南アジア",
+      "coverage": "ASEAN域内のGDP、投資、貿易、観光を比較。",
+      "url": "https://data.aseanstats.org/about"
+    },
+    {
+      "category": "macro",
+      "id": "kosis",
+      "publisher": "KOSIS",
+      "region": "韓国",
+      "coverage": "公的統計の作成機関と収録範囲を確認。",
+      "url": "https://kosis.kr/eng/aboutKosis/officialStatisticsStatus.do"
+    },
+    {
+      "category": "macro",
+      "id": "afdb",
+      "publisher": "アフリカ開発銀行",
+      "region": "アフリカ",
+      "coverage": "アフリカ各国統計を探す入口。",
+      "url": "https://www.afdb.org/en/knowledge/statistics/africa-information-highway-aih"
+    },
+    {
+      "category": "macro",
+      "id": "abs",
+      "publisher": "オーストラリア統計局",
+      "region": "オセアニア",
+      "coverage": "豪州の雇用、消費者物価、国民経済計算を確認。",
+      "url": "https://www.abs.gov.au/"
+    },
+    {
+      "category": "macro",
+      "id": "statcan",
+      "publisher": "カナダ統計局",
+      "region": "カナダ",
+      "coverage": "カナダ各地域の雇用、産業、物価を確認。",
+      "url": "https://www.statcan.gc.ca/en/start"
+    },
+    {
+      "category": "macro",
+      "id": "ilostat",
+      "publisher": "ILOSTAT",
+      "region": "世界",
+      "coverage": "雇用・失業・労働参加率の国際比較。",
+      "url": "https://ilostat.ilo.org/"
+    },
+    {
+      "category": "rates",
+      "id": "boj",
+      "publisher": "日本銀行",
+      "region": "日本",
+      "coverage": "金利、資金循環、市場統計の時系列を探す。",
+      "url": "https://www.stat-search.boj.or.jp/"
+    },
+    {
+      "category": "rates",
+      "id": "ecb",
+      "publisher": "欧州中央銀行 ECB",
+      "region": "欧州",
+      "coverage": "ユーロの公表参考為替レートと観測日。",
+      "url": "https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html"
+    },
+    {
+      "category": "rates",
+      "id": "fed",
+      "publisher": "米連邦準備制度 FRB",
+      "region": "米国",
+      "coverage": "金利、信用、マネー統計の公表元を確認。",
+      "url": "https://www.federalreserve.gov/data.htm"
+    },
+    {
+      "category": "rates",
+      "id": "bnm",
+      "publisher": "マレーシア中央銀行 BNM",
+      "region": "マレーシア",
+      "coverage": "リンギット、資金市場、国債の公表データ。",
+      "url": "https://data.bnm.gov.my/"
+    },
+    {
+      "category": "rates",
+      "id": "rbi",
+      "publisher": "インド準備銀行 RBI",
+      "region": "インド",
+      "coverage": "インド経済の時系列統計を確認。",
+      "url": "https://data.rbi.org.in/"
+    },
+    {
+      "category": "rates",
+      "id": "bis",
+      "publisher": "国際決済銀行 BIS",
+      "region": "世界",
+      "coverage": "銀行の越境与信、信用、デリバティブ統計。",
+      "url": "https://data.bis.org/"
+    },
+    {
+      "category": "trade",
+      "id": "un-comtrade",
+      "publisher": "UN Comtrade",
+      "region": "世界",
+      "coverage": "品目別・相手国別に貿易を確認。数量と金額の単位を分けて比較。",
+      "url": "https://comtrade.un.org/en/"
+    },
+    {
+      "category": "trade",
+      "id": "portwatch",
+      "publisher": "IMF PortWatch",
+      "region": "世界",
+      "coverage": "港湾活動や海運途絶。推計と実測を区別して読む。",
+      "url": "https://portwatch.imf.org/"
+    },
+    {
+      "category": "trade",
+      "id": "eurostat-transport",
+      "publisher": "Eurostat Transport",
+      "region": "欧州",
+      "coverage": "道路・鉄道・航空・海運の輸送統計。",
+      "url": "https://ec.europa.eu/eurostat/web/transport/database"
+    },
+    {
+      "category": "energy",
+      "id": "eia",
+      "publisher": "米エネルギー情報局 EIA",
+      "region": "米国",
+      "coverage": "電力、石油、ガスの公表系列。発表周期を確認。",
+      "url": "https://www.eia.gov/opendata/"
+    },
+    {
+      "category": "energy",
+      "id": "iea",
+      "publisher": "国際エネルギー機関 IEA",
+      "region": "世界",
+      "coverage": "エネルギー需要、供給、電力のデータ入口。",
+      "url": "https://www.iea.org/data-and-statistics"
+    },
+    {
+      "category": "energy",
+      "id": "usgs-minerals",
+      "publisher": "USGS 鉱物情報",
+      "region": "世界",
+      "coverage": "重要鉱物の産出・供給・用途。推計と改訂を確認。",
+      "url": "https://www.usgs.gov/centers/national-minerals-information-center"
+    },
+    {
+      "category": "fiscal",
+      "id": "us-treasury",
+      "publisher": "米財務省 Fiscal Data",
+      "region": "米国",
+      "coverage": "国債残高、歳入、歳出を米財務省の原典で確認。",
+      "url": "https://fiscaldata.treasury.gov/"
+    },
+    {
+      "category": "physical",
+      "id": "nasa-power",
+      "publisher": "NASA POWER",
+      "region": "世界",
+      "coverage": "衛星・モデル由来の気象・日射。観測地点と系列定義を確認。",
+      "url": "https://power.larc.nasa.gov/"
+    },
+    {
+      "category": "physical",
+      "id": "usgs-quakes",
+      "publisher": "USGS 地震プログラム",
+      "region": "世界",
+      "coverage": "地震の発生時刻、位置、観測値の速報・改訂を確認。",
+      "url": "https://earthquake.usgs.gov/"
+    },
+    {
+      "category": "physical",
+      "id": "gdacs",
+      "publisher": "GDACS",
+      "region": "世界",
+      "coverage": "国連とEUの災害情報。影響評価の根拠と更新時刻を確認。",
+      "url": "https://gdacs.org/Alerts/default.aspx"
+    }
+  ]
+}

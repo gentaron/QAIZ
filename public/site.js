@@ -156,18 +156,229 @@
   }
 
   /* ---------- トップの状態表示 ---------- */
-  async function renderStatus() {
-    const box = $("#status");
-    if (!box) return;
+  function prepareTheme() {
+    const picker = $("#theme-choice");
+    const choices = ["system", "light", "dark"];
+    const root = document.documentElement;
+    let theme = "system";
     try {
-      const r = await getJson("/api/compliance");
-      const open = r.summary?.surfacesOpen ?? [];
-      const own = ["/api/health", "/api/compliance", "/api/almanac", "/api/calendar", "/api/1q/today", "/api/1q/questions"];
-      const market = open.filter((p) => !own.includes(p));
-      box.replaceChildren(el("p", {}, market.length
-        ? `許諾を確認したデータによる公開面: ${market.join(", ")}`
-        : "市場データ・ニュース・SNS・現実世界の観測は、すべて停止中です (許諾を確認したデータ源: 0 件)。"));
-    } catch (e) { fail(box, e); }
+      const stored = localStorage.getItem("qaiz.theme");
+      if (choices.includes(stored)) theme = stored;
+    } catch { /* continue with the system theme */ }
+    const apply = (value) => {
+      if (value === "system") delete root.dataset.theme;
+      else root.dataset.theme = value;
+    };
+    apply(theme);
+    if (!picker) return;
+    picker.value = theme;
+    picker.closest("label").hidden = false;
+    picker.addEventListener("change", () => {
+      apply(picker.value);
+      try { localStorage.setItem("qaiz.theme", picker.value); } catch { /* theme remains set for this page */ }
+    });
+  }
+
+  function prepareNavigation() {
+    const nav = $(".market-nav");
+    if (!nav) return;
+    const links = [...nav.querySelectorAll("a")];
+    const sync = () => {
+      const target = window.location.hash || "#overview";
+      for (const link of links) {
+        if (link.getAttribute("href") === target) link.setAttribute("aria-current", "location");
+        else link.removeAttribute("aria-current");
+      }
+    };
+    window.addEventListener("hashchange", sync);
+    sync();
+  }
+
+  const DAY = 86_400_000;
+  const toDay = (time) => new Date(time).toISOString().slice(0, 10);
+  const shortDate = (day) => day.slice(5).split("-").map(Number).join("/");
+
+  function timelineBuckets(items, days, today) {
+    const first = Date.parse(today) - (days - 6) * DAY;
+    const buckets = Array.from({ length: days }, (_, i) => ({ day: toDay(first + i * DAY), reports: 0, plans: 0 }));
+    const dates = new Map(buckets.map((row) => [row.day, row]));
+    for (const item of items) {
+      const published = item.state === "published";
+      const bucket = dates.get(published ? item.publishedOn : item.eventEndOn);
+      if (bucket) {
+        if (published) bucket.reports++;
+        else bucket.plans++;
+      }
+    }
+    return buckets;
+  }
+
+  function plotTimeline(canvas, buckets, today) {
+    const region = canvas.getBoundingClientRect();
+    if (region.width < 1 || region.height < 1) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(region.width * dpr);
+    canvas.height = Math.round(region.height * dpr);
+    const g = canvas.getContext("2d");
+    if (!g) return;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const css = getComputedStyle(canvas);
+    const blue = css.getPropertyValue("--brand-blue").trim();
+    const future = css.getPropertyValue("--plot-future").trim();
+    const grid = css.getPropertyValue("--plot-grid").trim();
+    const text = css.getPropertyValue("--detail").trim();
+    const padLeft = 23, padRight = 6, padTop = 12, padBottom = 25;
+    const width = region.width - padLeft - padRight;
+    const height = region.height - padTop - padBottom;
+    const bottom = padTop + height;
+    const topCount = Math.max(1, ...buckets.map(({ reports, plans }) => reports + plans));
+    const step = width / buckets.length;
+    const barWidth = Math.max(3, Math.min(14, step * 0.6));
+    const stride = Math.max(1, Math.ceil(buckets.length / Math.max(3, Math.floor(width / 48))));
+    g.font = "11px system-ui";
+    g.lineWidth = 1;
+    g.textAlign = "right";
+    g.textBaseline = "middle";
+    for (let n = 0; n <= topCount; n += Math.max(1, Math.ceil(topCount / 4))) {
+      const y = Math.round(bottom - n / topCount * height) + .5;
+      g.strokeStyle = grid;
+      g.beginPath(); g.moveTo(padLeft, y); g.lineTo(region.width - padRight, y); g.stroke();
+      g.fillStyle = text;
+      g.fillText(String(n), padLeft - 6, y);
+    }
+    const xAt = (i) => padLeft + step * (i + 0.5);
+    const nowIndex = buckets.findIndex((row) => row.day === today);
+    if (nowIndex >= 0) {
+      g.save();
+      g.setLineDash([3, 4]);
+      g.strokeStyle = text;
+      g.beginPath(); g.moveTo(xAt(nowIndex), padTop); g.lineTo(xAt(nowIndex), bottom); g.stroke();
+      g.restore();
+    }
+    g.textAlign = "center";
+    g.textBaseline = "top";
+    buckets.forEach((row, i) => {
+      const x = xAt(i);
+      const reports = row.reports / topCount * height;
+      const plans = row.plans / topCount * height;
+      if (reports) {
+        g.fillStyle = blue;
+        g.fillRect(x - barWidth / 2, bottom - reports, barWidth, reports);
+      }
+      if (plans) {
+        g.fillStyle = future;
+        g.fillRect(x - barWidth / 2, bottom - reports - plans, barWidth, plans);
+      }
+      if (i % stride === 0) {
+        g.fillStyle = text;
+        g.fillText(shortDate(row.day), Math.max(padLeft, Math.min(region.width - 16, x)), bottom + 8);
+      }
+    });
+  }
+
+  function renderObservationTimeline(feed) {
+    const canvas = $("#timeline-canvas");
+    if (!canvas) return;
+    const group = $("#timeline-range");
+    const period = $("#timeline-period");
+    const count = $("#timeline-count");
+    const waiting = $("#timeline-empty");
+    const values = $("#timeline-values");
+    const valuesList = $("#timeline-values-list");
+    const legend = $("#timeline-legend");
+    const today = toDay(Date.now() + 8 * 3_600_000);
+    let days = 14;
+    let buckets = [];
+    const redraw = () => plotTimeline(canvas, buckets, today);
+    const render = () => {
+      buckets = timelineBuckets(feed.items, days, today);
+      const nonzero = buckets.filter((row) => row.plans || row.reports);
+      const amount = nonzero.reduce((n, row) => n + row.plans + row.reports, 0);
+      count.textContent = amount;
+      period.textContent = shortDate(buckets[0].day) + "〜" + shortDate(buckets.at(-1).day) + " · 日別件数";
+      canvas.hidden = !amount;
+      waiting.hidden = !!amount;
+      waiting.textContent = "この期間に日付のある観測はありません。";
+      legend.hidden = !amount;
+      values.hidden = !amount;
+      valuesList.replaceChildren(...nonzero.map(({ day, reports, plans }) =>
+        el("li", {}, shortDate(day) + " · 公表 " + reports + "件 / 予定・結果未確認 " + plans + "件")));
+      canvas.setAttribute("aria-label", period.textContent + "。公表済みと予定を合わせて" + amount + "件。");
+      if (amount) redraw();
+    };
+    group.hidden = false;
+    for (const button of group.querySelectorAll("button")) {
+      button.addEventListener("click", () => {
+        days = Number(button.dataset.window);
+        for (const control of group.querySelectorAll("button")) control.setAttribute("aria-pressed", String(control === button));
+        render();
+      });
+    }
+    render();
+    if (typeof ResizeObserver === "function") new ResizeObserver(redraw).observe(canvas);
+    $("#theme-choice")?.addEventListener("change", redraw);
+    window.matchMedia?.("(prefers-color-scheme: dark)").addEventListener?.("change", redraw);
+  }
+
+  async function renderObservations() {
+    const box = $("#observation-list");
+    if (!box) return;
+    const status = $("#observation-status");
+    const filters = $("#observation-filters");
+    const categories = { economy: "経済", technology: "技術", science: "科学", trade: "貿易", energy: "資源" };
+    const labels = { scheduled: "予定", published: "公表済み", "pending-confirmation": "結果未確認" };
+    try {
+      const feed = await getJson("/api/observations");
+      if (feed.schema !== "qaiz.observations/1") throw new Error("invalid feed");
+      if (feed.status === "stale") {
+        status.textContent = "更新された観測はありません。";
+        $("#timeline-empty").textContent = "新しい観測が入ると、ここに日別の件数を表示します。";
+        return;
+      }
+      if (feed.status !== "ok") throw new Error("feed unavailable");
+      status.textContent = "資料確認 " + feed.reviewedOn;
+      $("#dashboard-observation-count").textContent = feed.items.length;
+      renderObservationTimeline(feed);
+      const selected = [...feed.items].sort((a, b) => {
+        const when = (row) => row.publishedOn || row.eventEndOn || "";
+        return when(b).localeCompare(when(a));
+      });
+      let topic = "", showAll = false;
+      function show() {
+        const rows = selected.filter((item) => !topic || item.category === topic);
+        box.replaceChildren(...(showAll ? rows : rows.slice(0, 4)).map((item) => el("article", {},
+          el("p", { class: "panel-subtitle" },
+            [categories[item.category], labels[item.state], item.publishedOn || item.eventEndOn].filter(Boolean).join(" · ")),
+          el("h3", {}, item.title),
+          el("p", {}, item.summary),
+          el("details", {}, el("summary", {}, "確認する点"), el("p", {}, item.nextCheck)),
+          safeLink(item.url, item.publisher + "の原典"),
+        )));
+        if (rows.length > 4) {
+          const button = el("button", { type: "button" }, showAll ? "一覧をたたむ" : "残り" + (rows.length - 4) + "件を表示");
+          button.addEventListener("click", () => { showAll = !showAll; show(); });
+          box.append(button);
+        }
+      }
+      if (selected.length) {
+        filters.hidden = false;
+        for (const [id, name] of [["", "すべて"], ...Object.entries(categories)]) {
+          if (id && !selected.some((item) => item.category === id)) continue;
+          const button = el("button", { type: "button", "aria-pressed": String(!id) }, name);
+          button.addEventListener("click", () => {
+            topic = id;
+            showAll = false;
+            for (const control of filters.querySelectorAll("button")) control.setAttribute("aria-pressed", String(control === button));
+            show();
+          });
+          filters.append(button);
+        }
+      }
+      show();
+    } catch {
+      status.textContent = "観測の読み込みに失敗しました。";
+      $("#timeline-empty").textContent = "観測を読み込めません。";
+    }
   }
 
   async function renderReferenceRates() {
@@ -176,17 +387,25 @@
     try {
       const rights = await getJson("/api/compliance");
       const report = rights.surfaces?.find((surface) => surface.path === "/api/reference-rates");
-      if (report?.open !== true) {
-        box.replaceChildren(el("p", { class: "muted" },
-          "QAIZ内での表示は利用条件と公開の審査待ちです。ECBの原典で公表値をご覧ください。"));
-        return;
-      }
+      if (report?.open !== true) return;
       const data = await getJson("/api/reference-rates");
       if (data.schema !== "qaiz.reference-rates/1" || !Array.isArray(data.rates)) throw new Error("invalid response");
       const number = new Intl.NumberFormat("ja-JP", { maximumFractionDigits: 6 });
       const change = new Intl.NumberFormat("ja-JP", { signDisplay: "exceptZero", maximumFractionDigits: 2 });
       const headings = ["通貨", "1 EUR", "観測日", "前回公表日", "前回比", "状態"];
-      box.replaceChildren(el("div", { class: "table-wrap" }, el("table", {},
+      const comparable = data.rates.filter((row) => Number.isFinite(row.changePct) && !row.stale);
+      const scale = Math.max(0.01, ...comparable.map((row) => Math.abs(row.changePct)));
+      const chart = comparable.length ? el("div", {},
+        el("h3", {}, "前回公表比"),
+        el("ul", { class: "dash-chart" }, comparable.map((row) => el("li", {},
+          el("span", {}, row.currency),
+          el("meter", { min: 0, max: scale, value: Math.abs(row.changePct),
+            "aria-label": row.currency + "の変化幅の絶対値" }),
+          el("strong", {}, change.format(row.changePct) + "%"),
+        ))),
+      ) : null;
+      box.hidden = false;
+      box.replaceChildren(chart, el("div", { class: "table-wrap" }, el("table", {},
         el("thead", {}, el("tr", {}, headings.map((label) => el("th", { scope: "col" }, label)))),
         el("tbody", {}, data.rates.map((row) => el("tr", {},
           el("th", { scope: "row" }, row.currency),
@@ -199,7 +418,7 @@
       )), el("p", { class: "small muted" }, "取得 ", jst(data.retrievedAt), " (JST) · 出典 ",
         safeLink(data.source?.url, data.source?.name), " · 参考値"));
     } catch {
-      box.replaceChildren(el("p", { class: "muted" }, "参考値の取得状況を確認できません。ECBの原典でご確認ください。"));
+      box.hidden = true;
     }
   }
 
@@ -229,9 +448,84 @@
     } catch (e) { fail(box, e); }
   }
 
+  prepareTheme();
+  prepareNavigation();
+  renderObservations();
   renderReferenceRates();
   renderQuestion();
-  renderStatus();
+  async function renderSourceDirectory() {
+    const root = $("#source-directory");
+    if (!root) return;
+    const form = $("#source-filter");
+    const category = $("#source-category");
+    const query = $("#source-query");
+    const previous = $("#source-prev");
+    const next = $("#source-next");
+    const result = $("#source-results");
+    const status = $("#source-status");
+    const size = 6;
+    let serial = 0;
+    let current = 0;
+    let nextOffset = null;
+    let applied = {};
+
+    const sourceLink = (entry) => {
+      const url = new URL(entry.url);
+      if (url.protocol !== "https:" || url.username || url.password) throw new Error("invalid source link");
+      return el("a", { href: url.href, rel: "noreferrer" }, entry.publisher);
+    };
+
+    async function load(offset) {
+      const request = ++serial;
+      previous.disabled = next.disabled = true;
+      result.setAttribute("aria-busy", "true");
+      try {
+        const params = new URLSearchParams({ ...applied, limit: String(size), offset: String(offset) });
+        const data = await getJson("/api/sources?" + params);
+        if (request !== serial) return;
+        if (data.mode !== "primary-links") throw new Error("unknown directory");
+        if (category.options.length === 1) {
+          const metric = $("#dashboard-source-count");
+          if (metric) metric.textContent = data.total;
+          for (const topic of data.categories) {
+            category.append(el("option", { value: topic.id }, `${topic.label}（${topic.count}）`));
+          }
+        }
+        form.hidden = false;
+        current = data.offset;
+        nextOffset = data.nextOffset;
+        previous.disabled = current === 0;
+        next.disabled = nextOffset === null;
+        status.textContent = data.items.length
+          ? `${data.total}件中 ${current + 1}〜${current + data.items.length}件 · 確認 ${data.reviewedOn}`
+          : "該当する資料がありません。";
+        const names = new Map(data.categories.map((topic) => [topic.id, topic.label]));
+        result.replaceChildren(...data.items.map((entry) => el("article", {},
+          el("p", { class: "panel-subtitle" }, `${names.get(entry.category)} · ${entry.region}`),
+          el("h3", {}, sourceLink(entry)),
+          el("p", {}, entry.coverage),
+        )));
+      } catch {
+        if (request !== serial) return;
+        result.replaceChildren();
+        status.textContent = "資料一覧を表示できません。下のJSONリンクで確認できます。";
+      } finally {
+        if (request === serial) result.removeAttribute("aria-busy");
+      }
+    }
+
+    const filter = () => {
+      applied = { category: category.value, q: query.value.trim() };
+      load(0);
+    };
+    form.addEventListener("submit", (event) => { event.preventDefault(); filter(); });
+    category.addEventListener("change", filter);
+    previous.addEventListener("click", () => load(Math.max(0, current - size)));
+    next.addEventListener("click", () => { if (nextOffset !== null) load(nextOffset); });
+    await load(0);
+  }
+
+  renderSourceDirectory();
   renderAlmanac();
   renderCalendar();
   renderRights();

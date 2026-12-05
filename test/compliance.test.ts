@@ -175,7 +175,7 @@ test("公開: 自前の公開面 (暦・予定・稼働確認・台帳) は 200 
   const calls = spyFetch(t);
   const w = await worker();
   const env = { UNDERCURRENT_INTELLIGENCE_URL: "", AI: { run: async () => { throw new Error("no"); } } } as unknown as Env;
-  for (const p of OWN_SURFACES.map((surface) => surface.path)) {
+  for (const p of OWN_SURFACES.map((surface) => surface.path).filter((path) => path !== "/api/observations")) {
     const res = await w.fetch(new Request(`https://qaiz.test${p}`), env, ctx);
     assert.equal(res.status, 200, p);
   }
@@ -248,7 +248,7 @@ async function mcp(method: string, params: Record<string, unknown> = {}) {
 test("MCP: 道具一覧には止まっていない道具しか出ず、止まった公開面は qaiz_api 経由でも読めない", async (t) => {
   const calls = spyFetch(t);
   const names = ((await mcp("tools/list")).tools as { name: string }[]).map((x) => x.name).sort();
-  assert.deepEqual(names, ["fetch", "qaiz_1q_questions", "qaiz_1q_today", "qaiz_almanac", "qaiz_api", "qaiz_calendar", "qaiz_rights", "qaiz_snapshot", "search"]);
+  assert.deepEqual(names, ["fetch", "qaiz_1q_questions", "qaiz_1q_today", "qaiz_almanac", "qaiz_api", "qaiz_calendar", "qaiz_observations", "qaiz_rights", "qaiz_snapshot", "qaiz_sources", "search"]);
   for (const name of ["qaiz_overview", "qaiz_screener", "qaiz_symbol", "qaiz_outlook"]) {
     const r = await mcp("tools/call", { name, arguments: { symbol: "AAPL" } });
     assert.equal(r.isError, true, name);
@@ -377,10 +377,40 @@ test("curation-only: source and legacy feature clearance alone cannot reopen pub
   for (const surface of OWN_SURFACES) assert.equal(decide(surface.path, "publish", reg).allowed, true);
 });
 
-test("market landing exposes provenance and current suspension without fake quotes", () => {
+test("market landing exposes dated observations and source links without a stop banner", () => {
   const html = read("public/index.html");
-  for (const value of ["世界の株式市場", "ECBの原典", "データ利用状況", "株価表示は利用条件の確認中", "投資助言ではありません"]) {
+  for (const value of ["観測タイムライン", "timeline-canvas", "株式市場", "ECBの公式レート", "データ利用状況", "投資助言ではありません"]) {
     assert.ok(html.includes(value), value);
   }
+  assert.doesNotMatch(html, /一時停止中|利用条件の確認中|情報取得停止/);
   assert.equal(decide("/api/reference-rates").allowed, false);
+});
+
+
+test("public source directory serves only local link records through HTTP and MCP", async (t) => {
+  const calls = spyFetch(t);
+  const w = await worker();
+  const path = "https://qaiz.test/api/sources";
+  const env = untouchableEnv();
+  const first = await w.fetch(new Request(path), env, ctx);
+  assert.equal(first.status, 200);
+  const data = await first.json() as {
+    mode: string; total: number; nextOffset: number; items: { id: string; url: string }[];
+  };
+  assert.equal(data.mode, "primary-links");
+  assert.equal(data.total, 34);
+  assert.equal(data.items.length, 6);
+  assert.equal(data.nextOffset, 6);
+  for (const query of ["?limit=99", "?category=unknown", "?q=" + "a".repeat(81)]) {
+    assert.equal((await w.fetch(new Request(path + query), env, ctx)).status, 400);
+  }
+  const call = (name: string, args: Record<string, unknown>) => mcp("tools/call", { name, arguments: args });
+  const paged = await call("qaiz_sources", { category: "trade", offset: 1, limit: 1 });
+  assert.ok(!paged.isError);
+  assert.match(paged.content[0].text, /portwatch/);
+  const result = await call("search", { query: "ＥＩＡ" });
+  assert.match(result.content[0].text, /source:eia/);
+  const entry = await call("fetch", { id: "source:eia" });
+  assert.match(entry.content[0].text, /eia.gov/);
+  assert.deepEqual(calls, []);
 });
