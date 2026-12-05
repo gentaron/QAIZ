@@ -382,6 +382,6 @@ test("権利台帳: 実在しない日付・未来日付・不正な確認者や
     assert.equal(sourceAllows({ ...valid, reviewedAt }, "collect"), false, reviewedAt);
   }
   for (const invalid of [{ reviewer: 123 }, { evidence: "contract" }, { evidence: [false] }, { reviewedAt: 42 }]) {
-    assert.equal(sourceAllows({ ...valid, ...invalid } as SourceRights, "collect"), false);
+    assert.equal(sourceAllows({ ...valid, ...invalid } as unknown as SourceRights, "collect"), false);
   }
 });
