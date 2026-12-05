@@ -129,3 +129,7 @@ EU AI Act 第 50 条)。
 目的は一般情報のキュレーションと記述的市場観測。投資助言、売買・保有推奨、投資戦略、勧誘・仲介を提供しない。すべての第三者データ公開面は、出所の許諾や旧機能の確認とは独立した `features["public-curation:<path>"]` を要求する。初期値は全て blocked。旧出力に含まれる推奨・目標価格・ランキング・売買評価はそのまま公開しない。再設計された非推奨の出力について、適用法、データ権利、帰属、保存、個人情報、AI 透明性、利益相反、対象地域、公開キャッシュ、下流経路を運営者が確認し、必要に応じ専門家に相談する。単なる名称変更・免責・無料提供は審査の代替にならない。全法域への適法性の認証ではない。
 
 参考: [Malaysia SC guidance](https://www.sc.com.my/resources/media/media-release/sc-issues-guidance-for-finfluencers)、[ESMA investment recommendations](https://www.esma.europa.eu/press-news/esma-news/requirements-when-posting-investments-recommendations-social-media)、[ASIC online financial discussion](https://www.asic.gov.au/regulatory-resources/financial-services/giving-financial-product-advice/discussing-financial-products-and-services-online)。
+
+### 確認日の整合性
+
+確認日は実在する UTC 暦日で、将来日ではないこと。確認者・証拠の型も Worker と研究ラボで検証し、不正な記録は許諾として扱わない。これは許諾の真偽を認証するものではない。所有者の確認は引き続き必須。
