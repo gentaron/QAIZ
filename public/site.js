@@ -172,7 +172,6 @@
 
   function prepareTheme() {
     const picker = $("#theme-choice");
-    if (!picker) return;
     const choices = ["system", "light", "dark"];
     const root = document.documentElement;
     let theme = "system";
@@ -185,6 +184,7 @@
       else root.dataset.theme = value;
     };
     apply(theme);
+    if (!picker) return;
     picker.value = theme;
     picker.closest("label").hidden = false;
     picker.addEventListener("change", () => {
