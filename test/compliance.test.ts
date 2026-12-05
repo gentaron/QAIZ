@@ -377,11 +377,12 @@ test("curation-only: source and legacy feature clearance alone cannot reopen pub
   for (const surface of OWN_SURFACES) assert.equal(decide(surface.path, "publish", reg).allowed, true);
 });
 
-test("market landing exposes provenance and current suspension without fake quotes", () => {
+test("market landing exposes dated observations and source links without a stop banner", () => {
   const html = read("public/index.html");
-  for (const value of ["世界の株式市場", "ECBの原典", "データ利用状況", "株価表示は利用条件の確認中", "投資助言ではありません"]) {
+  for (const value of ["観測タイムライン", "timeline-canvas", "株式市場", "ECBの公式レート", "データ利用状況", "投資助言ではありません"]) {
     assert.ok(html.includes(value), value);
   }
+  assert.doesNotMatch(html, /一時停止中|利用条件の確認中|情報取得停止/);
   assert.equal(decide("/api/reference-rates").allowed, false);
 });
 

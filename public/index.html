@@ -2,136 +2,113 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="一般情報のキュレーションと市場観測の研究ノート。投資助言・売買推奨ではありません。">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="世界の株式市場、参考為替、一次資料の観測を確認するQAIZのダッシュボード。">
 <meta name="robots" content="index,follow">
-<title>QAIZ | 世界の市場観測</title>
+<title>QAIZ | 世界市場</title>
 <link rel="icon" type="image/png" sizes="64x64" href="/qaiz-favicon.png?v=2">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="/site.css">
 <script src="/site.js" defer></script>
 </head>
-<body class="dashboard-page">
+<body class="market-dashboard">
 <a class="skip" href="#content">本文へ</a>
-<header class="top">
-  <div class="top-inner">
-    <a class="brand" href="/">QAIZ<small>1Q</small></a>
-    <nav class="nav" aria-label="サイト案内">
-      <a href="/" aria-current="page">ダッシュボード</a>
-      <a href="#markets">株式市場</a>
-      <a href="#reference-rates">参考為替</a>
-      <a href="#observations">世界の観測</a>
-      <a href="#source-directory">一次資料</a>
-      <a href="/almanac">暦と予定</a>
+<header class="market-header">
+  <div class="market-shell">
+    <div class="market-header-row">
+      <a class="market-logo" href="/" aria-label="QAIZ ホーム">QAIZ</a>
+      <label class="market-theme theme-picker" hidden><span class="sr-only">テーマ</span><select id="theme-choice">
+        <option value="system">自動</option>
+        <option value="light">ライト</option>
+        <option value="dark">ダーク</option>
+      </select></label>
+    </div>
+    <nav aria-label="ダッシュボード" class="market-nav">
+      <a href="#overview" aria-current="location">概要</a>
+      <a href="#markets">市場</a>
+      <a href="#observations">観測</a>
+      <a href="#source-directory">資料</a>
     </nav>
-    <label class="theme-picker" hidden>表示<select id="theme-choice">
-      <option value="system">端末に合わせる</option>
-      <option value="light">ライト</option>
-      <option value="dark">ダーク</option>
-    </select></label>
   </div>
 </header>
-<main id="content">
-<section class="dashboard-intro">
-  <div>
-    <h1>世界市場ダッシュボード</h1>
-    <p>株式市場の原典、為替、政策・技術・科学の観測を確認できます。</p>
-  </div>
-  <a href="/rights" class="dashboard-util">データ利用状況</a>
-</section>
-<div class="dashboard-stats" aria-label="観測の範囲">
-  <a href="#markets"><span>株式市場の公式リンク</span><strong>6</strong></a>
-  <a href="#source-directory"><span>一次資料</span><strong id="dashboard-source-count">—</strong></a>
-  <a href="#observations"><span>Undercurrent 観測</span><strong id="dashboard-observation-count">—</strong></a>
-</div>
-<div class="dashboard-top">
-  <section class="dash-panel" aria-labelledby="coverage-heading">
-    <div class="dash-heading">
-      <h2 id="coverage-heading">一次資料の内訳</h2>
-      <span class="dash-tag">分野別・件数</span>
-    </div>
-    <div id="coverage-chart" aria-live="polite"><p>資料一覧を読み込んでいます。</p></div>
-    <p class="small muted">件数はQAIZの資料ディレクトリに登録したリンク数です。</p>
-  </section>
-  <section id="observations" class="dash-panel" aria-labelledby="world-heading">
-    <div class="dash-heading">
-      <h2 id="world-heading">世界の観測</h2>
-      <span class="dash-tag">Undercurrent</span>
-    </div>
-    <p id="observation-status" class="small muted" role="status">観測の供給状況を確認しています。</p>
-    <div id="observation-list"></div>
-    <a href="https://seoaiweb.netlify.app/" rel="noreferrer" class="small">供給元を開く</a>
-  </section>
-</div>
 
-<section id="markets" class="market-section" aria-labelledby="markets-heading">
-  <div class="section-heading">
-    <div><h2 id="markets-heading">世界の株式市場</h2>
-    <p>取引所の公式ページで、株価・指数と表示時点を確認できます。</p></div>
-    <a href="/rights">データ利用状況</a>
-  </div>
-  <div class="cards market-grid">
-    <article class="card"><p class="small muted">米国</p><h3><a href="https://www.nasdaq.com/market-activity" rel="noreferrer">Nasdaq</a></h3><p>米国の個別銘柄・指数</p></article>
-    <article class="card"><p class="small muted">日本</p><h3><a href="https://www.jpx.co.jp/english/markets/indices/index.html" rel="noreferrer">日本取引所グループ</a></h3><p>TOPIXなどの株価指数</p></article>
-    <article class="card"><p class="small muted">英国</p><h3><a href="https://www.londonstockexchange.com/en/indices/ftse-100" rel="noreferrer">London Stock Exchange</a></h3><p>FTSE 100構成銘柄・指数</p></article>
-    <article class="card"><p class="small muted">欧州</p><h3><a href="https://live.euronext.com/en/products/equities/list" rel="noreferrer">Euronext</a></h3><p>複数市場の欧州上場銘柄</p></article>
-    <article class="card"><p class="small muted">香港</p><h3><a href="https://www.hkex.com.hk/Market-Data/Securities-Prices/Equities?sc_lang=en" rel="noreferrer">HKEX</a></h3><p>香港上場銘柄の株価</p></article>
-    <article class="card"><p class="small muted">インド</p><h3><a href="https://www.nseindia.in/market-data/live-equity-market" rel="noreferrer">NSE India</a></h3><p>インドの株式市場</p></article>
-  </div>
-  <p class="small muted">QAIZ内の株価表示は利用条件の確認中です。各市場を比較する際は、現地の取引日、通貨、表示遅延を揃えて確認してください。</p>
-</section>
-<section id="reference-rates" class="card" aria-labelledby="reference-heading">
-  <div class="section-heading">
-    <div><h2 id="reference-heading">ユーロ参考為替レート</h2>
-    <p>1ユーロあたりのUSD・JPY・GBP・CHF・MYR。観測日と前回公表比を表示します。</p></div>
-    <a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html" rel="noreferrer">ECBの原典</a>
-  </div>
-  <div id="reference-rate-table" aria-live="polite"><p class="muted">表示状況を確認しています。</p></div>
-  <noscript><p>最新の公表値はECBの原典から確認できます。</p></noscript>
-</section>
-<section id="source-directory" aria-labelledby="source-heading">
-  <h2 id="source-heading">一次資料を探す</h2>
-  <p>分野や発行元から公式資料を探せます。各カードは対象分野と確認できる項目を示します。</p>
-  <form id="source-filter" class="source-filter" hidden>
-    <label>分野<select id="source-category"><option value="">すべて</option></select></label>
-    <label>検索<input id="source-query" type="search" maxlength="80" placeholder="発行元・国・内容"></label>
-    <button type="submit">検索</button>
-  </form>
-  <p id="source-status" class="small muted" role="status">資料一覧を準備しています。</p>
-  <div id="source-results" class="cards"></div>
-  <div class="source-controls">
-    <button id="source-prev" type="button" disabled>前へ</button>
-    <button id="source-next" type="button" disabled>次へ</button>
-    <a href="/api/sources">資料一覧のJSON</a>
-  </div>
-</section>
-<section id="one-question" class="card" aria-labelledby="one-question-heading">
-<h2 id="one-question-heading">今日の問い</h2>
-<div id="question" aria-live="polite"><p>観測の状況を確認しています。</p></div>
-<noscript><p>今日の問いは<a href="/api/1q/today">JSON</a>で確認できます。</p></noscript>
-<p><a href="/api/1q/questions">候補と根拠のデータ</a></p>
-</section>
+<main id="content" class="market-shell">
+  <section id="overview" aria-labelledby="overview-heading">
+    <div class="market-heading"><h1 id="overview-heading">世界市場</h1><a href="/almanac">公表予定</a></div>
+    <section class="market-panel timeline-card" aria-labelledby="timeline-heading">
+      <div class="panel-heading">
+        <div><h2 id="timeline-heading">観測タイムライン</h2><p id="timeline-period" class="panel-subtitle">公表・予定の日付を集計</p></div>
+        <div class="segmented" id="timeline-range" role="group" aria-label="表示期間" hidden>
+          <button type="button" data-window="14" aria-pressed="true">14日</button>
+          <button type="button" data-window="30" aria-pressed="false">30日</button>
+        </div>
+      </div>
+      <div class="timeline-count"><strong id="timeline-count">—</strong><span>件</span></div>
+      <canvas id="timeline-canvas" role="img" aria-label="公表済みと予定の観測件数を日別に示すグラフ" hidden></canvas>
+      <p id="timeline-empty" class="state-copy">日付のある観測を読み込んでいます。</p>
+      <div class="timeline-legend" id="timeline-legend" hidden><span class="legend-report">公表済み</span><span class="legend-schedule">予定・結果未確認</span></div>
+      <details class="timeline-values" id="timeline-values" hidden><summary>日別の件数</summary><ul id="timeline-values-list"></ul></details>
+      <noscript><p class="state-copy"><a href="/api/observations">日付付きの観測一覧</a></p></noscript>
+    </section>
+    <div class="market-summary">
+      <a href="#markets"><strong>6</strong><span>株式市場</span></a>
+      <a href="#observations"><strong id="dashboard-observation-count">—</strong><span>公開観測</span></a>
+      <a href="#source-directory"><strong id="dashboard-source-count">—</strong><span>一次資料</span></a>
+    </div>
+  </section>
 
-<section class="card"><p class="eyebrow">Philosophy / Daily life</p><h2><a href="/philosophy">思考と人生哲学</a></h2><p>自然・自由・慈愛・智慧・実践。生命と時間の有限性を根底に、AI時代をどう生きるかを考える八つの原則。</p></section>
-<h2>公開ライブラリ</h2>
-<div class="cards">
-<article class="card"><p class="eyebrow">Calendar</p><h3><a href="/almanac">暦と予定</a></h3><p>天文計算と手動登録の公表予定。一次資料でご確認ください。</p></article>
-<article class="card"><p class="eyebrow">Methods</p><h3><a href="/methodology">観測と検証</a></h3><p>データの欠損、観測と仮説の区別、検証の方針。</p></article>
-<article class="card"><p class="eyebrow">Data rights</p><h3><a href="/rights">公開状況・利用方針</a></h3><p>利用条件の確認状態と停止中の機能。</p></article>
-<article class="card"><p class="eyebrow">Governance</p><h3><a href="/legal/">規約・プライバシー</a></h3><p>利益相反、免責事項、訂正・削除の窓口。</p></article>
-</div>
-<h2>公開境界</h2>
-<div class="cards"><article class="card"><h3>公開対象</h3><p>自前の説明、計算、方法論。第三者データは用途別の確認と審査が必要です。</p></article><article class="card"><h3>停止対象</h3><p>QAIZ内の株価・財務の表示、旧データの再配信、売買評価、ランキング、外部ニュース・SNSの自動取得。</p></article></div>
-<p class="muted small">一般情報のキュレーションと記述的市場観測です。投資助言ではありません。<a href="/legal/contact">訂正・削除の依頼</a></p>
+  <div class="markets-layout">
+    <section id="markets" class="market-panel" aria-labelledby="markets-heading">
+      <div class="panel-heading"><h2 id="markets-heading">株式市場</h2><span class="panel-tag">公式相場</span></div>
+      <ul class="exchange-list">
+        <li><a href="https://www.nasdaq.com/market-activity" rel="noreferrer"><span class="market-code">US</span><span><strong>Nasdaq</strong><small>米国</small></span></a></li>
+        <li><a href="https://www.jpx.co.jp/english/markets/indices/index.html" rel="noreferrer"><span class="market-code">JP</span><span><strong>日本取引所グループ</strong><small>日本</small></span></a></li>
+        <li><a href="https://www.londonstockexchange.com/en/indices/ftse-100" rel="noreferrer"><span class="market-code">UK</span><span><strong>London Stock Exchange</strong><small>英国</small></span></a></li>
+        <li><a href="https://live.euronext.com/en/products/equities/list" rel="noreferrer"><span class="market-code">EU</span><span><strong>Euronext</strong><small>欧州</small></span></a></li>
+        <li><a href="https://www.hkex.com.hk/Market-Data/Securities-Prices/Equities?sc_lang=en" rel="noreferrer"><span class="market-code">HK</span><span><strong>HKEX</strong><small>香港</small></span></a></li>
+        <li><a href="https://www.nseindia.in/market-data/live-equity-market" rel="noreferrer"><span class="market-code">IN</span><span><strong>NSE India</strong><small>インド</small></span></a></li>
+      </ul>
+    </section>
+    <section id="reference-rates" class="market-panel" aria-labelledby="reference-heading">
+      <div class="panel-heading"><h2 id="reference-heading">ユーロ参考為替</h2><span class="panel-tag">ECB</span></div>
+      <p class="panel-subtitle">1 EURあたりの参考レート</p>
+      <div id="reference-rate-table" hidden></div>
+      <a class="market-action" href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html" rel="noreferrer">ECBの公式レートを見る</a>
+    </section>
+  </div>
+
+  <section id="observations" class="market-panel" aria-labelledby="world-heading">
+    <div class="panel-heading"><h2 id="world-heading">世界の観測</h2><a class="panel-tag" href="https://seoaiweb.netlify.app/" rel="noreferrer">Undercurrent</a></div>
+    <p id="observation-status" class="panel-subtitle" role="status">観測を読み込んでいます。</p>
+    <div id="observation-filters" class="observation-filters" role="group" aria-label="観測の分野" hidden></div>
+    <div id="observation-list" class="market-observations"></div>
+  </section>
+
+  <section id="source-directory" class="market-panel" aria-labelledby="source-heading">
+    <div class="panel-heading"><h2 id="source-heading">一次資料</h2><a class="panel-tag" href="/api/sources">JSON</a></div>
+    <form id="source-filter" class="market-source-form" hidden>
+      <label><span>分野</span><select id="source-category"><option value="">すべて</option></select></label>
+      <label><span>検索</span><input id="source-query" type="search" maxlength="80" placeholder="発行元・国・内容"></label>
+      <button type="submit">検索</button>
+    </form>
+    <p id="source-status" class="panel-subtitle" role="status">資料を読み込んでいます。</p>
+    <div id="source-results" class="market-sources"></div>
+    <div class="source-controls">
+      <button id="source-prev" type="button" disabled>前へ</button>
+      <button id="source-next" type="button" disabled>次へ</button>
+    </div>
+  </section>
+
+  <section id="one-question" class="market-panel" aria-labelledby="one-question-heading">
+    <div class="panel-heading"><h2 id="one-question-heading">今日の問い</h2></div>
+    <div id="question" aria-live="polite"></div>
+    <p><a href="/api/1q/questions">候補と根拠</a></p>
+  </section>
 </main>
-<footer class="foot">
-  <div class="foot-inner">
-    <span>QAIZ — Genesis Vault の研究ノート</span>
-    <a href="/legal/disclaimer">投資助言ではありません</a>
-    <a href="/legal/terms">利用規約</a>
-    <a href="/legal/privacy">プライバシー</a>
-    <a href="/legal/contact">訂正・削除の依頼</a>
-    <a href="/rights">権利台帳</a>
+<footer class="market-footer">
+  <div class="market-shell">
+    <p>QAIZ · 記述的な市場観測。投資助言ではありません。</p>
+    <nav aria-label="関連ページ"><a href="/almanac">暦と予定</a><a href="/methodology">方法論</a><a href="/rights">データ利用状況</a><a href="/legal/">利用方針</a><a href="/philosophy">思考と人生哲学</a></nav>
   </div>
 </footer>
 </body>

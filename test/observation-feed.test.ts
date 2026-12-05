@@ -68,3 +68,12 @@ test("trade and energy observations pass through the public relay", () => {
   }));
   assert.deepEqual(parseObservationFeed({ ...feed, items }, now).items.map((item) => item.category), ["trade", "energy"]);
 });
+
+test("publication dates are preserved while unknown dates stay missing and future claims are rejected", () => {
+  const now = new Date("2026-12-06T00:00:00Z");
+  const entry = { ...feed.items[0], state: "published", eventEndOn: null };
+  const observed = (publishedOn?: string) => ({ ...feed, items: [{ ...entry, publishedOn }] });
+  assert.equal(parseObservationFeed(observed("2026-12-02"), now).items[0].publishedOn, "2026-12-02");
+  assert.equal(parseObservationFeed(observed(), now).items[0].publishedOn, null);
+  assert.throws(() => parseObservationFeed(observed("2026-12-07"), now), /future publication date/);
+});

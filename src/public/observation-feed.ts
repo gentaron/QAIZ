@@ -13,6 +13,7 @@ type Observation = {
   summary: string;
   nextCheck: string;
   eventEndOn: string | null;
+  publishedOn: string | null;
   publisher: string;
   url: string;
 };
@@ -46,6 +47,8 @@ function observation(value: unknown, today: string): Observation {
   const url = new URL(text(row.url, 350));
   if (url.protocol !== "https:" || url.username || url.password || url.port) throw new Error("invalid source URL");
   const end = row.state === "scheduled" ? date(row.eventEndOn) : null;
+  const publishedOn = row.publishedOn == null ? null : date(row.publishedOn);
+  if (publishedOn && publishedOn > today) throw new Error("future publication date");
   return {
     id, category,
     state: end && end < today ? "pending-confirmation" : row.state,
@@ -53,6 +56,7 @@ function observation(value: unknown, today: string): Observation {
     summary: text(row.summary, 360),
     nextCheck: text(row.nextCheck, 360),
     eventEndOn: end,
+    publishedOn,
     publisher: text(row.publisher, 80),
     url: url.href,
   };
