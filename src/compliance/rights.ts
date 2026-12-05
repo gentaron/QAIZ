@@ -71,8 +71,12 @@ export function activeRegistry(): RightsRegistry {
 
 /** 確認の記録が揃っているか。cleared と書いてあるだけでは通さない */
 function reviewed(x: { reviewer: string | null; reviewedAt: string | null; evidence: string[] }): boolean {
-  return !!x.reviewer?.trim() && !!x.reviewedAt && /^\d{4}-\d{2}-\d{2}$/.test(x.reviewedAt) &&
-    Array.isArray(x.evidence) && x.evidence.some((e) => typeof e === "string" && e.trim().length > 0);
+  if (typeof x.reviewer !== "string" || !x.reviewer.trim() ||
+      typeof x.reviewedAt !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(x.reviewedAt) ||
+      !Array.isArray(x.evidence) || !x.evidence.some((e) => typeof e === "string" && e.trim())) return false;
+  const date = new Date(x.reviewedAt + "T00:00:00Z");
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === x.reviewedAt &&
+    x.reviewedAt >= "0001-01-01" && x.reviewedAt <= new Date().toISOString().slice(0, 10);
 }
 
 export function sourceCleared(s: SourceRights | undefined): boolean {

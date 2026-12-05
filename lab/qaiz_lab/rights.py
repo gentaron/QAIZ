@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import re
+from datetime import UTC, date, datetime
 from functools import lru_cache
 from pathlib import Path
 
@@ -27,10 +28,19 @@ def load_registry(path: str | None = None) -> dict:
 
 
 def _reviewed(x: dict) -> bool:
-    reviewer = (x.get("reviewer") or "").strip()
-    reviewed_at = x.get("reviewedAt") or ""
-    evidence = [e for e in (x.get("evidence") or []) if isinstance(e, str) and e.strip()]
-    return bool(reviewer) and bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", reviewed_at)) and bool(evidence)
+    reviewer = x.get("reviewer")
+    reviewed_at = x.get("reviewedAt")
+    evidence = x.get("evidence")
+    if not isinstance(reviewer, str) or not reviewer.strip():
+        return False
+    if not isinstance(reviewed_at, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", reviewed_at):
+        return False
+    if not isinstance(evidence, list) or not any(isinstance(e, str) and e.strip() for e in evidence):
+        return False
+    try:
+        return date.fromisoformat(reviewed_at) <= datetime.now(UTC).date()
+    except ValueError:
+        return False
 
 
 def allows(source: dict | None, use: str = "collect") -> bool:
@@ -48,8 +58,8 @@ def allows(source: dict | None, use: str = "collect") -> bool:
 
 
 def find(source_id: str, registry: dict | None = None) -> dict | None:
-    reg = registry or load_registry()
-    return next((s for s in reg["sources"] if s["id"] == source_id), None)
+    reg = load_registry() if registry is None else registry
+    return next((s for s in reg.get("sources", []) if isinstance(s, dict) and s.get("id") == source_id), None)
 
 
 def require(source_id: str, use: str = "collect", registry: dict | None = None) -> None:
