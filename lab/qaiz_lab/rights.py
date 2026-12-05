@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from functools import lru_cache
 from pathlib import Path
 
@@ -38,7 +38,7 @@ def _reviewed(x: dict) -> bool:
     if not isinstance(evidence, list) or not any(isinstance(e, str) and e.strip() for e in evidence):
         return False
     try:
-        return date.fromisoformat(reviewed_at) <= datetime.now(timezone.utc).date()
+        return date.fromisoformat(reviewed_at) <= datetime.now(UTC).date()
     except ValueError:
         return False
 
