@@ -373,3 +373,15 @@ test("maintenance notice: visible reason, apology and local static mascot", () =
   assert.equal(mascot.slice(0, 4), "RIFF");
   assert.equal(mascot.slice(8, 12), "WEBP");
 });
+
+test("権利台帳: 実在しない日付・未来日付・不正な確認者や証拠は拒否", () => {
+  const valid = { ...REGISTRY.sources[0], licenseStatus: "cleared" as const, automatedAccess: "allowed" as const,
+    reviewer: "owner", reviewedAt: "2024-02-29", evidence: ["contract reference"] };
+  assert.equal(sourceAllows(valid, "collect"), true);
+  for (const reviewedAt of ["2025-02-29", "2026-02-30", "2026-13-01", "0000-01-01", "9999-01-01"]) {
+    assert.equal(sourceAllows({ ...valid, reviewedAt }, "collect"), false, reviewedAt);
+  }
+  for (const invalid of [{ reviewer: 123 }, { evidence: "contract" }, { evidence: [false] }, { reviewedAt: 42 }]) {
+    assert.equal(sourceAllows({ ...valid, ...invalid } as SourceRights, "collect"), false);
+  }
+});
