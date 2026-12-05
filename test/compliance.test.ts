@@ -317,8 +317,8 @@ test("静的: public/ は自前のページだけ。旧ダッシュボードと�
         text.includes('if (report?.open !== true)');
       assert.ok(decide(p).allowed || p === "/api/mcp" || checkedInUi, `${f} が止めた公開面を参照している: ${p}`);
     }
-    const withoutAnchors = text.replace(/<a\b[^>]*?\bhref="(https:\/\/[^"]+)"[^>]*>/gi, (tag, url) =>
-      verifiedLinks.has(url) ? "" : tag);
+    const withoutAnchors = text.replace(/<a\b[^>]*?\bhref="(https:\/\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/gi,
+      (anchor, url, caption) => verifiedLinks.has(url) ? (caption === url ? "" : caption) : anchor);
     assert.doesNotMatch(withoutAnchors, /https?:\/\/[a-z0-9.-]+\.[a-z]{2,}/i, `${f} に審査対象外の外部 URL がある`);
   }
   for (const f of ["index.html", "legal/terms.html", "legal/privacy.html", "legal/disclaimer.html", "legal/contact.html", "rights.html"]) {
