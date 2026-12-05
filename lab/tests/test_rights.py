@@ -47,3 +47,15 @@ def test_require_blocks_before_network(monkeypatch):
 def test_unknown_source_is_blocked():
     with pytest.raises(rights.RightsNotClearedError):
         rights.require("does-not-exist")
+
+@pytest.mark.parametrize("reviewed_at", ["2025-02-29", "2026-02-30", "2026-13-01", "0000-01-01", "9999-01-01"])
+def test_invalid_review_dates_fail_closed(reviewed_at):
+    assert not rights.allows(dict(_cleared(rights.find("jquants")), reviewedAt=reviewed_at))
+
+
+def test_malformed_review_fields_and_explicit_empty_registry():
+    valid = dict(_cleared(rights.find("jquants")), reviewedAt="2024-02-29")
+    assert rights.allows(valid)
+    for changes in ({"reviewer": 123}, {"evidence": "contract"}, {"evidence": [False]}, {"reviewedAt": 42}):
+        assert not rights.allows(dict(valid, **changes))
+    assert rights.find("jquants", {}) is None
