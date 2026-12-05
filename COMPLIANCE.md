@@ -129,3 +129,9 @@ EU AI Act 第 50 条)。
 目的は一般情報のキュレーションと記述的市場観測。投資助言、売買・保有推奨、投資戦略、勧誘・仲介を提供しない。すべての第三者データ公開面は、出所の許諾や旧機能の確認とは独立した `features["public-curation:<path>"]` を要求する。初期値は全て blocked。旧出力に含まれる推奨・目標価格・ランキング・売買評価はそのまま公開しない。再設計された非推奨の出力について、適用法、データ権利、帰属、保存、個人情報、AI 透明性、利益相反、対象地域、公開キャッシュ、下流経路を運営者が確認し、必要に応じ専門家に相談する。単なる名称変更・免責・無料提供は審査の代替にならない。全法域への適法性の認証ではない。
 
 参考: [Malaysia SC guidance](https://www.sc.com.my/resources/media/media-release/sc-issues-guidance-for-finfluencers)、[ESMA investment recommendations](https://www.esma.europa.eu/press-news/esma-news/requirements-when-posting-investments-recommendations-social-media)、[ASIC online financial discussion](https://www.asic.gov.au/regulatory-resources/financial-services/giving-financial-product-advice/discussing-financial-products-and-services-online)。
+
+## 世界の市場観測の再開候補
+
+トップは取引所の公式ページへの手動リンクを掲載する。サイト側はリンク先の株価、本文、画像を取り込まない。株価の内製表示や計算に進むときは、取引所・商品・地域、日次終値／遅延／リアルタイム、外部表示・再配布・キャッシュ・派生指標を契約単位で確認する。例として [Twelve Dataの終値データ条件](https://support.twelvedata.com/en/articles/12682324-end-of-day-eod-pricing-market-data) は、外部のエンドユーザー向け配布に追加の権利または書面契約が必要としている。契約・有料利用・データ取得は開始していない。
+
+ECBの参考為替は、独立した候補 `ecb-reference-rates` と `public-curation:/api/reference-rates` に登録。実装は [ECBデータAPI](https://data.ecb.europa.eu/help/api/data) の EXR の5通貨・各2観測に固定し、接続先や対象はリクエストで指定できない。取引レートや旧FXの予測と混ぜない。[ECBの転載条件](https://www.ecb.europa.eu/services/using-our-site/disclaimer/html/index.en.html) と [参考値の利用方針](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html) を出発点に、APIでの自動取得、正確な表示、前回比の算出、15分キャッシュ、公開形態、帰属表示、第三者データ例外を所有者が確認する。両方の審査が揃うまでは数値を取得せず、APIは451。MCP配布は引き続き停止。

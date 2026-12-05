@@ -146,6 +146,7 @@ export const OWN_SURFACES: readonly Surface[] = [
 
 export const SURFACES: readonly Surface[] = [
   ...OWN_SURFACES,
+  { path: "/api/reference-rates", label: "ECB公表のユーロ参考為替レート", sources: ["ecb-reference-rates"] },
   { path: "/api/universe", label: "ユニバース", sources: MARKET },
   { path: "/api/meta", label: "収集の状態", sources: MARKET },
   { path: "/api/sectors", label: "地域×セクター集計", sources: MARKET },

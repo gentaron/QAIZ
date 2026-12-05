@@ -1,5 +1,5 @@
 /*
- * QAIZ の静的ページ用スクリプト。自前の API (/api/almanac・/api/calendar・/api/compliance・/api/1q/today) だけを読む。
+ * QAIZ の静的ページ用スクリプト。同一オリジンの API を読む。
  * API の文字列はテキストノードとしてしか入れない (HTML として解釈させない)。
  */
 (() => {
@@ -170,6 +170,39 @@
     } catch (e) { fail(box, e); }
   }
 
+  async function renderReferenceRates() {
+    const box = $("#reference-rate-table");
+    if (!box) return;
+    try {
+      const rights = await getJson("/api/compliance");
+      const report = rights.surfaces?.find((surface) => surface.path === "/api/reference-rates");
+      if (report?.open !== true) {
+        box.replaceChildren(el("p", { class: "muted" },
+          "QAIZ内での表示は利用条件と公開の審査待ちです。ECBの原典で公表値をご覧ください。"));
+        return;
+      }
+      const data = await getJson("/api/reference-rates");
+      if (data.schema !== "qaiz.reference-rates/1" || !Array.isArray(data.rates)) throw new Error("invalid response");
+      const number = new Intl.NumberFormat("ja-JP", { maximumFractionDigits: 6 });
+      const change = new Intl.NumberFormat("ja-JP", { signDisplay: "exceptZero", maximumFractionDigits: 2 });
+      const headings = ["通貨", "1 EUR", "観測日", "前回公表日", "前回比", "状態"];
+      box.replaceChildren(el("div", { class: "table-wrap" }, el("table", {},
+        el("thead", {}, el("tr", {}, headings.map((label) => el("th", { scope: "col" }, label)))),
+        el("tbody", {}, data.rates.map((row) => el("tr", {},
+          el("th", { scope: "row" }, row.currency),
+          el("td", {}, Number.isFinite(row.rate) ? number.format(row.rate) : "—"),
+          el("td", {}, row.observedOn ?? "—"),
+          el("td", {}, row.previousObservedOn ?? "—"),
+          el("td", {}, Number.isFinite(row.changePct) ? change.format(row.changePct) + "%" : "—"),
+          el("td", {}, row.rate === null ? "欠損" : row.stale ? "公表から5日超" : "公表値"),
+        ))),
+      )), el("p", { class: "small muted" }, "取得 ", jst(data.retrievedAt), " (JST) · 出典 ",
+        safeLink(data.source?.url, data.source?.name), " · 参考値"));
+    } catch {
+      box.replaceChildren(el("p", { class: "muted" }, "参考値の取得状況を確認できません。ECBの原典でご確認ください。"));
+    }
+  }
+
   async function renderQuestion() {
     const box = $("#question");
     if (!box) return;
@@ -196,6 +229,7 @@
     } catch (e) { fail(box, e); }
   }
 
+  renderReferenceRates();
   renderQuestion();
   renderStatus();
   renderAlmanac();

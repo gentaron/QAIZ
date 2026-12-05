@@ -1,3 +1,4 @@
+import { fetchEcbReference } from "./market/ecb-reference.ts";
 import {
   GICS_SECTORS,
   INDUSTRY_GROUPS,
@@ -257,6 +258,14 @@ async function handleApi(
   url: URL
 ): Promise<Response> {
   const path = url.pathname;
+
+  if (path === "/api/reference-rates") {
+    if (request.method !== "GET") return json({ error: "method not allowed" }, 405);
+    return cached(new Request(url.origin + path), ctx, 900, async () => {
+      try { return json(await fetchEcbReference(), 200, 900); }
+      catch { return json({ error: "reference rates unavailable" }, 502); }
+    });
+  }
 
   if (path === "/api/fx" && request.method === "GET") {
     const now = Date.now();
