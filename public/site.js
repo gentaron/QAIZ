@@ -162,7 +162,7 @@
     try {
       const r = await getJson("/api/compliance");
       const open = r.summary?.surfacesOpen ?? [];
-      const own = ["/api/health", "/api/compliance", "/api/almanac", "/api/calendar", "/api/1q/today", "/api/1q/questions"];
+      const own = ["/api/sources", "/api/health", "/api/compliance", "/api/almanac", "/api/calendar", "/api/1q/today", "/api/1q/questions"];
       const market = open.filter((p) => !own.includes(p));
       box.replaceChildren(el("p", {}, market.length
         ? `許諾を確認したデータによる公開面: ${market.join(", ")}`
@@ -231,6 +231,77 @@
 
   renderReferenceRates();
   renderQuestion();
+  async function renderSourceDirectory() {
+    const root = $("#source-directory");
+    if (!root) return;
+    const form = $("#source-filter");
+    const category = $("#source-category");
+    const query = $("#source-query");
+    const previous = $("#source-prev");
+    const next = $("#source-next");
+    const result = $("#source-results");
+    const status = $("#source-status");
+    const size = 6;
+    let serial = 0;
+    let current = 0;
+    let nextOffset = null;
+    let applied = {};
+
+    const sourceLink = (entry) => {
+      const url = new URL(entry.url);
+      if (url.protocol !== "https:" || url.username || url.password) throw new Error("invalid source link");
+      return el("a", { href: url.href, rel: "noreferrer" }, entry.publisher);
+    };
+
+    async function load(offset) {
+      const request = ++serial;
+      previous.disabled = next.disabled = true;
+      result.setAttribute("aria-busy", "true");
+      try {
+        const params = new URLSearchParams({ ...applied, limit: String(size), offset: String(offset) });
+        const data = await getJson("/api/sources?" + params);
+        if (request !== serial) return;
+        if (data.mode !== "primary-links") throw new Error("unknown directory");
+        if (category.options.length === 1) {
+          for (const topic of data.categories) {
+            category.append(el("option", { value: topic.id }, `${topic.label}（${topic.count}）`));
+          }
+        }
+        form.hidden = false;
+        current = data.offset;
+        nextOffset = data.nextOffset;
+        previous.disabled = current === 0;
+        next.disabled = nextOffset === null;
+        status.textContent = data.items.length
+          ? `${data.total}件中 ${current + 1}〜${current + data.items.length}件 · 確認 ${data.reviewedOn}`
+          : "該当する資料がありません。";
+        const names = new Map(data.categories.map((topic) => [topic.id, topic.label]));
+        result.replaceChildren(...data.items.map((entry) => el("article", { class: "card" },
+          el("p", { class: "small muted" }, `${names.get(entry.category)} · ${entry.region}`),
+          el("h3", {}, sourceLink(entry)),
+          el("p", {}, entry.coverage),
+        )));
+      } catch {
+        if (request !== serial) return;
+        result.replaceChildren();
+        status.textContent = "資料一覧を表示できません。下のJSONリンクで確認できます。";
+      } finally {
+        if (request === serial) result.removeAttribute("aria-busy");
+      }
+    }
+
+    const filter = () => {
+      applied = { category: category.value, q: query.value.trim() };
+      load(0);
+    };
+    form.addEventListener("submit", (event) => { event.preventDefault(); filter(); });
+    category.addEventListener("change", filter);
+    previous.addEventListener("click", () => load(Math.max(0, current - size)));
+    next.addEventListener("click", () => { if (nextOffset !== null) load(nextOffset); });
+    await load(0);
+  }
+
+  renderSourceDirectory();
   renderStatus();
   renderAlmanac();
   renderCalendar();

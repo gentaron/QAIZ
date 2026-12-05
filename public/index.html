@@ -24,6 +24,7 @@
       <a href="/almanac">暦と予定</a>
       <a href="/methodology">方法論</a>
       <a href="/philosophy">思考と人生哲学</a>
+      <a href="#source-directory">一次資料</a>
       <a href="/rights">権利台帳</a>
       <a href="/legal/">規約・方針</a>
     </nav>
@@ -61,6 +62,22 @@
   </div>
   <div id="reference-rate-table" aria-live="polite"><p class="muted">表示状況を確認しています。</p></div>
   <noscript><p>最新の公表値はECBの原典から確認できます。</p></noscript>
+</section>
+<section id="source-directory" aria-labelledby="source-heading">
+  <h2 id="source-heading">一次資料を探す</h2>
+  <p>分野や発行元から公式資料を探せます。各カードは対象分野と確認できる項目を示します。</p>
+  <form id="source-filter" class="source-filter" hidden>
+    <label>分野<select id="source-category"><option value="">すべて</option></select></label>
+    <label>検索<input id="source-query" type="search" maxlength="80" placeholder="発行元・国・内容"></label>
+    <button type="submit">検索</button>
+  </form>
+  <p id="source-status" class="small muted" role="status">資料一覧を準備しています。</p>
+  <div id="source-results" class="cards"></div>
+  <div class="source-controls">
+    <button id="source-prev" type="button" disabled>前へ</button>
+    <button id="source-next" type="button" disabled>次へ</button>
+    <a href="/api/sources">資料一覧のJSON</a>
+  </div>
 </section>
 <section id="one-question" class="card" aria-labelledby="one-question-heading">
 <h2 id="one-question-heading">今日の問い</h2>

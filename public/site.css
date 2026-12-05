@@ -152,3 +152,15 @@ main { padding: 40px 20px 64px; }
 .market-grid .card { margin:0; }
 .market-grid h3 { margin:.3rem 0; }
 #reference-rates { scroll-margin-top:4rem; }
+
+#source-directory { margin-block: 2rem; }
+#source-directory .cards .card { margin:0; }
+.source-filter, .source-controls { display:flex; flex-wrap:wrap; align-items:flex-end; gap:.6rem .8rem; margin-block:1rem; }
+.source-filter[hidden] { display:none; }
+.source-filter label { display:grid; gap:.25rem; }
+.source-filter :is(input,select,button), .source-controls button {
+  color:inherit; background:var(--panel); border:1px solid var(--line);
+  border-radius:.3rem; padding:.42rem .6rem; font:inherit;
+}
+.source-controls { align-items:center; }
+.source-controls button:disabled { opacity:.5; }

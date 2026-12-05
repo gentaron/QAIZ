@@ -248,7 +248,7 @@ async function mcp(method: string, params: Record<string, unknown> = {}) {
 test("MCP: 道具一覧には止まっていない道具しか出ず、止まった公開面は qaiz_api 経由でも読めない", async (t) => {
   const calls = spyFetch(t);
   const names = ((await mcp("tools/list")).tools as { name: string }[]).map((x) => x.name).sort();
-  assert.deepEqual(names, ["fetch", "qaiz_1q_questions", "qaiz_1q_today", "qaiz_almanac", "qaiz_api", "qaiz_calendar", "qaiz_rights", "qaiz_snapshot", "search"]);
+  assert.deepEqual(names, ["fetch", "qaiz_1q_questions", "qaiz_1q_today", "qaiz_almanac", "qaiz_api", "qaiz_calendar", "qaiz_rights", "qaiz_snapshot", "qaiz_sources", "search"]);
   for (const name of ["qaiz_overview", "qaiz_screener", "qaiz_symbol", "qaiz_outlook"]) {
     const r = await mcp("tools/call", { name, arguments: { symbol: "AAPL" } });
     assert.equal(r.isError, true, name);
@@ -383,4 +383,33 @@ test("market landing exposes provenance and current suspension without fake quot
     assert.ok(html.includes(value), value);
   }
   assert.equal(decide("/api/reference-rates").allowed, false);
+});
+
+
+test("public source directory serves only local link records through HTTP and MCP", async (t) => {
+  const calls = spyFetch(t);
+  const w = await worker();
+  const path = "https://qaiz.test/api/sources";
+  const env = untouchableEnv();
+  const first = await w.fetch(new Request(path), env, ctx);
+  assert.equal(first.status, 200);
+  const data = await first.json() as {
+    mode: string; total: number; nextOffset: number; items: { id: string; url: string }[];
+  };
+  assert.equal(data.mode, "primary-links");
+  assert.equal(data.total, 34);
+  assert.equal(data.items.length, 6);
+  assert.equal(data.nextOffset, 6);
+  for (const query of ["?limit=99", "?category=unknown", "?q=" + "a".repeat(81)]) {
+    assert.equal((await w.fetch(new Request(path + query), env, ctx)).status, 400);
+  }
+  const call = (name: string, args: Record<string, unknown>) => mcp("tools/call", { name, arguments: args });
+  const paged = await call("qaiz_sources", { category: "trade", offset: 1, limit: 1 });
+  assert.ok(!paged.isError);
+  assert.match(paged.content[0].text, /portwatch/);
+  const result = await call("search", { query: "ＥＩＡ" });
+  assert.match(result.content[0].text, /source:eia/);
+  const entry = await call("fetch", { id: "source:eia" });
+  assert.match(entry.content[0].text, /eia.gov/);
+  assert.deepEqual(calls, []);
 });

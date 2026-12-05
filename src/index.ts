@@ -1,3 +1,4 @@
+import { publicSources } from "./public/source-directory.ts";
 import { fetchEcbReference } from "./market/ecb-reference.ts";
 import {
   GICS_SECTORS,
@@ -258,6 +259,18 @@ async function handleApi(
   url: URL
 ): Promise<Response> {
   const path = url.pathname;
+
+  if (path === "/api/sources") {
+    if (request.method !== "GET") return json({ error: "GET only" }, 405);
+    try {
+      const result = json(publicSources(url.searchParams), 200, 0);
+      result.headers.set("Cache-Control", "no-store");
+      return result;
+    } catch (err) {
+      if (err instanceof RangeError) return json({ error: err.message }, 400);
+      throw err;
+    }
+  }
 
   if (path === "/api/reference-rates") {
     if (request.method !== "GET") return json({ error: "method not allowed" }, 405);
