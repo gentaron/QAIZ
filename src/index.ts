@@ -1,3 +1,4 @@
+import { fetchObservationFeed } from "./public/observation-feed.ts";
 import { publicSources } from "./public/source-directory.ts";
 import { fetchEcbReference } from "./market/ecb-reference.ts";
 import {
@@ -259,6 +260,14 @@ async function handleApi(
   url: URL
 ): Promise<Response> {
   const path = url.pathname;
+
+  if (path === "/api/observations") {
+    if (request.method !== "GET") return json({ error: "GET only" }, 405);
+    return cached(new Request(url.origin + path), ctx, 300, async () => {
+      try { return json(await fetchObservationFeed(), 200, 300); }
+      catch { return json({ error: "observation feed unavailable" }, 503); }
+    });
+  }
 
   if (path === "/api/sources") {
     if (request.method !== "GET") return json({ error: "GET only" }, 405);

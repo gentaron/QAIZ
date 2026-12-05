@@ -11,33 +11,59 @@
 <link rel="stylesheet" href="/site.css">
 <script src="/site.js" defer></script>
 </head>
-<body>
+<body class="dashboard-page">
 <a class="skip" href="#content">本文へ</a>
 <header class="top">
   <div class="top-inner">
     <a class="brand" href="/">QAIZ<small>1Q</small></a>
     <nav class="nav" aria-label="サイト案内">
+      <a href="/" aria-current="page">ダッシュボード</a>
       <a href="#markets">株式市場</a>
       <a href="#reference-rates">参考為替</a>
-      <a href="#one-question">今日の問い</a>
-      <a href="/" aria-current="page">ホーム</a>
-      <a href="/almanac">暦と予定</a>
-      <a href="/methodology">方法論</a>
-      <a href="/philosophy">思考と人生哲学</a>
+      <a href="#observations">世界の観測</a>
       <a href="#source-directory">一次資料</a>
-      <a href="/rights">権利台帳</a>
-      <a href="/legal/">規約・方針</a>
+      <a href="/almanac">暦と予定</a>
     </nav>
+    <label class="theme-picker" hidden>表示<select id="theme-choice">
+      <option value="system">端末に合わせる</option>
+      <option value="light">ライト</option>
+      <option value="dark">ダーク</option>
+    </select></label>
   </div>
 </header>
 <main id="content">
-<section class="hero">
-<p class="eyebrow">Genesis Vault / Public research</p>
-<h1>世界の市場観測</h1>
-<div class="notice"><p><strong>一般情報のキュレーション・市場観測です。投資助言ではありません。</strong></p><p>情報を整理し、過去と現在の市場を理解するための研究・教育用の内容です。金融商品の売買・保有の推奨、投資戦略の提案、個別助言、勧誘、取引仲介は行いません。</p><p class="small" lang="en">General information curation and descriptive market research only. No investment advice, recommendations, solicitation or brokerage.</p><p class="small"><a href="/legal/disclaimer">情報提供の範囲と国際的な運用方針</a></p></div>
-<p>株式市場の公式データ、公表予定、参考為替を辿り、値動きとその背景を検証するための観測ノートです。世界の技術・社会の動きは<a href="https://seoaiweb.netlify.app/" rel="noreferrer">Undercurrent</a>へ。</p>
-
+<section class="dashboard-intro">
+  <div>
+    <h1>世界市場ダッシュボード</h1>
+    <p>株式市場の原典、為替、政策・技術・科学の観測を確認できます。</p>
+  </div>
+  <a href="/rights" class="dashboard-util">データ利用状況</a>
 </section>
+<div class="dashboard-stats" aria-label="観測の範囲">
+  <a href="#markets"><span>株式市場の公式リンク</span><strong>6</strong></a>
+  <a href="#source-directory"><span>一次資料</span><strong id="dashboard-source-count">—</strong></a>
+  <a href="#observations"><span>Undercurrent 観測</span><strong id="dashboard-observation-count">—</strong></a>
+</div>
+<div class="dashboard-top">
+  <section class="dash-panel" aria-labelledby="coverage-heading">
+    <div class="dash-heading">
+      <h2 id="coverage-heading">一次資料の内訳</h2>
+      <span class="dash-tag">分野別・件数</span>
+    </div>
+    <div id="coverage-chart" aria-live="polite"><p>資料一覧を読み込んでいます。</p></div>
+    <p class="small muted">件数はQAIZの資料ディレクトリに登録したリンク数です。</p>
+  </section>
+  <section id="observations" class="dash-panel" aria-labelledby="world-heading">
+    <div class="dash-heading">
+      <h2 id="world-heading">世界の観測</h2>
+      <span class="dash-tag">Undercurrent</span>
+    </div>
+    <p id="observation-status" class="small muted" role="status">観測の供給状況を確認しています。</p>
+    <div id="observation-list"></div>
+    <a href="https://seoaiweb.netlify.app/" rel="noreferrer" class="small">供給元を開く</a>
+  </section>
+</div>
+
 <section id="markets" class="market-section" aria-labelledby="markets-heading">
   <div class="section-heading">
     <div><h2 id="markets-heading">世界の株式市場</h2>
@@ -96,7 +122,7 @@
 </div>
 <h2>公開境界</h2>
 <div class="cards"><article class="card"><h3>公開対象</h3><p>自前の説明、計算、方法論。第三者データは用途別の確認と審査が必要です。</p></article><article class="card"><h3>停止対象</h3><p>QAIZ内の株価・財務の表示、旧データの再配信、売買評価、ランキング、外部ニュース・SNSの自動取得。</p></article></div>
-<p class="muted small">個別の投資判断を指示するサービスではありません。<a href="/legal/contact">訂正・削除の依頼</a></p>
+<p class="muted small">一般情報のキュレーションと記述的市場観測です。投資助言ではありません。<a href="/legal/contact">訂正・削除の依頼</a></p>
 </main>
 <footer class="foot">
   <div class="foot-inner">

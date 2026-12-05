@@ -162,12 +162,81 @@
     try {
       const r = await getJson("/api/compliance");
       const open = r.summary?.surfacesOpen ?? [];
-      const own = ["/api/sources", "/api/health", "/api/compliance", "/api/almanac", "/api/calendar", "/api/1q/today", "/api/1q/questions"];
+      const own = ["/api/observations", "/api/sources", "/api/health", "/api/compliance", "/api/almanac", "/api/calendar", "/api/1q/today", "/api/1q/questions"];
       const market = open.filter((p) => !own.includes(p));
       box.replaceChildren(el("p", {}, market.length
         ? `許諾を確認したデータによる公開面: ${market.join(", ")}`
         : "市場データ・ニュース・SNS・現実世界の観測は、すべて停止中です (許諾を確認したデータ源: 0 件)。"));
     } catch (e) { fail(box, e); }
+  }
+
+  function prepareTheme() {
+    const picker = $("#theme-choice");
+    if (!picker) return;
+    const choices = ["system", "light", "dark"];
+    const root = document.documentElement;
+    let theme = "system";
+    try {
+      const stored = localStorage.getItem("qaiz.theme");
+      if (choices.includes(stored)) theme = stored;
+    } catch { /* continue with the system theme */ }
+    const apply = (value) => {
+      if (value === "system") delete root.dataset.theme;
+      else root.dataset.theme = value;
+    };
+    apply(theme);
+    picker.value = theme;
+    picker.closest("label").hidden = false;
+    picker.addEventListener("change", () => {
+      apply(picker.value);
+      try { localStorage.setItem("qaiz.theme", picker.value); } catch { /* theme remains set for this page */ }
+    });
+  }
+
+  async function renderCoverageChart() {
+    const chart = $("#coverage-chart");
+    if (!chart) return;
+    try {
+      const data = await getJson("/api/sources?limit=1");
+      if (data.mode !== "primary-links") throw new Error("invalid directory");
+      const scale = Math.max(1, ...data.categories.map((category) => category.count));
+      $("#dashboard-source-count").textContent = data.total;
+      chart.replaceChildren(el("ul", { class: "dash-chart" }, data.categories.map((category) => el("li", {},
+        el("span", {}, category.label),
+        el("meter", { "aria-label": category.label + "の資料数", min: 0, max: scale, value: category.count }),
+        el("strong", {}, category.count),
+      ))));
+    } catch {
+      chart.replaceChildren(el("p", { class: "muted" }, "資料の件数を確認できません。"));
+    }
+  }
+
+  async function renderObservations() {
+    const box = $("#observation-list");
+    if (!box) return;
+    const status = $("#observation-status");
+    const categories = { economy: "政策・経済", technology: "技術", science: "科学" };
+    const labels = { scheduled: "予定", published: "公表済み", "pending-confirmation": "結果未確認" };
+    try {
+      const feed = await getJson("/api/observations");
+      if (feed.schema !== "qaiz.observations/1") throw new Error("invalid feed");
+      if (feed.status === "stale") {
+        status.textContent = `確認期限切れ · 最終確認 ${feed.reviewedOn}`;
+        return;
+      }
+      if (feed.status !== "ok") throw new Error("feed unavailable");
+      status.textContent = `資料確認 ${feed.reviewedOn} · 期限 ${feed.expiresOn}`;
+      $("#dashboard-observation-count").textContent = feed.items.length;
+      box.replaceChildren(...feed.items.map((item) => el("article", { class: "observation-row" },
+        el("p", { class: "small muted" }, `${categories[item.category]} · ${labels[item.state]}`),
+        el("h3", {}, item.title),
+        el("p", {}, item.summary),
+        el("details", {}, el("summary", {}, "次に確認する点"), el("p", {}, item.nextCheck)),
+        safeLink(item.url, item.publisher + "の原典"),
+      )));
+    } catch {
+      status.textContent = "Undercurrentの観測を取得できません。時間をおいて再読み込みしてください。";
+    }
   }
 
   async function renderReferenceRates() {
@@ -186,7 +255,18 @@
       const number = new Intl.NumberFormat("ja-JP", { maximumFractionDigits: 6 });
       const change = new Intl.NumberFormat("ja-JP", { signDisplay: "exceptZero", maximumFractionDigits: 2 });
       const headings = ["通貨", "1 EUR", "観測日", "前回公表日", "前回比", "状態"];
-      box.replaceChildren(el("div", { class: "table-wrap" }, el("table", {},
+      const comparable = data.rates.filter((row) => Number.isFinite(row.changePct) && !row.stale);
+      const scale = Math.max(0.01, ...comparable.map((row) => Math.abs(row.changePct)));
+      const chart = comparable.length ? el("div", {},
+        el("h3", {}, "前回公表比"),
+        el("ul", { class: "dash-chart" }, comparable.map((row) => el("li", {},
+          el("span", {}, row.currency),
+          el("meter", { min: 0, max: scale, value: Math.abs(row.changePct),
+            "aria-label": row.currency + "の変化幅の絶対値" }),
+          el("strong", {}, change.format(row.changePct) + "%"),
+        ))),
+      ) : null;
+      box.replaceChildren(chart, el("div", { class: "table-wrap" }, el("table", {},
         el("thead", {}, el("tr", {}, headings.map((label) => el("th", { scope: "col" }, label)))),
         el("tbody", {}, data.rates.map((row) => el("tr", {},
           el("th", { scope: "row" }, row.currency),
@@ -229,6 +309,9 @@
     } catch (e) { fail(box, e); }
   }
 
+  prepareTheme();
+  renderCoverageChart();
+  renderObservations();
   renderReferenceRates();
   renderQuestion();
   async function renderSourceDirectory() {

@@ -164,3 +164,107 @@ main { padding: 40px 20px 64px; }
 }
 .source-controls { align-items:center; }
 .source-controls button:disabled { opacity:.5; }
+
+/* QAIZ analysis workspace */
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #eee6d9;
+  --panel: #fbf7ef;
+  --raised: #fffdf8;
+  --line: #d0c7b7;
+  --text: #172f4c;
+  --muted: #495c72;
+  --accent: #195394;
+  --stop: #a52c36;
+  --ok: #22654f;
+  --warn: #7e4f16;
+  --track: #e3d9c9;
+  --metric: #f2e8d9;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --bg: #101b2c;
+    --panel: #18283e;
+    --raised: #1f334e;
+    --line: #40516a;
+    --text: #f3e8d7;
+    --muted: #c1c9d4;
+    --accent: #9dc8ff;
+    --stop: #ff9e9f;
+    --ok: #a1dfbe;
+    --warn: #f5ce8e;
+    --track: #344961;
+    --metric: #223651;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #101b2c;
+  --panel: #18283e;
+  --raised: #1f334e;
+  --line: #40516a;
+  --text: #f3e8d7;
+  --muted: #c1c9d4;
+  --accent: #9dc8ff;
+  --stop: #ff9e9f;
+  --ok: #a1dfbe;
+  --warn: #f5ce8e;
+  --track: #344961;
+  --metric: #223651;
+}
+body {
+  font-family: system-ui, -apple-system, "Noto Sans JP", "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif;
+  line-height: 1.65;
+}
+.dashboard-page :is(main, .top-inner, .foot-inner) { max-width: 1370px; }
+.dashboard-page main { padding-block-start: 28px; }
+.dashboard-page .top { background: var(--panel); }
+.dashboard-page .brand { color: var(--accent); font-size: 1.35rem; letter-spacing: .045em; }
+.dashboard-page .top-inner { justify-content: space-between; gap: 12px 22px; }
+.dashboard-page .nav { gap: 7px 20px; }
+.dashboard-page .nav a:hover { color: var(--accent); }
+.dashboard-intro { display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:12px 24px; }
+.dashboard-intro h1 { font-size:clamp(1.75rem,4vw,3rem); letter-spacing:-.035em; margin:0; }
+.dashboard-intro p { margin:.35rem 0 0; color:var(--muted); }
+.dashboard-util, .theme-picker select {
+  min-height:2.5rem; padding:.35rem .7rem; border:1px solid var(--line); border-radius:8px;
+  color:var(--text); background:var(--raised); font:inherit;
+}
+.dashboard-util { text-decoration:none; }
+.theme-picker { display:flex; align-items:center; gap:.4rem; font-size:.9rem; }
+.dashboard-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:1.35rem 0 1rem; }
+.dashboard-stats a {
+  display:grid; gap:.2rem; padding:clamp(.7rem,2vw,1.1rem);
+  border:1px solid var(--line); border-radius:12px; color:var(--text);
+  background:var(--metric); text-decoration:none;
+}
+.dashboard-stats span { color:var(--muted); font-size:.89rem; }
+.dashboard-stats strong { font-size:clamp(1.55rem,3vw,2.35rem); font-variant-numeric:tabular-nums; line-height:1.25; }
+.dashboard-top { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:14px; align-items:stretch; }
+.dash-panel { min-width:0; border:1px solid var(--line); border-radius:12px; padding:clamp(1rem,3vw,1.4rem); background:var(--panel); }
+.dash-heading { display:flex; justify-content:space-between; align-items:center; gap:.35rem .85rem; flex-wrap:wrap; }
+.dash-heading h2 { margin:0; padding:0; border:0; font-size:1.2rem; }
+.dash-tag { color:var(--muted); font-size:.84rem; }
+.dash-chart { padding:0; margin:.8rem 0; list-style:none; }
+.dash-chart li {
+  display:grid; grid-template-columns:minmax(6.2rem, 31%) minmax(0, 1fr) 2.5rem;
+  align-items:center; max-width:none; gap:.6rem; margin:.55rem 0;
+}
+.dash-chart meter { inline-size:100%; min-inline-size:0; block-size:.92rem; accent-color:var(--accent); }
+.dash-chart meter::-webkit-meter-bar { background:var(--track); border:0; border-radius:4px; }
+.dash-chart meter::-webkit-meter-optimum-value { background:var(--accent); border-radius:4px; }
+.dash-chart meter::-moz-meter-bar { background:var(--accent); }
+.dash-chart strong { text-align:right; font-variant-numeric:tabular-nums; }
+.observation-row { border-top:1px solid var(--line); padding:.65rem 0; }
+.observation-row h3 { margin:.2rem 0; font-size:1rem; }
+.observation-row p { margin:0; }
+.observation-row details { margin-top:.2rem; }
+.dashboard-page .notice { font-size:.9rem; }
+@media(max-width:800px) { .dashboard-top { grid-template-columns:1fr; } }
+@media(max-width:440px) {
+  .dashboard-stats { gap:.45rem; }
+  .dashboard-stats span { font-size:.8rem; }
+  .dashboard-page .nav { order:3; }
+}

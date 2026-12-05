@@ -190,6 +190,8 @@ const ENDPOINTS = [
 ];
 
 export const TOOLS: Tool[] = [
+  simple("qaiz_observations", "世界の公開観測", "/api/observations",
+    "手動編集の政策・技術・科学の観測。出所ラベル・資料確認日・原典を返す。期限切れは項目を出さない。"),
   simple("qaiz_sources", "市場と経済の一次資料", "/api/sources",
     "株式・企業開示・マクロ・金利為替・貿易物流・資源・財政・自然現象の原典リンク。既定6件。本文や相場を取得しない。category は応答のカテゴリIDで指定。",
     {

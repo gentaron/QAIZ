@@ -151,3 +151,9 @@ ECBの参考為替は、独立した候補 `ecb-reference-rates` と `public-cur
 | [JPX J-Quants](https://www.jpx.co.jp/english/markets/other-data-services/j-quants-api/index.html)・[Twelve Data 終値](https://support.twelvedata.com/en/articles/12682324-end-of-day-eod-pricing-market-data) | 取引所・銘柄・価格粒度・遅延を契約で指定 | 個人用契約の範囲、公開WebとMCPの外部表示、計算結果とキャッシュの扱いを書面確認 |
 
 海外の公的資料であっても、公開場所・提供先、第三者素材、個人データ、対象とする提供形態は別々に確認する。利用条件が未確認の出所には、公開用APIから通信しない。
+
+## QAIZを起点にした観測連携
+
+QAIZが表示・検索の起点になり、Undercurrentは短期の手動編集ノートを供給する。QAIZの `GET /api/observations` / `qaiz_observations` は、Undercurrentの同名公開APIへの固定GETだけを許容する。呼び出し元の認証情報・Cookieを渡さず、リダイレクト追従を拒否する。上流の生レスポンスを渡さず、スキーマ・供給元・日時・項目数とサイズを検証し、明示した項目だけを返す。確認期限の過ぎた観測は空、予定日を過ぎた項目は結果未確認とする。データは永続保存せず、QAIZの短期キャッシュは5分。日付の判定はマレーシア時間を使用する。価格・投資モデル・旧収集の通信は従来の権利台帳で制御する。
+
+所属ラベルは Federation A、供給元が `urn:gentaron:workload:a:seo`、利用側が `urn:gentaron:workload:a:qaiz`。ラベルはデータの来歴を示す。API間の接続は固定のHTTPS URLを使用し、SPIREやSVIDによるランタイム認証はこの経路で行わない。ダッシュボードの資料内訳は登録済みリンクの数、為替の変化幅は公開許諾済みの参考値のみ。

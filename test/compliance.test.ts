@@ -175,7 +175,7 @@ test("公開: 自前の公開面 (暦・予定・稼働確認・台帳) は 200 
   const calls = spyFetch(t);
   const w = await worker();
   const env = { UNDERCURRENT_INTELLIGENCE_URL: "", AI: { run: async () => { throw new Error("no"); } } } as unknown as Env;
-  for (const p of OWN_SURFACES.map((surface) => surface.path)) {
+  for (const p of OWN_SURFACES.map((surface) => surface.path).filter((path) => path !== "/api/observations")) {
     const res = await w.fetch(new Request(`https://qaiz.test${p}`), env, ctx);
     assert.equal(res.status, 200, p);
   }
@@ -248,7 +248,7 @@ async function mcp(method: string, params: Record<string, unknown> = {}) {
 test("MCP: 道具一覧には止まっていない道具しか出ず、止まった公開面は qaiz_api 経由でも読めない", async (t) => {
   const calls = spyFetch(t);
   const names = ((await mcp("tools/list")).tools as { name: string }[]).map((x) => x.name).sort();
-  assert.deepEqual(names, ["fetch", "qaiz_1q_questions", "qaiz_1q_today", "qaiz_almanac", "qaiz_api", "qaiz_calendar", "qaiz_rights", "qaiz_snapshot", "qaiz_sources", "search"]);
+  assert.deepEqual(names, ["fetch", "qaiz_1q_questions", "qaiz_1q_today", "qaiz_almanac", "qaiz_api", "qaiz_calendar", "qaiz_observations", "qaiz_rights", "qaiz_snapshot", "qaiz_sources", "search"]);
   for (const name of ["qaiz_overview", "qaiz_screener", "qaiz_symbol", "qaiz_outlook"]) {
     const r = await mcp("tools/call", { name, arguments: { symbol: "AAPL" } });
     assert.equal(r.isError, true, name);
