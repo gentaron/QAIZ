@@ -215,7 +215,7 @@
     const box = $("#observation-list");
     if (!box) return;
     const status = $("#observation-status");
-    const categories = { economy: "政策・経済", technology: "技術", science: "科学" };
+    const categories = { economy: "政策・経済", technology: "技術", science: "科学", trade: "貿易・物流", energy: "エネルギー・資源" };
     const labels = { scheduled: "予定", published: "公表済み", "pending-confirmation": "結果未確認" };
     try {
       const feed = await getJson("/api/observations");

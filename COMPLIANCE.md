@@ -157,3 +157,9 @@ ECBの参考為替は、独立した候補 `ecb-reference-rates` と `public-cur
 QAIZが表示・検索の起点になり、Undercurrentは短期の手動編集ノートを供給する。QAIZの `GET /api/observations` / `qaiz_observations` は、Undercurrentの同名公開APIへの固定GETだけを許容する。呼び出し元の認証情報・Cookieを渡さず、リダイレクト追従を拒否する。上流の生レスポンスを渡さず、スキーマ・供給元・日時・項目数とサイズを検証し、明示した項目だけを返す。確認期限の過ぎた観測は空、予定日を過ぎた項目は結果未確認とする。データは永続保存せず、QAIZの短期キャッシュは5分。日付の判定はマレーシア時間を使用する。価格・投資モデル・旧収集の通信は従来の権利台帳で制御する。
 
 所属ラベルは Federation A、供給元が `urn:gentaron:workload:a:seo`、利用側が `urn:gentaron:workload:a:qaiz`。ラベルはデータの来歴を示す。API間の接続は固定のHTTPS URLを使用し、SPIREやSVIDによるランタイム認証はこの経路で行わない。ダッシュボードの資料内訳は登録済みリンクの数、為替の変化幅は公開許諾済みの参考値のみ。
+
+### 数値データを増やすときの地域・用途確認
+
+公開連携は自作文と一次資料リンクを扱う。取引所の株価、公開記事の翻訳、研究の要旨、第三者データセットの反復取得や再配布は、それぞれ対象系列・項目・Web／MCP配布形態で利用条件を確認する。[EUデータベース指令](https://eur-lex.europa.eu/eli/dir/1996/9/oj) 第7条はデータベースの抽出・再利用を扱う。公開収集の自動化は既存の承認手順を経る。
+
+数値データ候補として、[マレーシア政府のOpen API](https://developer.data.gov.my/faq) は対象データにCC BY 4.0を案内している。発行元とデータセットの個別ページで権利・帰属・加工表記を確認してから、用途ごとに権利台帳を審査する。マレーシアの[SC投資助言ガイダンス](https://www.sc.com.my/regulation/guidance-notes-and-guiding-principles)と日本の[金融庁の市場参入ガイド](https://www.fsa.go.jp/en/policy/marketentry/guidebook/E01.pdf)も参照し、提供内容が投資判断の助言に当たるかはデータの著作権とは別に判断する。

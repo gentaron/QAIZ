@@ -1,7 +1,7 @@
 export const OBSERVATION_FEED = "https://seoaiweb.netlify.app/api/observations";
 const PRODUCER = "urn:gentaron:workload:a:seo";
 const CONSUMER = "urn:gentaron:workload:a:qaiz";
-const CATEGORIES = ["economy", "technology", "science"] as const;
+const CATEGORIES = ["economy", "technology", "science", "trade", "energy"] as const;
 type Category = typeof CATEGORIES[number];
 type State = "scheduled" | "published";
 

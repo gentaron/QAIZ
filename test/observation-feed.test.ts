@@ -59,3 +59,12 @@ test("score and legacy routes cannot use the public editorial egress rule", asyn
   await assert.rejects(fetchObservationFeed(async () =>
     new Response("x".repeat(32_769), { headers: { "content-type": "application/json" } })));
 });
+
+
+test("trade and energy observations pass through the public relay", () => {
+  const now = new Date("2026-12-06T03:00:00Z");
+  const items = (["trade", "energy"] as const).map((category) => ({
+    ...feed.items[0], category, id: "test-" + category,
+  }));
+  assert.deepEqual(parseObservationFeed({ ...feed, items }, now).items.map((item) => item.category), ["trade", "energy"]);
+});
