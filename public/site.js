@@ -381,11 +381,117 @@
     }
   }
 
-  async function renderReferenceRates() {
+  function plotReferenceHistory(canvas, points, format) {
+    const { width, height } = canvas.getBoundingClientRect();
+    if (width < 90 || height < 90) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    const g = canvas.getContext("2d");
+    if (!g) return;
+    const css = getComputedStyle(canvas);
+    const left = 56, right = width - 12, top = 15, bottom = height - 26;
+    const values = points.map((point) => point.value).filter(Number.isFinite);
+    const low = Math.min(...values), high = Math.max(...values);
+    const pad = Math.max((high - low) * 0.13, high * 0.0001);
+    const min = low - pad, max = high + pad;
+    const first = Date.parse(points[0].date), last = Date.parse(points.at(-1).date);
+    const x = (date) => left + ((Date.parse(date) - first) / (last - first)) * (right - left);
+    const y = (value) => bottom - ((value - min) / (max - min)) * (bottom - top);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.font = "11px system-ui";
+    g.fillStyle = css.getPropertyValue("--detail").trim();
+    g.strokeStyle = css.getPropertyValue("--plot-grid").trim();
+    g.textAlign = "right";
+    g.textBaseline = "middle";
+    for (let tick = 0; tick < 5; tick++) {
+      const value = min + (max - min) * tick / 4;
+      const level = y(value);
+      g.beginPath(); g.moveTo(left, level); g.lineTo(right, level); g.stroke();
+      g.fillText(format.format(value), left - 6, level);
+    }
+    g.textAlign = "center";
+    g.textBaseline = "top";
+    for (const index of [0, Math.floor(points.length / 2), points.length - 1]) {
+      const { date } = points[index];
+      g.fillText(shortDate(date), Math.min(right - 11, x(date)), bottom + 7);
+    }
+    const blue = css.getPropertyValue("--brand-blue").trim();
+    g.strokeStyle = blue;
+    g.lineWidth = 2;
+    g.beginPath();
+    let ongoing = false;
+    for (const { date, value } of points) {
+      if (!Number.isFinite(value)) { ongoing = false; continue; }
+      if (ongoing) g.lineTo(x(date), y(value));
+      else g.moveTo(x(date), y(value));
+      ongoing = true;
+    }
+    g.stroke();
+    g.fillStyle = blue;
+    for (const { date, value } of points) {
+      if (!Number.isFinite(value)) continue;
+      g.beginPath(); g.arc(x(date), y(value), 2, 0, Math.PI * 2); g.fill();
+    }
+  }
+
+  async function renderReferenceHistory(rightsRequest) {
+    const view = $("#reference-history-view");
+    if (!view) return;
+    try {
+      const rights = await rightsRequest;
+      const report = rights.surfaces?.find((surface) => surface.path === "/api/reference-rates/history");
+      if (report?.open !== true) return;
+      const data = await getJson("/api/reference-rates/history");
+      if (data.schema !== "qaiz.reference-rates-history/1" || !Array.isArray(data.series)) return;
+      const currency = $("#reference-history-currency");
+      const days = $("#reference-history-days");
+      const canvas = $("#reference-history-canvas");
+      const latest = $("#reference-history-latest");
+      const values = $("#reference-history-values");
+      const table = values.querySelector(".table-wrap");
+      const today = Date.parse(data.retrievedAt.slice(0, 10));
+      let points = [];
+      let format;
+      const draw = () => { if (!canvas.hidden) plotReferenceHistory(canvas, points, format); };
+      const render = () => {
+        const from = today - (Number(days.value) - 1) * DAY;
+        points = (data.series.find((s) => s.currency === currency.value)?.points ?? [])
+          .filter((point) => Date.parse(point.date) >= from);
+        const observed = points.filter((point) => Number.isFinite(point.value));
+        const last = observed.at(-1);
+        const digits = currency.value === "JPY" ? 2 : 4;
+        format = new Intl.NumberFormat("ja-JP", { maximumFractionDigits: digits });
+        canvas.hidden = observed.length < 2;
+        values.hidden = !points.length;
+        const stale = last && today - Date.parse(last.date) > 5 * DAY;
+        latest.textContent = last ? format.format(last.value) + " " + currency.value + " / 1 EUR · " +
+          last.date + (stale ? " · 最終公表から5日超" : "") : "選択期間に公表値がありません。";
+        canvas.setAttribute("aria-label", currency.value + "対ユーロの参考為替、過去" + days.value + "日");
+        table.replaceChildren(el("table", {},
+          el("thead", {}, el("tr", {}, el("th", { scope: "col" }, "観測日"),
+            el("th", { scope: "col" }, currency.value + " / 1 EUR"))),
+          el("tbody", {}, [...points].reverse().map(({ date, value }) =>
+            el("tr", {}, el("td", {}, date), el("td", {}, Number.isFinite(value) ? format.format(value) : "欠損"))))));
+        draw();
+      };
+      view.hidden = false;
+      render();
+      currency.addEventListener("change", render);
+      days.addEventListener("change", render);
+      if (typeof ResizeObserver === "function") new ResizeObserver(draw).observe(canvas);
+      $("#theme-choice")?.addEventListener("change", draw);
+      window.matchMedia?.("(prefers-color-scheme: dark)").addEventListener?.("change", draw);
+    } catch {
+      view.hidden = true;
+    }
+  }
+
+  async function renderReferenceRates(rightsRequest) {
     const box = $("#reference-rate-table");
     if (!box) return;
     try {
-      const rights = await getJson("/api/compliance");
+      const rights = await rightsRequest;
       const report = rights.surfaces?.find((surface) => surface.path === "/api/reference-rates");
       if (report?.open !== true) return;
       const data = await getJson("/api/reference-rates");
@@ -482,7 +588,11 @@
   prepareTheme();
   prepareNavigation();
   renderObservations();
-  renderReferenceRates();
+  if ($("#reference-history-view") || $("#reference-rate-table")) {
+    const rightsRequest = getJson("/api/compliance");
+    renderReferenceHistory(rightsRequest);
+    renderReferenceRates(rightsRequest);
+  }
   renderQuestion();
   async function renderSourceDirectory() {
     const root = $("#source-directory");
