@@ -31,6 +31,9 @@ export interface SourceRights {
   attributionRequired: boolean;
   attribution: string | null;
   reviewedAt: string | null;
+  expiresAt?: string | null;
+  nextReviewAt?: string | null;
+  revokedAt?: string | null;
   reviewer: string | null;
   evidence: string[];
   notes: string;
@@ -40,6 +43,9 @@ export interface FeatureRights {
   status: LicenseStatus;
   reviewer: string | null;
   reviewedAt: string | null;
+  expiresAt?: string | null;
+  nextReviewAt?: string | null;
+  revokedAt?: string | null;
   evidence: string[];
   notes: string;
 }
@@ -54,7 +60,51 @@ export interface RightsRegistry {
   sources: SourceRights[];
 }
 
-export const REGISTRY = registryJson as unknown as RightsRegistry;
+type RecordValue = Record<string, unknown>;
+const record = (v: unknown): v is RecordValue => typeof v === "object" && v !== null && !Array.isArray(v);
+const nonblank = (v: unknown): v is string => typeof v === "string" && !!v.trim();
+const strings = (v: unknown): v is string[] => Array.isArray(v) && v.every(nonblank);
+const calendarDate = (v: unknown): v is string => {
+  if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v) || v < "0001-01-01") return false;
+  const d = new Date(v + "T00:00:00Z");
+  return Number.isFinite(d.getTime()) && d.toISOString().slice(0, 10) === v;
+};
+const status = (v: unknown) => ["cleared", "unverified", "blocked"].some(x => x === v);
+const permission = (v: unknown) => ["allowed", "prohibited", "unknown"].some(x => x === v);
+const nullableText = (v: unknown) => v === null || nonblank(v);
+const nullableDate = (v: unknown) => v === null || calendarDate(v);
+const reviewKeys = ["reviewer", "reviewedAt", "evidence", "notes", "expiresAt", "nextReviewAt", "revokedAt"];
+const onlyKeys = (v: RecordValue, keys: string[]) => Object.keys(v).every(k => keys.includes(k));
+function validReview(v: RecordValue, cleared: boolean): boolean {
+  return nullableText(v.reviewer) && nullableDate(v.reviewedAt) && strings(v.evidence) &&
+    typeof v.notes === "string" && ["expiresAt", "nextReviewAt", "revokedAt"].every(k => !(k in v) || nullableDate(v[k])) &&
+    (!cleared || (nonblank(v.reviewer) && calendarDate(v.reviewedAt) && v.evidence.length > 0 &&
+      calendarDate(v.expiresAt) && calendarDate(v.nextReviewAt) && v.expiresAt >= v.reviewedAt && v.nextReviewAt >= v.reviewedAt));
+}
+export function validateRegistry(value: unknown): RightsRegistry {
+  const fail = (): never => { throw new Error("Invalid rights registry; publication and collection disabled"); };
+  if (!record(value)) return fail();
+  if (!onlyKeys(value, ["schema","policy","updatedAt","howToClear","statuses","features","sources"]) ||
+      value.schema !== "qaiz.data-rights/1" || value.policy !== "deny-by-default" || !calendarDate(value.updatedAt) ||
+      ("howToClear" in value && !nonblank(value.howToClear)) ||
+      ("statuses" in value && (!record(value.statuses) || !Object.entries(value.statuses).every(([k,v]) => status(k) && nonblank(v)))) ||
+      !record(value.features) || !Array.isArray(value.sources)) return fail();
+  for (const [key, f] of Object.entries(value.features)) {
+    if (!nonblank(key) || !record(f) || !onlyKeys(f, ["status", ...reviewKeys]) || !status(f.status) || !validReview(f, f.status === "cleared")) return fail();
+  }
+  const ids = new Set<string>();
+  for (const s of value.sources) {
+    if (!record(s) || !onlyKeys(s, ["id","name","category","hosts","usedFor","licenseStatus","automatedAccess","commercialUse","redistribution","mcpDistribution","attributionRequired","attribution", ...reviewKeys]) ||
+        !nonblank(s.id) || ids.has(s.id) || !nonblank(s.name) || !nonblank(s.category) ||
+        !strings(s.hosts) || !s.hosts.every(h => /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(h)) ||
+        !strings(s.usedFor) || !status(s.licenseStatus) || !permission(s.automatedAccess) || !permission(s.commercialUse) ||
+        !permission(s.redistribution) || !(permission(s.mcpDistribution) || s.mcpDistribution === "blocked") ||
+        typeof s.attributionRequired !== "boolean" || !nullableText(s.attribution) || !validReview(s, s.licenseStatus === "cleared")) return fail();
+    ids.add(s.id);
+  }
+  return value as unknown as RightsRegistry;
+}
+export const REGISTRY = validateRegistry(registryJson);
 
 /**
  * テスト専用の差し替え口。許諾済みの台帳を与えると、許諾後の振る舞い (旧来の API) を検査できる。
@@ -70,10 +120,15 @@ export function activeRegistry(): RightsRegistry {
 }
 
 /** 確認の記録が揃っているか。cleared と書いてあるだけでは通さない */
-function reviewed(x: { reviewer: string | null; reviewedAt: string | null; evidence: string[] }): boolean {
+function reviewed(x: { reviewer: string | null; reviewedAt: string | null; evidence: string[]; expiresAt?: string | null; nextReviewAt?: string | null; revokedAt?: string | null }): boolean {
   if (typeof x.reviewer !== "string" || !x.reviewer.trim() ||
       typeof x.reviewedAt !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(x.reviewedAt) ||
-      !Array.isArray(x.evidence) || !x.evidence.some((e) => typeof e === "string" && e.trim())) return false;
+      !strings(x.evidence) || !x.evidence.length) return false;
+  const today = new Date().toISOString().slice(0, 10);
+  if (x.revokedAt != null) return false;
+  for (const deadline of [x.expiresAt, x.nextReviewAt]) {
+    if (deadline != null && (!calendarDate(deadline) || deadline < x.reviewedAt || deadline <= today)) return false;
+  }
   const date = new Date(x.reviewedAt + "T00:00:00Z");
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === x.reviewedAt &&
     x.reviewedAt >= "0001-01-01" && x.reviewedAt <= new Date().toISOString().slice(0, 10);
@@ -87,7 +142,7 @@ export type Use = "collect" | "publish" | "mcp";
 
 /** その用途に使ってよいか。用途ごとに要る許可が増える (取得 ⊂ 公開 ⊂ MCP 配布) */
 export function sourceAllows(s: SourceRights | undefined, use: Use): boolean {
-  if (!s || !sourceCleared(s)) return false;
+  if (!["collect", "publish", "mcp"].includes(use) || !s || !sourceCleared(s)) return false;
   if (s.automatedAccess !== "allowed") return false;
   if (use === "collect") return true;
   if (s.redistribution !== "allowed" || s.commercialUse !== "allowed") return false;
