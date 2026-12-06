@@ -74,3 +74,29 @@ test("1Q public MCP uses the rights-filtered API and has no private GV tools", a
   assert.equal(allowed("/api/gv/search"), false);
   assert.equal(allowed("/api/unified"), false);
 });
+
+test("the public market edition supplies topical and independent evidence to 1Q", async () => {
+  const editionTime = new Date("2026-12-06T10:00:00Z");
+  const all = await buildQuestionDocument("questions", editionTime);
+  const today = await buildQuestionDocument("today", editionTime);
+  assert.equal(all.abstained, false);
+  assert.deepEqual(today.items, all.items.slice(0, 1));
+  assert.equal(all.market_context.items.filter((row) => row.state === "reported").length, 11);
+  assert.equal(all.market_context.items.filter((row) => row.state === "scheduled").length, 7);
+  assert.equal(new Set(all.market_context.items.map((row) => row.id)).size, all.market_context.items.length);
+  const facts = new Map(all.market_context.items.filter((row) => row.state === "reported").map((row) => [row.url, row]));
+  assert.equal(all.items.filter((q) => q.frame_id.startsWith("market-")).length, 4);
+  for (const question of all.items) {
+    assert.ok(new Set(question.evidence.map((row) => row.source_id)).size >= 2);
+    assert.ok(question.evidence.every((row) => facts.get(row.original_url)?.sourceId === row.source_id && row.evidence_status === "reported"));
+  }
+
+  const nextWeek = await buildQuestionDocument("today", new Date("2026-12-11T13:00:00Z"));
+  assert.equal(nextWeek.market_context.items.find((row) => row.id === "us-fed-dec")?.state, "pending-confirmation");
+  assert.ok(nextWeek.items.every((row) => row.evidence.every((e) => facts.has(e.original_url))));
+  for (const cutoff of ["2026-12-06T08:28:59Z", "2026-12-21T00:00:00Z"]) {
+    const outside = await buildQuestionDocument("today", new Date(cutoff));
+    assert.equal(outside.abstained, true);
+    assert.deepEqual(outside.market_context.items, []);
+  }
+});

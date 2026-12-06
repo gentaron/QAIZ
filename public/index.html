@@ -76,6 +76,7 @@
         </details>
       </div>
       <p class="analysis-note">公表日程は発表元の現地日付。分析は上記日付時点の見立てです。</p>
+      <div class="analysis-actions"><a href="#market-observations">市場の公表情報</a><a href="#one-question">1Qの問いと根拠</a></div>
     </section>
     <section class="market-panel timeline-card" aria-labelledby="timeline-heading">
       <div class="panel-heading">
@@ -97,6 +98,13 @@
       <a href="#observations"><strong id="dashboard-observation-count">—</strong><span>公開観測</span></a>
       <a href="#source-directory"><strong id="dashboard-source-count">—</strong><span>一次資料</span></a>
     </div>
+  </section>
+
+  <section id="market-observations" class="market-panel" aria-labelledby="market-observations-heading">
+    <div class="panel-heading"><h2 id="market-observations-heading">市場の公表情報</h2></div>
+    <p id="market-observation-status" class="panel-subtitle" role="status">公表情報を読み込んでいます。</p>
+    <div id="market-observation-list" class="market-observations"></div>
+    <noscript><a href="/api/1q/questions">公表情報と問いのJSON</a></noscript>
   </section>
 
   <div class="markets-layout">
@@ -144,7 +152,7 @@
   <section id="one-question" class="market-panel" aria-labelledby="one-question-heading">
     <div class="panel-heading"><h2 id="one-question-heading">今日の問い</h2></div>
     <div id="question" aria-live="polite"></div>
-    <p><a href="/api/1q/questions">候補と根拠</a></p>
+    <p class="analysis-actions"><a href="#market-observations">市場の公表情報へ</a><a href="/api/1q/questions">候補と根拠のJSON</a><a href="https://onequest1on.netlify.app/" rel="noreferrer">OneQuest1onを開く</a></p>
   </section>
 </main>
 <footer class="market-footer">

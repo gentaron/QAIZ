@@ -313,7 +313,8 @@ test("静的: public/ は自前のページだけ。旧ダッシュボードと�
     ]);
     if (f === "index.html") {
       for (const url of [
-        "https://www.bls.gov/news.release/archives/empsit_12042026.htm",
+        "https://onequest1on.netlify.app/",
+      "https://www.bls.gov/news.release/archives/empsit_12042026.htm",
         "https://www.federalreserve.gov/newsevents/2026-december.htm",
         "https://www.bls.gov/schedule/news_release/cpi.htm",
         "https://www.boj.or.jp/en/mopo/mpmsche_minu/m_ref/mref250731a.pdf",
