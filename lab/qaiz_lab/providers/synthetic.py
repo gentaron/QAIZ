@@ -77,7 +77,7 @@ def make_market(cfg: SyntheticConfig | None = None) -> dict:
     )
 
     # 週次の信用残 (金曜基準)。ランダムウォークに平均回帰を混ぜる
-    weeks = pd.DatetimeIndex([d for d in days if d.dayofweek == 4])
+    weeks = pd.DatetimeIndex([d for d in days if d.day_of_week == 4])
     n_w = len(weeks)
     long_bal = np.zeros((n_w, cfg.n_codes))
     short_bal = np.zeros((n_w, cfg.n_codes))
