@@ -189,3 +189,11 @@ QAIZが表示・検索の起点になり、Undercurrentは短期の手動編集�
 `GET /api/reference-rates/history` の候補は、ECBのEXR日次・EUR基準・JPYとUSDだけ。公開の可否は `ecb-reference-rates` の出所審査と `public-curation:/api/reference-rates/history` の公開面審査で判定する。どちらかが未確認なら、Workerは取得せず451を返す。MCP配布は停止。確定後も固定HTTPSのGETと15分キャッシュのみを使い、リダイレクトは許可しない。範囲は最大90暦日。キー・課金・追加ジョブは不要。観測日とECBの原値を表示し、欠損や非公表日は補完しない。参考値は取引目的に用いない。
 
 審査時に [ECBの利用条件](https://www.ecb.europa.eu/services/using-our-site/disclaimer/html/index.en.html)、[ECBデータAPI](https://data.ecb.europa.eu/help/api/data)、[参考為替の説明](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html) を照合し、EXRの2系列、履歴取得、公開Web、短期キャッシュ、出所表記、有料提供時の条件を記録する。先物・取引所の株価はこの審査対象に含めない。EIA自身が作成した統計の再利用条件は [EIAの案内](https://www.eia.gov/about/copyrights_reuse.php) に掲示されている。外部ベンダーの価格表は別扱い。
+
+### 端末内の月次物価分析
+
+公開するのは計算コードと明示された架空データ。利用者が選んだEurostat形式のTSVはブラウザのメモリ内で読み、サーバーへ送信せず、ブラウザの永続ストレージにも保存しない。自動取得、公開データAPI、MCP配布、取引推奨は扱わない。原典と [Eurostatの再利用条件](https://ec.europa.eu/eurostat/help/copyright-notice) を画面から確認できる。将来数値をQAIZが取得・配布する場合は、対象系列の第三者権利の例外、出典・加工の表示、取得・保存・公開形態を所有者がそれぞれ審査する。
+
+月次2025年基準（I25）の総合（TOTAL）とECOICOP v2の大分類だけを扱う。速度は過去12か月の平均対数変化、加速度はその後退3点差分。広がりと四分位範囲は有効13大分類中11以上で算出。頑健Zスコアは当月を含まない直前36か月を基準にする。公表時点のビンテージを復元せず、予測・バックテストや投資成果の検証には使わない。
+
+世界銀行の [Global Database of Inflation](https://www.worldbank.org/en/brief/2025/05/04/inflation-database) の `hcpi_m` と、BISの [Consumer prices](https://data.bis.org/topics/CPI) の横持ちCSVまたは公式ZIPを端末内で追加処理する。配布物には元データを含めない。最大直近600か月を読み、世界表示は各月のサンプル中央値とし、市場・人口・GDPによるウェイトは使わない。地域集計の二重計上を避けるためBISのユーロ圏コードは世界計算から外す。国・地域間のばらつきは対数前年比の四分位範囲。10系列未満なら集計しない。各提供元の条件と原典を画面から参照できる。総合CPIを比較する際も、国ごとの指数定義や品目の違いが残る。

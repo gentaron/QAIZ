@@ -318,7 +318,7 @@ test("静的: public/ は自前のページだけ。旧ダッシュボードと�
     assert.ok(!f.startsWith("research/"), `研究 JSON (許諾未確認のデータ由来) を配信しない: ${f}`);
     assert.ok(!/^(fx|worldfield|unified|about)\./.test(f), `旧ページを配信しない: ${f}`);
   }
-  for (const f of files.filter((n) => /\.(html|js)$/.test(n))) {
+  for (const f of files.filter((n) => /\.(html|m?js)$/.test(n))) {
     const text = readFileSync(join(root, "public", f), "utf8");
     const verifiedLinks = new Set([
       "https://github.com/gentaron/seo/issues",
@@ -334,6 +334,14 @@ test("静的: public/ は自前のページだけ。旧ダッシュボードと�
     ]);
     if (f === "index.html") {
       for (const url of [
+        "https://www.worldbank.org/en/brief/2025/05/04/inflation-database",
+        "https://thedocs.worldbank.org/en/doc/1ad246272dbbc437c74323719506aa0c-0350012021/original/Inflation-data.xlsx",
+        "https://data.bis.org/topics/CPI",
+        "https://data.bis.org/static/bulk/WS_LONG_CPI_csv_col.zip",
+        "https://www.bis.org/about/legal/permitted-use-statistics.htm",
+        "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/prc_hicp_minr/M.I25.TOTAL+CP01+CP02+CP03+CP04+CP05+CP06+CP07+CP08+CP09+CP10+CP11+CP12+CP13.EA21?format=TSV&amp;compressed=false&amp;startPeriod=2021-01",
+        "https://ec.europa.eu/eurostat/databrowser/product/view/prc_hicp_minr",
+        "https://ec.europa.eu/eurostat/help/copyright-notice",
         "https://ourworldindata.org/grapher/annual-gdp-growth",
         "https://ourworldindata.org/grapher/trade-as-share-of-gdp",
         "https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/eurofxref-graph-jpy.en.html",
@@ -347,14 +355,14 @@ test("静的: public/ は自前のページだけ。旧ダッシュボードと�
         "https://www.eia.gov/petroleum/supply/weekly/archive/2026/2026_12_02/wpsr_2026_12_02.php",
       ]) verifiedLinks.add(url);
     }
-    for (const m of text.matchAll(/\/api\/[a-z0-9/._-]+/g)) {
+    const withoutAnchors = text.replace(/<a\b[^>]*?\bhref="(https:\/\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/gi,
+      (anchor, url, caption) => verifiedLinks.has(url) ? (caption === url ? "" : caption) : anchor);
+    for (const m of withoutAnchors.matchAll(/\/api\/[a-z0-9/._-]+/g)) {
       const p = m[0].replace(/[?.]$/, "");
       const checkedInUi = f === "site.js" && ["/api/reference-rates", "/api/reference-rates/history"].includes(p) &&
         text.includes('if (report?.open !== true)');
       assert.ok(decide(p).allowed || p === "/api/mcp" || checkedInUi, `${f} が止めた公開面を参照している: ${p}`);
     }
-    const withoutAnchors = text.replace(/<a\b[^>]*?\bhref="(https:\/\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/gi,
-      (anchor, url, caption) => verifiedLinks.has(url) ? (caption === url ? "" : caption) : anchor);
     const withoutFrames = f === "index.html"
       ? withoutAnchors.replace(/<iframe\b[^>]*\bsrc="(https:\/\/[^"]+)"[^>]*><\/iframe>/gi,
         (frame, url) => embeddedCharts.has(url) ? "" : frame)

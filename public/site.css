@@ -437,3 +437,26 @@ body {
   font-size:1rem;
 }
 .market-copy-dialog form { display:flex; justify-content:flex-end; }
+
+.inflation-panel h3 { margin:.8rem 0 .35rem; font-size:1rem; }
+.inflation-panel .panel-tag { overflow-wrap:anywhere; }
+.inflation-import, .inflation-links { display:flex; flex-wrap:wrap; gap:.5rem 1rem; align-items:end; }
+.inflation-import { margin:.75rem 0 .45rem; }
+.inflation-import label { display:grid; gap:.25rem; font-size:.84rem; min-width:0; }
+.inflation-import input { max-width:100%; min-height:44px; font:inherit; color:inherit; }
+.inflation-import input::file-selector-button { min-height:42px; font:inherit; padding:.3rem .55rem; color:var(--ink); background:var(--board); border:1px solid var(--stroke); border-radius:.5rem; }
+.inflation-links { margin:.35rem 0; font-size:.85rem; }
+.inflation-summary { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:.6rem; margin:.6rem 0 1rem; }
+.inflation-summary > div { padding:.65rem; border:1px solid var(--stroke); border-radius:.65rem; }
+.inflation-summary dt { font-size:.82rem; color:var(--detail); }
+.inflation-summary dd { margin:.2rem 0 0; font-size:clamp(1rem, 3vw, 1.45rem); font-weight:700; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+#inflation-chart { display:block; width:100%; height:clamp(185px, 38vw, 280px); }
+.inflation-panel details { margin:.6rem 0; }
+.inflation-panel summary { cursor:pointer; min-height:40px; padding:.4rem 0; }
+.inflation-panel table { font-variant-numeric:tabular-nums; }
+.inflation-panel th { white-space:nowrap; }
+@media (max-width:40rem) {
+  .inflation-summary { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+}
+
+.inflation-sources { display:grid; gap:.3rem; margin:.45rem 0; padding-inline-start:1.2rem; font-size:.85rem; }
