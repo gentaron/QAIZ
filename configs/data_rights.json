@@ -9,6 +9,13 @@
     "blocked": "規約が禁じている、または懸念が強い (止める)"
   },
   "features": {
+    "public-curation:/api/reference-rates/history": {
+      "status": "unverified",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "ECBのUSD・JPYのEUR基準日次参考値。最大90暦日、原値、観測日、出典、短期キャッシュ。所有者が履歴とグラフ表示を審査してから公開。MCP配布は対象外。"
+    },
     "public-curation:/api/reference-rates": {
       "status": "unverified",
       "reviewer": null,
@@ -832,7 +839,7 @@
       "name": "ECB euro foreign exchange reference rates",
       "category": "fx-reference",
       "hosts": ["data-api.ecb.europa.eu"],
-      "usedFor": ["reference-rates"],
+      "usedFor": ["reference-rates", "reference-rates-history"],
       "licenseStatus": "unverified",
       "automatedAccess": "unknown",
       "commercialUse": "unknown",
