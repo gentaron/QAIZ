@@ -19,7 +19,7 @@
     "export:csp": "node scripts/update-csp.ts"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261008.1",
+    "@cloudflare/workers-types": "^5.20261202.1",
     "@types/node": "^26.6.4",
     "typescript": "^7.0.2",
     "wrangler": "^4.149.0"
