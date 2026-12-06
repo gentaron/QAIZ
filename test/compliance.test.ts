@@ -287,6 +287,27 @@ test("MCP: 台帳の差し替えは許諾済みの状態でしか道具を戻さ
 
 /* ---------------- 静的ページ ---------------- */
 
+const embeddedCharts = new Set([
+    "https://ourworldindata.org/grapher/annual-gdp-growth?tab=chart",
+    "https://ourworldindata.org/grapher/trade-as-share-of-gdp?tab=chart",
+]);
+
+test("静的: ホームの市場チャートはサンドボックス付きで、1Q へのリンクを表示しない", () => {
+  const html = read("public/index.html");
+  const chart = html.slice(html.indexOf('id="reference-history"'), html.indexOf('aria-labelledby="timeline-heading"'));
+  const frames = chart.match(/<iframe\b[^>]*>/g) ?? [];
+  assert.deepEqual(frames.map((frame) => frame.match(/\bsrc="([^"]+)"/)?.[1]), [...embeddedCharts]);
+  for (const frame of frames) {
+    for (const attr of ['sandbox="allow-scripts allow-same-origin"', 'loading="lazy"', 'referrerpolicy="no-referrer"']) {
+      assert.ok(frame.includes(attr), attr);
+    }
+    assert.match(frame, /\btitle="[^"]+"/);
+  }
+  const frameDirective = read("public/_headers").match(/\bframe-src ([^;]+);/)?.[1];
+  assert.equal(frameDirective, [...embeddedCharts].map((url) => new URL(url).origin + new URL(url).pathname).join(" "));
+  assert.doesNotMatch(html, /<a\b[^>]*\bhref="[^"]*(onequest1on|#one-question|\/api\/1q\/)/i);
+});
+
 test("静的: public/ は自前のページだけ。旧ダッシュボードと研究 JSON を除外し、外部リンクとゲート付き API を限定する", () => {
   const walk = (dir: string): string[] => readdirSync(dir).flatMap((n) => {
     const p = join(dir, n);
@@ -313,7 +334,8 @@ test("静的: public/ は自前のページだけ。旧ダッシュボードと�
     ]);
     if (f === "index.html") {
       for (const url of [
-        "https://onequest1on.netlify.app/",
+        "https://ourworldindata.org/grapher/annual-gdp-growth",
+        "https://ourworldindata.org/grapher/trade-as-share-of-gdp",
         "https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/eurofxref-graph-jpy.en.html",
         "https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/eurofxref-graph-usd.en.html",
         "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&amp;s=WCESTUS1&amp;f=W",
@@ -333,7 +355,11 @@ test("静的: public/ は自前のページだけ。旧ダッシュボードと�
     }
     const withoutAnchors = text.replace(/<a\b[^>]*?\bhref="(https:\/\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/gi,
       (anchor, url, caption) => verifiedLinks.has(url) ? (caption === url ? "" : caption) : anchor);
-    assert.doesNotMatch(withoutAnchors, /https?:\/\/[a-z0-9.-]+\.[a-z]{2,}/i, `${f} に審査対象外の外部 URL がある`);
+    const withoutFrames = f === "index.html"
+      ? withoutAnchors.replace(/<iframe\b[^>]*\bsrc="(https:\/\/[^"]+)"[^>]*><\/iframe>/gi,
+        (frame, url) => embeddedCharts.has(url) ? "" : frame)
+      : withoutAnchors;
+    assert.doesNotMatch(withoutFrames, /https?:\/\/[a-z0-9.-]+\.[a-z]{2,}/i, `${f} に審査対象外の外部 URL がある`);
   }
   for (const f of ["index.html", "legal/terms.html", "legal/privacy.html", "legal/disclaimer.html", "legal/contact.html", "rights.html"]) {
     assert.ok(files.includes(f), f);
@@ -421,7 +447,7 @@ test("public source directory serves only local link records through HTTP and MC
     mode: string; total: number; nextOffset: number; items: { id: string; url: string }[];
   };
   assert.equal(data.mode, "primary-links");
-  assert.equal(data.total, 34);
+  assert.equal(data.total, 72);
   assert.equal(data.items.length, 6);
   assert.equal(data.nextOffset, 6);
   for (const query of ["?limit=99", "?category=unknown", "?q=" + "a".repeat(81)]) {

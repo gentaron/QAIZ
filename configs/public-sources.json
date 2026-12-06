@@ -8,7 +8,8 @@
     "trade": "貿易・物流",
     "energy": "エネルギー・鉱物",
     "fiscal": "財政・国債",
-    "physical": "現実世界の観測"
+    "physical": "現実世界の観測",
+    "public-attention": "報道・公開の関心"
   },
   "sources": [
     {
@@ -282,6 +283,310 @@
       "region": "世界",
       "coverage": "国連とEUの災害情報。影響評価の根拠と更新時刻を確認。",
       "url": "https://gdacs.org/Alerts/default.aspx"
+    },
+    {
+      "category": "markets",
+      "id": "asx",
+      "publisher": "ASX",
+      "region": "オーストラリア",
+      "coverage": "取引所データの商品・表示条件。",
+      "url": "https://www.asx.com.au/markets/market-resources/market-data"
+    },
+    {
+      "category": "markets",
+      "id": "jse",
+      "publisher": "Johannesburg Stock Exchange",
+      "region": "南アフリカ",
+      "coverage": "アフリカの取引所データ、商品・ライセンス情報。",
+      "url": "https://www.jse.co.za/services/market-data"
+    },
+    {
+      "category": "markets",
+      "id": "bm",
+      "publisher": "Bolsa Mexicana de Valores",
+      "region": "メキシコ",
+      "coverage": "上場銘柄・取引所の開示と市場情報。",
+      "url": "https://www.bmv.com.mx/"
+    },
+    {
+      "category": "markets",
+      "id": "idx",
+      "publisher": "Bursa Efek Indonesia",
+      "region": "インドネシア",
+      "coverage": "上場証券、指数、取引所の告知。",
+      "url": "https://www.idx.co.id/id"
+    },
+    {
+      "category": "filings",
+      "id": "sedar",
+      "publisher": "SEDAR+",
+      "region": "カナダ",
+      "coverage": "上場企業の原文開示を検索。資料別の権利は発行元で確認。",
+      "url": "https://www.sedarplus.ca/"
+    },
+    {
+      "category": "filings",
+      "id": "asx-filings",
+      "publisher": "ASX Company announcements",
+      "region": "オーストラリア",
+      "coverage": "上場企業の適時開示。",
+      "url": "https://www.asx.com.au/markets/trade-our-cash-market/announcements"
+    },
+    {
+      "category": "macro",
+      "id": "destatis",
+      "publisher": "Statistisches Bundesamt (Destatis)",
+      "region": "ドイツ",
+      "coverage": "Verbraucherpreisindex、雇用、GDP。データの出所表記条件は系列ごとに確認。",
+      "url": "https://www.destatis.de/DE/Home/_inhalt.html"
+    },
+    {
+      "category": "macro",
+      "id": "insee",
+      "publisher": "Institut national de la statistique et des études économiques (Insee)",
+      "region": "フランス",
+      "coverage": "Prix à la consommation、雇用・景気。",
+      "url": "https://www.insee.fr/fr/accueil"
+    },
+    {
+      "category": "macro",
+      "id": "ine-es",
+      "publisher": "Instituto Nacional de Estadística (INE)",
+      "region": "スペイン",
+      "coverage": "IPC、雇用、国民経済計算。",
+      "url": "https://www.ine.es/"
+    },
+    {
+      "category": "macro",
+      "id": "istat",
+      "publisher": "Istituto nazionale di statistica (Istat)",
+      "region": "イタリア",
+      "coverage": "Prezzi al consumo、雇用・生産。",
+      "url": "https://www.istat.it/"
+    },
+    {
+      "category": "macro",
+      "id": "statssa",
+      "publisher": "Statistics South Africa",
+      "region": "南アフリカ",
+      "coverage": "GDP、CPI、雇用の公表資料。",
+      "url": "https://www.statssa.gov.za/"
+    },
+    {
+      "category": "macro",
+      "id": "inegi",
+      "publisher": "Instituto Nacional de Estadística y Geografía (INEGI)",
+      "region": "メキシコ",
+      "coverage": "INPC、産業統計・貿易。",
+      "url": "https://www.inegi.org.mx/"
+    },
+    {
+      "category": "macro",
+      "id": "indec",
+      "publisher": "Instituto Nacional de Estadística y Censos (INDEC)",
+      "region": "アルゼンチン",
+      "coverage": "IPC、景気、労働の原典。",
+      "url": "https://www.indec.gob.ar/"
+    },
+    {
+      "category": "macro",
+      "id": "scb",
+      "publisher": "Statistiska centralbyrån (SCB)",
+      "region": "スウェーデン",
+      "coverage": "Konsumentprisindex、国民経済計算、労働。",
+      "url": "https://www.scb.se/"
+    },
+    {
+      "category": "macro",
+      "id": "tuik",
+      "publisher": "Türkiye İstatistik Kurumu (TÜİK)",
+      "region": "トルコ",
+      "coverage": "Tüketici Fiyat Endeksi、労働、国民経済計算。",
+      "url": "https://veriportali.tuik.gov.tr/"
+    },
+    {
+      "category": "macro",
+      "id": "cn-nbs",
+      "publisher": "国家统计局",
+      "region": "中国",
+      "coverage": "采购经理指数（PMI）、工業、消費者物価の中国語公表資料。",
+      "url": "https://www.stats.gov.cn/sj/zxfb/"
+    },
+    {
+      "category": "macro",
+      "id": "ansd",
+      "publisher": "Agence nationale de la statistique et de la démographie (ANSD)",
+      "region": "セネガル",
+      "coverage": "仏語の物価・雇用・国民経済計算と公表日程。",
+      "url": "https://www.ansd.sn/calendrier-de-publications"
+    },
+    {
+      "category": "macro",
+      "id": "gstat",
+      "publisher": "الهيئة العامة للإحصاء (GASTAT)",
+      "region": "サウジアラビア",
+      "coverage": "アラビア語・英語の物価、雇用、貿易、国民経済計算。",
+      "url": "https://www.stats.gov.sa/ar"
+    },
+    {
+      "category": "macro",
+      "id": "data-gov-sg",
+      "publisher": "data.gov.sg",
+      "region": "シンガポール",
+      "coverage": "公的データ。公開利用はSingapore Open Data Licenceと各項目の例外を確認。",
+      "url": "https://data.gov.sg/open-data-licence"
+    },
+    {
+      "category": "rates",
+      "id": "bcb",
+      "publisher": "Banco Central do Brasil",
+      "region": "ブラジル",
+      "coverage": "Copom公表。Selicの公開データには系列単位のODbL条件がある。",
+      "url": "https://www.bcb.gov.br/controleinflacao/comunicadoscopom/cronologicos"
+    },
+    {
+      "category": "rates",
+      "id": "bcentral-cl",
+      "publisher": "Banco Central de Chile",
+      "region": "チリ",
+      "coverage": "Política Monetaria、Imacec、統計公表日程。",
+      "url": "https://www.bcentral.cl/web/banco-central/calendario-estadistico"
+    },
+    {
+      "category": "rates",
+      "id": "bank-indonesia",
+      "publisher": "Bank Indonesia",
+      "region": "インドネシア",
+      "coverage": "Suku Bunga Kebijakan、為替、金融政策のインドネシア語資料。",
+      "url": "https://www.bi.go.id/id/publikasi/laporan/Default.aspx"
+    },
+    {
+      "category": "rates",
+      "id": "cbk",
+      "publisher": "Central Bank of Kenya",
+      "region": "ケニア",
+      "coverage": "MPC日程・金融政策、金融指標。",
+      "url": "https://centralbank.go.ke/next-mpc-meeting/"
+    },
+    {
+      "category": "rates",
+      "id": "cbn",
+      "publisher": "Central Bank of Nigeria",
+      "region": "ナイジェリア",
+      "coverage": "MPC決定の公表一覧。",
+      "url": "https://www.cbn.gov.ng/MonetaryPolicy/decisions.html"
+    },
+    {
+      "category": "rates",
+      "id": "boc",
+      "publisher": "Bank of Canada",
+      "region": "カナダ",
+      "coverage": "Valetの公表系列とAPI条件。系列別の第三者データは個別確認。",
+      "url": "https://www.bankofcanada.ca/valet-api-how-to/"
+    },
+    {
+      "category": "trade",
+      "id": "stats-nz",
+      "publisher": "Stats NZ / Tatauranga Aotearoa",
+      "region": "ニュージーランド",
+      "coverage": "財貿易の公表・時系列を確認。",
+      "url": "https://www.stats.govt.nz/topics/imports-and-exports"
+    },
+    {
+      "category": "trade",
+      "id": "us-census-trade",
+      "publisher": "US Census Bureau Foreign Trade",
+      "region": "米国",
+      "coverage": "物品貿易の公表日程と統計。",
+      "url": "https://www.census.gov/foreign-trade/schedule.html"
+    },
+    {
+      "category": "trade",
+      "id": "wto",
+      "publisher": "World Trade Organization (WTO)",
+      "region": "世界",
+      "coverage": "国別・品目別の財・サービス統計。使用条件は原系列で確認。",
+      "url": "https://stats.wto.org/"
+    },
+    {
+      "category": "energy",
+      "id": "ember",
+      "publisher": "Ember",
+      "region": "世界",
+      "coverage": "電力・電源構成のデータカタログ。項目ごとに出典とライセンスを確認。",
+      "url": "https://ember-energy.org/data/"
+    },
+    {
+      "category": "fiscal",
+      "id": "oecd",
+      "publisher": "OECD Data Explorer",
+      "region": "世界",
+      "coverage": "財政、国民経済計算、物価・雇用の原系列とメタデータ。",
+      "url": "https://data-explorer.oecd.org/"
+    },
+    {
+      "category": "physical",
+      "id": "copernicus-cds",
+      "publisher": "Copernicus Climate Data Store",
+      "region": "世界",
+      "coverage": "ERA5など気象・再解析。利用条件はデータセット単位で確認。",
+      "url": "https://cds.climate.copernicus.eu/"
+    },
+    {
+      "category": "physical",
+      "id": "noaa-ncei",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "region": "世界",
+      "coverage": "長期の気象・海洋観測。データ別の提供条件を確認。",
+      "url": "https://www.ncei.noaa.gov/"
+    },
+    {
+      "category": "public-attention",
+      "id": "wikimedia-analytics",
+      "publisher": "Wikimedia Analytics API",
+      "region": "世界",
+      "coverage": "多言語版のページ閲覧集計。公開集計のCC0条件とアクセス方針を確認。",
+      "url": "https://doc.wikimedia.org/generated-data-platform/aqs/analytics-api/documentation/access-policy.html"
+    },
+    {
+      "category": "public-attention",
+      "id": "gdelt",
+      "publisher": "GDELT Project",
+      "region": "世界",
+      "coverage": "多言語で報道された出来事の構造化データ。元記事の転載権は提供データと別。",
+      "url": "https://www.gdeltproject.org/data.html"
+    },
+    {
+      "category": "public-attention",
+      "id": "openalex",
+      "publisher": "OpenAlex",
+      "region": "世界",
+      "coverage": "世界の研究成果・機関のCC0メタデータ。論文本文の権利は各発行元で確認。",
+      "url": "https://openalex.org/transparency"
+    },
+    {
+      "category": "public-attention",
+      "id": "stack-exchange",
+      "publisher": "Stack Exchange / Stack Overflow",
+      "region": "世界",
+      "coverage": "公開投稿のライセンスは投稿日ごとのCC BY-SA。API条件・出典表示と継承条件を確認。",
+      "url": "https://stackoverflow.com/help/licensing"
+    },
+    {
+      "category": "public-attention",
+      "id": "mastodon",
+      "publisher": "Mastodon",
+      "region": "世界",
+      "coverage": "公開タイムラインの閲覧条件はサーバーごと。投稿の再利用権は個別に確認。",
+      "url": "https://docs.joinmastodon.org/methods/timelines/"
+    },
+    {
+      "category": "public-attention",
+      "id": "bluesky",
+      "publisher": "Bluesky / AT Protocol",
+      "region": "世界",
+      "coverage": "公開フィードAPIの公式案内。アクセス可否と投稿の再利用条件を個別に確認。",
+      "url": "https://docs.bsky.app/docs/api/app-bsky-feed-get-author-feed"
     }
   ]
 }

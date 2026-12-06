@@ -81,8 +81,8 @@ test("the public market edition supplies topical and independent evidence to 1Q"
   const today = await buildQuestionDocument("today", editionTime);
   assert.equal(all.abstained, false);
   assert.deepEqual(today.items, all.items.slice(0, 1));
-  assert.equal(all.market_context.items.filter((row) => row.state === "reported").length, 11);
-  assert.equal(all.market_context.items.filter((row) => row.state === "scheduled").length, 7);
+  assert.equal(all.market_context.items.filter((row) => row.state === "reported").length, 19);
+  assert.equal(all.market_context.items.filter((row) => row.state === "scheduled").length, 9);
   assert.equal(new Set(all.market_context.items.map((row) => row.id)).size, all.market_context.items.length);
   const facts = new Map(all.market_context.items.filter((row) => row.state === "reported").map((row) => [row.url, row]));
   assert.equal(all.items.filter((q) => q.frame_id.startsWith("market-")).length, 4);

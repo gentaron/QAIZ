@@ -368,3 +368,34 @@ body {
 .reference-latest { margin:.6rem 0; font-weight:700; font-variant-numeric:tabular-nums; }
 #reference-history-canvas { display:block; width:100%; height:clamp(165px, 45vw, 260px); }
 #reference-history-values { font-size:.88rem; margin:.7rem 0; }
+
+.market-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-block: 1rem;
+}
+.market-chart {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--stroke);
+  border-radius: 0.875rem;
+}
+.market-chart figcaption, .market-chart-credit {
+  padding: 0.75rem 1rem;
+  margin: 0;
+}
+.market-chart h3 { margin: 0 0 0.25rem; }
+.market-chart iframe {
+  display: block;
+  width: 100%;
+  height: 29rem;
+  border: 0;
+  color-scheme: light;
+  background: #fff;
+}
+.market-chart-credit { font-size: 0.8125rem; }
+@media (max-width: 52rem) {
+  .market-chart-grid { grid-template-columns: minmax(0, 1fr); }
+}
