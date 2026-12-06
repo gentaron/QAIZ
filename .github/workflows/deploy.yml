@@ -195,8 +195,13 @@ jobs:
             const html = await home.text();
             if (!home.ok || !html.includes("投資助言ではありません") || !html.includes("id=\"timeline-canvas\""))
               throw new Error("Live homepage is missing the dashboard or curation disclaimer");
-            if (["一時メンテナンス中", "一時停止中", "/eureka-maintenance.webp"].some(marker => html.includes(marker)))
-              throw new Error("The retired maintenance banner is visible on the live homepage");
+            const rightsPage = await request("/rights");
+            const rightsHtml = await rightsPage.text();
+            if (!rightsPage.ok || !rightsHtml.includes("id=\"rights\""))
+              throw new Error("Live rights page is missing the public data registry");
+            const retiredMarkers = ["一時メンテナンス中", "一時停止中", "/eureka-maintenance.webp"];
+            if ([html, rightsHtml].some(page => retiredMarkers.some(marker => page.includes(marker))))
+              throw new Error("The retired maintenance banner is visible on a public page");
             console.log("Live data restrictions and public dashboard verified.");
           '
           echo "Public dashboard and curation boundary verified at $base_url." >> "$GITHUB_STEP_SUMMARY"
