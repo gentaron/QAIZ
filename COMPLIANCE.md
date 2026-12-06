@@ -179,3 +179,11 @@ QAIZが表示・検索の起点になり、Undercurrentは短期の手動編集�
 1Qでは、資料を直接確認した公表済み項目だけを `reported` として用いる。発行機関が異なる独立した条件と原典の重複排除を既存の1Qで確認し、同一発行機関の資料を独立根拠として重複計上しない。日程や公表結果未確認の行は根拠から外す。初観測はこの版でのQAIZの確認時刻で、公表日は発表元の現地日付。正確な公表時刻を登録していない行は `event_at` を null にする。確認期間外は空を返す。自動投資判断、銘柄推奨、市場モデルとは接続しない。
 
 再配布条件を事前に確認しやすい候補として [BLSの著作権案内](https://www.bls.gov/opub/copyright-information.htm)、[EIAの再利用案内](https://www.eia.gov/about/copyrights_reuse.php)、[BIS統計の利用条件](https://www.bis.org/about/legal/permitted-use-statistics) を参照する。各条件にある例外・出典・提供形態を対象系列ごとに確認し、所有者が許諾を台帳に記録してから自動取得・数値配信を検討する。
+
+### 無料の市場チャート（ECB参考為替）
+
+「市場チャート」にはECBのユーロ対円・対米ドルの日次チャートと、EIAの戦略備蓄を除く米商業原油在庫の公式ページへのリンクを掲載する。EIAの在庫は週次統計で、原油価格チャートには使わない。
+
+`GET /api/reference-rates/history` の候補は、ECBのEXR日次・EUR基準・JPYとUSDだけ。公開の可否は `ecb-reference-rates` の出所審査と `public-curation:/api/reference-rates/history` の公開面審査で判定する。どちらかが未確認なら、Workerは取得せず451を返す。MCP配布は停止。確定後も固定HTTPSのGETと15分キャッシュのみを使い、リダイレクトは許可しない。範囲は最大90暦日。キー・課金・追加ジョブは不要。観測日とECBの原値を表示し、欠損や非公表日は補完しない。参考値は取引目的に用いない。
+
+審査時に [ECBの利用条件](https://www.ecb.europa.eu/services/using-our-site/disclaimer/html/index.en.html)、[ECBデータAPI](https://data.ecb.europa.eu/help/api/data)、[参考為替の説明](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html) を照合し、EXRの2系列、履歴取得、公開Web、短期キャッシュ、出所表記、有料提供時の条件を記録する。先物・取引所の株価はこの審査対象に含めない。EIA自身が作成した統計の再利用条件は [EIAの案内](https://www.eia.gov/about/copyrights_reuse.php) に掲示されている。外部ベンダーの価格表は別扱い。
