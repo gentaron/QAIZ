@@ -129,7 +129,10 @@ if (root) {
       display(row.breadth), display(row.dispersion), display(row.accelerationZ),
       worldwide ? String(row.divisions) : hasDivisions ? row.divisions + "/13" : "—", row.flags || "—",
     ])));
-    breakdown.replaceChildren(...[...latest.components].sort((a, b) => b.value - a.value)
+    const latestBreakdown = rows.findLast(row => row.components.length >= 11);
+    $("#inflation-breakdown-heading").textContent = latestBreakdown
+      ? "分類別変化 · " + latestBreakdown.month : "分類別変化 · データなし";
+    breakdown.replaceChildren(...[...(latestBreakdown?.components ?? [])].sort((a, b) => b.value - a.value)
       .map(item => cells([item.label, display(item.value)])));
     draw();
   }

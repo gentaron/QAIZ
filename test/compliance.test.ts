@@ -355,14 +355,14 @@ test("静的: public/ は自前のページだけ。旧ダッシュボードと�
         "https://www.eia.gov/petroleum/supply/weekly/archive/2026/2026_12_02/wpsr_2026_12_02.php",
       ]) verifiedLinks.add(url);
     }
-    for (const m of text.matchAll(/\/api\/[a-z0-9/._-]+/g)) {
+    const withoutAnchors = text.replace(/<a\b[^>]*?\bhref="(https:\/\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/gi,
+      (anchor, url, caption) => verifiedLinks.has(url) ? (caption === url ? "" : caption) : anchor);
+    for (const m of withoutAnchors.matchAll(/\/api\/[a-z0-9/._-]+/g)) {
       const p = m[0].replace(/[?.]$/, "");
       const checkedInUi = f === "site.js" && ["/api/reference-rates", "/api/reference-rates/history"].includes(p) &&
         text.includes('if (report?.open !== true)');
       assert.ok(decide(p).allowed || p === "/api/mcp" || checkedInUi, `${f} が止めた公開面を参照している: ${p}`);
     }
-    const withoutAnchors = text.replace(/<a\b[^>]*?\bhref="(https:\/\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/gi,
-      (anchor, url, caption) => verifiedLinks.has(url) ? (caption === url ? "" : caption) : anchor);
     const withoutFrames = f === "index.html"
       ? withoutAnchors.replace(/<iframe\b[^>]*\bsrc="(https:\/\/[^"]+)"[^>]*><\/iframe>/gi,
         (frame, url) => embeddedCharts.has(url) ? "" : frame)
