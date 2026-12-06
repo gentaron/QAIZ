@@ -11,7 +11,6 @@ from __future__ import annotations
 import json
 import re
 from datetime import UTC, date, datetime
-from functools import lru_cache
 from pathlib import Path
 
 REGISTRY_PATH = Path(__file__).resolve().parents[2] / "configs" / "data_rights.json"
@@ -22,7 +21,6 @@ class RightsNotClearedError(RuntimeError):
     """許諾を確認していない出所を使おうとした。"""
 
 
-@lru_cache(maxsize=1)
 def load_registry(path: str | None = None) -> dict:
     return validate_registry(json.loads(Path(path or REGISTRY_PATH).read_text(encoding="utf-8")))
 
