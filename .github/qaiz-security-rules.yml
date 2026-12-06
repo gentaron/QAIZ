@@ -1,0 +1,14 @@
+rules:
+  - id: qaiz-no-dynamic-eval
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: Dynamic evaluation is prohibited in Worker source.
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: new Function(...)
+  - id: qaiz-no-unrestricted-redirect
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: Do not automatically follow redirects across the egress boundary.
+    pattern: |
+      fetch($URL, { ..., redirect: "follow", ... })
