@@ -130,7 +130,7 @@ function renderQuestion(c, rank, { inactiveDomains, now }) {
   const fresh = c.chosen.filter((o) => o.first_seen_at && Date.parse(now) - Date.parse(o.first_seen_at) <= NOVEL_MS).length;
   const weak = c.chosen.filter((o) => (EVIDENCE_WEIGHT[o.evidence_status] ?? 0) < EVIDENCE_WEIGHT.observed).length;
   const unknowns = [];
-  if (weak) unknowns.push(`根拠 ${c.chosen.length} 件のうち ${weak} 件は未検証の主張・査読前論文・公表元の記載の写しで、独立に確かめられていない`);
+  if (weak) unknowns.push(`根拠 ${c.chosen.length} 件のうち ${weak} 件は発表元の公表内容・査読前論文・未検証の主張に基づく。別機関による再検証は未確認`);
   if (c.support.some((s) => s.count < 2)) unknowns.push('条件の一部は独立した根拠 1 件だけで支えられている');
   if (inactiveDomains.length) unknowns.push(`取得できていない情報源がある: ${inactiveDomains.map(label).join('・')}`);
   unknowns.push('問いの型は人が書いたもので、観測は「この型を今日問う理由」であって答えの証拠ではない');
@@ -167,4 +167,8 @@ function renderQuestion(c, rank, { inactiveDomains, now }) {
 }
 
 const SOURCE_LABEL = Object.freeze({ 'qaiz-feed': 'QAIZ', orbital: 'Orbital Eternity', mpl: 'Mathematical Physics Lab',
-  undercurrent: 'UNDERCURRENT', infocollect: 'InfoCollect' });
+  undercurrent: 'UNDERCURRENT', infocollect: 'InfoCollect',
+  bls: '米労働統計局', statcan: 'カナダ統計局', rbi: 'インド準備銀行', abs: '豪州統計局',
+  eia: '米エネルギー情報局', eurostat: '欧州統計局', 'china-nbs': '中国国家統計局',
+  dosm: 'マレーシア統計局', bnm: 'マレーシア中央銀行',
+});
