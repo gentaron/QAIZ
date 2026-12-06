@@ -36,10 +36,9 @@ function hostOf(input: RequestInfo | URL): string | null {
 }
 
 export function guardFetch(inner: typeof fetch, reg: RightsRegistry = activeRegistry()): typeof fetch {
-  const allowed = collectableHosts(reg);
   const guarded = async (input: RequestInfo | URL, init?: RequestInit) => {
     const host = hostOf(input);
-    if (!host || !allowed.has(host)) {
+    if (!host || !collectableHosts(reg).has(host)) {
       const h = host ?? "(不明な URL)";
       BLOCKED_LOG.push({ host: h, at: new Date().toISOString() });
       if (BLOCKED_LOG.length > LOG_MAX) BLOCKED_LOG.splice(0, BLOCKED_LOG.length - LOG_MAX);
