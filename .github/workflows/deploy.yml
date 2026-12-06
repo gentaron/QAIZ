@@ -45,7 +45,7 @@ jobs:
           npm run export:shared
           git diff --exit-code -- configs/
           cd lab
-          python -m pytest tests/test_parity.py -q
+          python -m pytest tests/test_parity.py tests/test_rights_parity.py -q
 
   deploy:
     name: Publish and verify live Worker
@@ -185,12 +185,28 @@ jobs:
             const rights = await rightsResponse.json();
             if (rights.summary?.cleared !== 0 || rights.investmentAdvice !== false || rights.legalCertification !== false)
               throw new Error("Live curation policy does not match the approved maintenance configuration");
-            for (const path of ["/api/unified", "/api/symbol/AAPL", "/api/social", "/api/outlook", "/api/news", "/api/fx", "/api/feed"]) {
+            if (!Array.isArray(rights.surfaces) || !rights.collectors || Object.values(rights.collectors).some(c => c.allowed !== false))
+              throw new Error("Collectors must remain blocked");
+            const blocked = rights.surfaces.filter(s => s.sources?.length);
+            if (!blocked.length || blocked.some(s => s.open !== false || s.mcp !== false))
+              throw new Error("Third-party surfaces must remain blocked");
+            for (const path of blocked.map(s => s.path.endsWith("/") ? s.path + "AAPL" : s.path)) {
               const r = await request(path);
               const body = await r.json();
               if (r.status !== 451 || body.error !== "unavailable-for-legal-reasons" || !r.headers.get("cache-control")?.includes("no-store"))
                 throw new Error("Expected fail-closed 451 with no-store: " + path + " returned " + r.status);
             }
+            const rpc = async (method, params = {}) => {
+              const r = await fetch(base + "/api/mcp", {method: "POST", headers: {"Content-Type":"application/json","Cache-Control":"no-cache"},
+                body: JSON.stringify({jsonrpc:"2.0", id:1, method, params}), redirect:"error", signal:AbortSignal.timeout(20000)});
+              if (!r.ok) throw new Error("MCP transport status " + r.status);
+              return (await r.json()).result;
+            };
+            const names = (await rpc("tools/list")).tools.map(t => t.name).sort();
+            const expected = ["fetch","qaiz_1q_questions","qaiz_1q_today","qaiz_almanac","qaiz_api","qaiz_calendar","qaiz_rights","qaiz_snapshot","search"];
+            if (JSON.stringify(names) !== JSON.stringify(expected)) throw new Error("Unexpected MCP tool list");
+            const denied = await rpc("tools/call", {name:"qaiz_api", arguments:{path:"/api/overview"}});
+            if (denied?.isError !== true || !denied.content?.[0]?.text?.includes("HTTP 451")) throw new Error("MCP boundary failed");
             const home = await request("/");
             const html = await home.text();
             if (!home.ok || !html.includes("一時メンテナンス中") || !html.includes("投資助言ではありません") || !html.includes("/eureka-maintenance.webp"))
