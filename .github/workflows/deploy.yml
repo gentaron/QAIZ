@@ -159,7 +159,7 @@ jobs:
           '
           echo "Deployed calendar verified at $base_url." >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Verify live curation-only maintenance boundary
+      - name: Verify live dashboard and curation boundary
         if: steps.credentials.outputs.configured == 'true'
         env:
           WORKER_URL: ${{ steps.deploy_worker.outputs.worker_url }}
@@ -168,7 +168,7 @@ jobs:
           set -euo pipefail
           base_url="${PUBLIC_URL:-$WORKER_URL}"
           if [ -z "$base_url" ]; then
-            echo "::error::No public Worker URL to test the maintenance boundary."
+            echo "::error::No public Worker URL to test the curation boundary."
             exit 1
           fi
           export BASE_URL="$base_url"
@@ -193,11 +193,10 @@ jobs:
             }
             const home = await request("/");
             const html = await home.text();
-            if (!home.ok || !html.includes("一時メンテナンス中") || !html.includes("投資助言ではありません") || !html.includes("/eureka-maintenance.webp"))
-              throw new Error("Live homepage is missing the maintenance notice or curation disclaimer");
-            const mascot = await request("/eureka-maintenance.webp");
-            if (!mascot.ok || !mascot.headers.get("content-type")?.includes("image/webp"))
-              throw new Error("Live maintenance mascot unavailable");
-            console.log("Live maintenance boundary, disclaimer and mascot verified.");
+            if (!home.ok || !html.includes("投資助言ではありません") || !html.includes("id=\"timeline-canvas\""))
+              throw new Error("Live homepage is missing the dashboard or curation disclaimer");
+            if (["一時メンテナンス中", "一時停止中", "/eureka-maintenance.webp"].some(marker => html.includes(marker)))
+              throw new Error("The retired maintenance banner is visible on the live homepage");
+            console.log("Live data restrictions and public dashboard verified.");
           '
-          echo "Curation-only maintenance boundary verified at $base_url." >> "$GITHUB_STEP_SUMMARY"
+          echo "Public dashboard and curation boundary verified at $base_url." >> "$GITHUB_STEP_SUMMARY"
