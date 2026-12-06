@@ -3,31 +3,28 @@ import { decide } from "../compliance/rights.ts";
 import { generateQuestions, METHOD, QUESTIONS_SCHEMA, WEIGHTS } from "./questions.mjs";
 import type { Observation, QuestionOptions } from "./questions.mjs";
 
-// These are pre-reviewed QAIZ observations created in-house. Editorial articles are
-// context, never evidence. Adding a third-party stream requires review of this surface
-// and a dedicated adapter that applies the rights registry before reading the stream.
-const ownObservations: readonly Observation[] = [];
-const ownSources: QuestionOptions["sourcesById"] = new Map();
+import { marketEdition } from "./market-observations.ts";
 
 const WEIGHTS_MILLI = Object.fromEntries(Object.entries(WEIGHTS).map(([k, v]) => [k, Math.round(v * 1000)]));
 
 export async function buildQuestionDocument(
   scope: "today" | "questions",
   now = new Date(),
-  observations: readonly Observation[] = ownObservations,
-  sourcesById = ownSources,
+  observations?: readonly Observation[],
+  sourcesById?: QuestionOptions["sourcesById"],
 ) {
   const generatedAt = now.toISOString();
-  const available = observations.filter((item) => Date.parse(item.first_seen_at) <= now.getTime()
+  const edition = marketEdition(now);
+  const available = (observations ?? edition.observations).filter((item) => Date.parse(item.first_seen_at) <= now.getTime()
     && (item.event_at === null || Date.parse(item.event_at) <= now.getTime()));
   const sourceStatus = [
     { id: "qaiz", status: decide("/api/feed", "mcp").allowed ? "not-connected" : "blocked" },
     { id: "undercurrent", status: decide("/api/unified", "mcp").allowed ? "not-connected" : "blocked" },
   ];
   const questions = generateQuestions(available, {
-    sourcesById,
+    sourcesById: sourcesById ?? (observations ? new Map() : edition.sources),
     now: generatedAt,
-    inactiveDomains: ["markets", "world-trends"],
+    inactiveDomains: available.some((item) => item.domain === "markets") ? ["world-trends"] : ["markets", "world-trends"],
   });
   const items = scope === "today" ? questions.items.slice(0, 1) : questions.items;
   return {
@@ -42,6 +39,7 @@ export async function buildQuestionDocument(
     abstained: questions.abstained,
     abstention_reason: questions.abstained ? "品質下限に達する独立した根拠が揃っていません。" : null,
     sources: sourceStatus,
+    market_context: edition.context,
     stats: questions.stats,
     items,
     items_sha256: await sha256Hex(canonicalJson(items)),
