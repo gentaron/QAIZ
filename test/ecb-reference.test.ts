@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fetchEcbReference, parseEcbReference } from "../src/market/ecb-reference.ts";
+import { fetchEcbHistory, fetchEcbReference, parseEcbHistory, parseEcbReference } from "../src/market/ecb-reference.ts";
 import { REGISTRY, decide } from "../src/compliance/rights.ts";
 
 const now = "2026-12-06T12:00:00.000Z";
@@ -54,4 +54,41 @@ test("ECB needs both source and surface approvals, and MCP is separately gated",
   assert.equal(decide(path, "publish", registry).allowed, true);
   assert.equal(decide(path, "mcp", registry).allowed, false);
   assert.equal(decide("/api/fx", "publish", registry).allowed, false);
+});
+
+test("ECB chart history is bounded, labels units, and preserves explicit missing values", async () => {
+  const older = previous.replace("2026-12-03", "2026-08-01");
+  const missing = previous.replace(",1.0,", ",,");
+  const history = parseEcbHistory([header, usd, yen, missing, older].join("\n"), now);
+  assert.equal(history.schema, "qaiz.reference-rates-history/1");
+  assert.equal(history.base, "EUR");
+  assert.deepEqual(history.series[1].points, [{ date: "2026-12-03", value: null }, { date: "2026-12-04", value: 1.1 }]);
+  assert.throws(() => parseEcbHistory([header, usd.replace(",USD,", ",CHF,")].join("\n"), now), /Unexpected ECB series/);
+  assert.throws(() => parseEcbHistory([header, usd, missing, missing].join("\n"), now), /Duplicate ECB observation/);
+  const document = await fetchEcbHistory(async (input, init) => {
+    const request = new URL(String(input));
+    assert.equal(request.host, "data-api.ecb.europa.eu");
+    assert.match(request.pathname, /D\.JPY\+USD\.EUR\.SP00\.A$/);
+    assert.equal(request.searchParams.get("lastNObservations"), "66");
+    assert.equal(init?.redirect, "error");
+    return new Response([header, usd.replace("2026-12-04", new Date().toISOString().slice(0,10))].join("\n"),
+      { headers: { "content-type": "text/csv" } });
+  });
+  assert.equal(document.series[1].points.at(-1)?.value, 1.1);
+  await assert.rejects(fetchEcbHistory(async () => new Response("x".repeat(100_000),
+    { headers: { "content-type": "text/csv" } })), /size limit/);
+});
+
+test("the history surface requires its own review and cannot be distributed by MCP", () => {
+  const registry = structuredClone(REGISTRY);
+  const path = "/api/reference-rates/history";
+  const proof = { reviewer: "Fixture", reviewedAt: "2026-12-06", evidence: ["fixture-only"] };
+  assert.equal(decide(path, "publish", registry).allowed, false);
+  Object.assign(registry.sources.find((row) => row.id === "ecb-reference-rates")!, proof,
+    { licenseStatus: "cleared", automatedAccess: "allowed", commercialUse: "allowed", redistribution: "allowed" });
+  Object.assign(registry.features["public-curation:/api/reference-rates"], proof, { status: "cleared" });
+  assert.equal(decide(path, "publish", registry).allowed, false);
+  Object.assign(registry.features[`public-curation:${path}`], proof, { status: "cleared" });
+  assert.equal(decide(path, "publish", registry).allowed, true);
+  assert.equal(decide(path, "mcp", registry).allowed, false);
 });
