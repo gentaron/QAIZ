@@ -357,3 +357,8 @@ body {
 @media(min-width:750px) {
   .analysis-cards { grid-template-columns:repeat(3,minmax(0,1fr)); align-items:start; }
 }
+.analysis-actions { display:flex; flex-wrap:wrap; gap:0 .9rem; }
+.analysis-actions a { display:inline-flex; min-height:44px; align-items:center; font-size:.89rem; font-weight:680; }
+.market-observations .market-observation-group { margin:.45rem 0; padding:0 .7rem; border:1px solid var(--stroke); border-radius:11px; }
+.market-observation-group > summary { cursor:pointer; min-height:44px; padding:.65rem 0; font-weight:660; }
+.market-observation-group article { color:var(--ink); }
