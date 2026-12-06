@@ -1,0 +1,136 @@
+{
+  "schema": "qaiz.spatial-market-plan/1",
+  "status": "blocked-pending-source-rights",
+  "collect": false,
+  "publish": false,
+  "mcp": false,
+  "domains": [
+    {
+      "id": "japan-real-estate",
+      "candidateProviders": [
+        "MLIT",
+        "Statistics Bureau of Japan",
+        "NTA",
+        "BOJ"
+      ],
+      "series": [
+        "official-land-price",
+        "transaction-price-per-area",
+        "residential-price-index",
+        "rent",
+        "housing-starts",
+        "vacancy",
+        "mortgage-rate",
+        "reit-disclosures"
+      ]
+    },
+    {
+      "id": "global-real-estate",
+      "candidateProviders": [
+        "BIS",
+        "OECD",
+        "Eurostat",
+        "IMF",
+        "national-statistical-agencies"
+      ],
+      "series": [
+        "nominal-house-price-index",
+        "real-house-price-index",
+        "transaction-volume",
+        "rent-index",
+        "office-vacancy",
+        "construction",
+        "mortgage-credit",
+        "affordability"
+      ]
+    },
+    {
+      "id": "land-use",
+      "candidateProviders": [
+        "national-land-registries",
+        "FAOSTAT",
+        "UN-Habitat",
+        "Copernicus"
+      ],
+      "series": [
+        "agricultural-land",
+        "forest-land",
+        "urban-land",
+        "industrial-land",
+        "protected-land",
+        "land-cover",
+        "hazard-exposure"
+      ]
+    },
+    {
+      "id": "orbital-and-planetary",
+      "candidateProviders": [
+        "UNOOSA",
+        "ITU",
+        "NASA",
+        "JAXA",
+        "ESA"
+      ],
+      "series": [
+        "orbital-use",
+        "spectrum-coordination",
+        "mission-sites",
+        "resource-observations"
+      ],
+      "notRealEstateTitle": true
+    },
+    {
+      "id": "virtual-space",
+      "candidateProviders": [
+        "platform-native-disclosures"
+      ],
+      "series": [
+        "virtual-parcel-transactions",
+        "active-users",
+        "platform-licenses"
+      ],
+      "notRealEstateTitle": true
+    },
+    {
+      "id": "spacetime",
+      "candidateProviders": [
+        "scientific-publications"
+      ],
+      "series": [
+        "geometry-and-causal-structure"
+      ],
+      "notMarketData": true
+    }
+  ],
+  "regions": [
+    "Japan",
+    "East Asia",
+    "South Asia",
+    "Southeast Asia",
+    "Central Asia",
+    "Middle East",
+    "Africa",
+    "Europe",
+    "North America",
+    "Latin America",
+    "Oceania",
+    "Polar regions"
+  ],
+  "requiredObservationFields": [
+    "sourceId",
+    "geography",
+    "assetClass",
+    "metric",
+    "unit",
+    "currency",
+    "frequency",
+    "observationPeriod",
+    "publishedAt",
+    "revisionAt",
+    "value",
+    "coverage",
+    "rightsStatus"
+  ],
+  "missingValue": null,
+  "notes": "Research plan only. No network endpoint, rights clearance, market data, or runtime activation. Do not combine terrestrial property prices, platform licenses, orbital use or physical spacetime into a composite valuation."
+}
