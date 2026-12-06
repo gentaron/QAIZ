@@ -57,6 +57,9 @@ jobs:
       # configs/ の生成物が最新かを検査する。src/config/universe.ts や
       # src/analytics/stats.ts を編集して再生成を忘れると、Python 側が
       # 古い定義を読み続ける。実行時エラーにならないので機械的に止める。
+      - name: Rights-specific shared vectors
+        run: node --test test/rights-parity.test.ts
+
       - name: 共有 config のドリフト検査
         run: |
           npm run export:shared
@@ -159,4 +162,4 @@ jobs:
 
       - name: Python 側が同じ値を出すことを検証
         working-directory: lab
-        run: python -m pytest tests/test_parity.py -q
+        run: python -m pytest tests/test_parity.py tests/test_rights_parity.py -q
