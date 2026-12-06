@@ -1,0 +1,90 @@
+{
+  "base": {
+    "licenseStatus": "cleared",
+    "automatedAccess": "allowed",
+    "redistribution": "allowed",
+    "commercialUse": "allowed",
+    "mcpDistribution": "allowed",
+    "reviewer": "owner",
+    "reviewedAt": "2024-02-29",
+    "evidence": [
+      "synthetic reference"
+    ],
+    "expiresAt": "9999-12-31",
+    "nextReviewAt": "9999-12-31",
+    "revokedAt": null
+  },
+  "cases": [
+    {
+      "name": "valid",
+      "patch": {},
+      "allowed": true
+    },
+    {
+      "name": "expired",
+      "patch": {
+        "expiresAt": "2024-03-01"
+      },
+      "allowed": false
+    },
+    {
+      "name": "review due",
+      "patch": {
+        "nextReviewAt": "2024-03-01"
+      },
+      "allowed": false
+    },
+    {
+      "name": "revoked",
+      "patch": {
+        "revokedAt": "2024-03-01"
+      },
+      "allowed": false
+    },
+    {
+      "name": "future review",
+      "patch": {
+        "reviewedAt": "9999-01-01"
+      },
+      "allowed": false
+    },
+    {
+      "name": "invalid leap day",
+      "patch": {
+        "reviewedAt": "2025-02-29"
+      },
+      "allowed": false
+    },
+    {
+      "name": "mixed evidence",
+      "patch": {
+        "evidence": [
+          "contract",
+          false
+        ]
+      },
+      "allowed": false
+    },
+    {
+      "name": "invalid date",
+      "patch": {
+        "expiresAt": "2026-02-30"
+      },
+      "allowed": false
+    },
+    {
+      "name": "wrong reviewer",
+      "patch": {
+        "reviewer": 7
+      },
+      "allowed": false
+    },
+    {
+      "name": "deadline before review",
+      "patch": {
+        "nextReviewAt": "2024-01-01"
+      },
+      "allowed": false
+    }
+  ]
+}
