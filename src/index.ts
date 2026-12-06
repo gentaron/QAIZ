@@ -1,6 +1,6 @@
 import { fetchObservationFeed } from "./public/observation-feed.ts";
 import { publicSources } from "./public/source-directory.ts";
-import { fetchEcbReference } from "./market/ecb-reference.ts";
+import { fetchEcbHistory, fetchEcbReference } from "./market/ecb-reference.ts";
 import {
   GICS_SECTORS,
   INDUSTRY_GROUPS,
@@ -286,6 +286,14 @@ async function handleApi(
     return cached(new Request(url.origin + path), ctx, 900, async () => {
       try { return json(await fetchEcbReference(), 200, 900); }
       catch { return json({ error: "reference rates unavailable" }, 502); }
+    });
+  }
+
+  if (path === "/api/reference-rates/history") {
+    if (request.method !== "GET") return json({ error: "method not allowed" }, 405);
+    return cached(new Request(url.origin + path), ctx, 900, async () => {
+      try { return json(await fetchEcbHistory(), 200, 900); }
+      catch { return json({ error: "reference history unavailable" }, 502); }
     });
   }
 
