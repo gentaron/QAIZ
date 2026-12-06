@@ -337,3 +337,23 @@ body {
   .market-source-form { grid-template-columns:minmax(0,1fr) auto; }
   .market-source-form label:first-child { grid-column:1 / -1; }
 }
+
+.market-analysis { border-top:3px solid var(--brand-blue); }
+.analysis-headline {
+  max-width:40rem; margin:.7rem 0 .42rem; font-size:clamp(1.19rem,4.5vw,1.64rem);
+  line-height:1.38; font-weight:760; letter-spacing:-.025em;
+}
+.analysis-lead { max-width:48rem; margin:0 0 .9rem; color:var(--detail); }
+.analysis-cards { display:grid; gap:.45rem; }
+.analysis-cards details { min-width:0; border:1px solid var(--stroke); border-radius:11px; background:var(--blue-panel); }
+.analysis-cards summary { min-height:44px; padding:.56rem .7rem; cursor:pointer; font-weight:680; }
+.analysis-topic { display:block; color:var(--detail); font-size:.8rem; font-weight:620; }
+.analysis-detail { padding:0 .7rem .7rem; border-top:1px solid var(--stroke); }
+.analysis-detail p { margin:.65rem 0; font-size:.91rem; }
+.analysis-detail strong { margin-inline-end:.16rem; }
+.analysis-sources { display:flex; flex-wrap:wrap; gap:0 .8rem; padding:0; margin:.35rem 0 0; list-style:none; font-size:.85rem; }
+.analysis-sources a { display:inline-flex; align-items:center; min-height:44px; }
+.analysis-note { color:var(--detail); font-size:.81rem; margin:.65rem 0 0; }
+@media(min-width:750px) {
+  .analysis-cards { grid-template-columns:repeat(3,minmax(0,1fr)); align-items:start; }
+}

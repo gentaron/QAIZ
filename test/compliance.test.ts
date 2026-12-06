@@ -311,6 +311,16 @@ test("静的: public/ は自前のページだけ。旧ダッシュボードと�
       "https://www.nseindia.in/market-data/live-equity-market",
       "https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html",
     ]);
+    if (f === "index.html") {
+      for (const url of [
+        "https://www.bls.gov/news.release/archives/empsit_12042026.htm",
+        "https://www.federalreserve.gov/newsevents/2026-december.htm",
+        "https://www.bls.gov/schedule/news_release/cpi.htm",
+        "https://www.boj.or.jp/en/mopo/mpmsche_minu/m_ref/mref250731a.pdf",
+        "https://www.federalreserve.gov/releases/h10/current/",
+        "https://www.eia.gov/petroleum/supply/weekly/archive/2026/2026_12_02/wpsr_2026_12_02.php",
+      ]) verifiedLinks.add(url);
+    }
     for (const m of text.matchAll(/\/api\/[a-z0-9/._-]+/g)) {
       const p = m[0].replace(/[?.]$/, "");
       const checkedInUi = f === "site.js" && p === "/api/reference-rates" &&
@@ -377,11 +387,18 @@ test("curation-only: source and legacy feature clearance alone cannot reopen pub
   for (const surface of OWN_SURFACES) assert.equal(decide(surface.path, "publish", reg).allowed, true);
 });
 
-test("market landing exposes dated observations and source links without a stop banner", () => {
+test("market landing prioritizes dated market analysis and preserves observations without a stop banner", () => {
   const html = read("public/index.html");
   for (const value of ["観測タイムライン", "timeline-canvas", "株式市場", "ECBの公式レート", "データ利用状況", "投資助言ではありません"]) {
     assert.ok(html.includes(value), value);
   }
+  const analysis = html.match(/<section id="market-analysis"[\s\S]*?<\/section>/)?.[0];
+  assert.ok(analysis, "market analysis must be visible before JS loads");
+  assert.ok(html.indexOf(analysis) < html.indexOf('id="timeline-canvas"'), "analysis precedes the timeline");
+  for (const value of ["米国株・米金利", "ドル円・日本株", "原油・インフレ", "見直す条件", "https://www.federalreserve.gov/", "https://www.bls.gov/", "https://www.boj.or.jp/", "https://www.eia.gov/"]) {
+    assert.ok(analysis.includes(value), value);
+  }
+  assert.match(analysis, /<time[^>]+datetime="\d{4}-\d{2}-\d{2}"/);
   assert.doesNotMatch(html, /一時停止中|利用条件の確認中|情報取得停止/);
   assert.equal(decide("/api/reference-rates").allowed, false);
 });
