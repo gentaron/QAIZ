@@ -180,7 +180,9 @@ QAIZが表示・検索の起点になり、Undercurrentは短期の手動編集�
 
 再配布条件を事前に確認しやすい候補として [BLSの著作権案内](https://www.bls.gov/opub/copyright-information.htm)、[EIAの再利用案内](https://www.eia.gov/about/copyrights_reuse.php)、[BIS統計の利用条件](https://www.bis.org/about/legal/permitted-use-statistics) を参照する。各条件にある例外・出典・提供形態を対象系列ごとに確認し、所有者が許諾を台帳に記録してから自動取得・数値配信を検討する。
 
-### 無料の市場チャート（ECB参考為替）
+### 市場チャート
+
+世界銀行の年次統計を使った実質GDP成長率と貿易のGDP比は、[Our World in Dataが案内する公式埋め込み](https://ourworldindata.org/faqs)を使う。ブラウザはCSPに列挙した2件のチャートを発行元から直接読み込む。発行元・原典リンクを添え、別オリジンのサンドボックスで表示する。QAIZのWorker、API、MCPは埋め込みの数値や画像を取得・保存・配信しない。この埋め込みは権利台帳の取得・再配布許諾を変更しない。
 
 「市場チャート」にはECBのユーロ対円・対米ドルの日次チャートと、EIAの戦略備蓄を除く米商業原油在庫の公式ページへのリンクを掲載する。EIAの在庫は週次統計で、原油価格チャートには使わない。
 

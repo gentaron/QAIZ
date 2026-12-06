@@ -76,12 +76,25 @@
         </details>
       </div>
       <p class="analysis-note">公表日程は発表元の現地日付。分析は上記日付時点の見立てです。</p>
-      <div class="analysis-actions"><a href="#reference-history">チャート</a><a href="#market-observations">市場の公表情報</a><a href="#one-question">1Qの問いと根拠</a></div>
+      <div class="analysis-actions"><a href="#reference-history">チャート</a><a href="#market-observations">市場の公表情報</a></div>
     </section>
     <section id="reference-history" class="market-panel" aria-labelledby="reference-history-heading">
       <div class="panel-heading">
         <h2 id="reference-history-heading">市場チャート</h2>
         <span class="panel-tag">公的機関の公表値</span>
+      </div>
+      <p class="panel-subtitle">年次の国際比較。チャートは Our World in Data から直接表示します。</p>
+      <div class="market-chart-grid">
+        <figure class="market-chart">
+          <figcaption><h3>実質GDP成長率</h3><p class="panel-subtitle">各国の実質GDPの前年比を比較。年次。</p></figcaption>
+          <iframe src="https://ourworldindata.org/grapher/annual-gdp-growth?tab=chart" title="実質GDP成長率の比較チャート" loading="lazy" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe>
+          <p class="market-chart-credit"><a href="https://ourworldindata.org/grapher/annual-gdp-growth" rel="noreferrer">世界銀行・OECDの国民経済計算 / Our World in Data</a></p>
+        </figure>
+        <figure class="market-chart">
+          <figcaption><h3>貿易のGDP比</h3><p class="panel-subtitle">財・サービスの輸出入合計がGDPに占める割合を比較。年次。</p></figcaption>
+          <iframe src="https://ourworldindata.org/grapher/trade-as-share-of-gdp?tab=chart" title="貿易のGDP比の比較チャート" loading="lazy" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe>
+          <p class="market-chart-credit"><a href="https://ourworldindata.org/grapher/trade-as-share-of-gdp" rel="noreferrer">世界銀行 World Development Indicators / Our World in Data</a></p>
+        </figure>
       </div>
       <div id="reference-history-view" hidden>
         <div class="reference-history-controls">
@@ -93,7 +106,7 @@
         <details id="reference-history-values" hidden><summary>日別の参考値</summary><div class="table-wrap"></div></details>
         <p class="panel-subtitle">出典 ECB。1 EURあたりの参考値。欠損は補完せず、取引価格には使用できません。</p>
       </div>
-      <div class="analysis-actions" aria-label="公表元のチャート">
+      <div class="analysis-actions" aria-label="公表元サイトの為替・在庫チャート">
         <a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/eurofxref-graph-jpy.en.html" rel="noreferrer">ユーロ／円 · ECB</a>
         <a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/eurofxref-graph-usd.en.html" rel="noreferrer">ユーロ／米ドル · ECB</a>
         <a href="https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&amp;s=WCESTUS1&amp;f=W" rel="noreferrer">米商業原油在庫 · EIA</a>
@@ -125,7 +138,7 @@
     <div class="panel-heading"><h2 id="market-observations-heading">市場の公表情報</h2></div>
     <p id="market-observation-status" class="panel-subtitle" role="status">公表情報を読み込んでいます。</p>
     <div id="market-observation-list" class="market-observations"></div>
-    <noscript><a href="/api/1q/questions">公表情報と問いのJSON</a></noscript>
+    <noscript><p class="state-copy">公表情報の一覧を表示するにはJavaScriptを有効にしてください。</p></noscript>
   </section>
 
   <div class="markets-layout">
@@ -173,7 +186,7 @@
   <section id="one-question" class="market-panel" aria-labelledby="one-question-heading">
     <div class="panel-heading"><h2 id="one-question-heading">今日の問い</h2></div>
     <div id="question" aria-live="polite"></div>
-    <p class="analysis-actions"><a href="#market-observations">市場の公表情報へ</a><a href="/api/1q/questions">候補と根拠のJSON</a><a href="https://onequest1on.netlify.app/" rel="noreferrer">OneQuest1onを開く</a></p>
+    <p class="analysis-actions"><a href="#market-observations">市場の公表情報へ</a></p>
   </section>
 </main>
 <footer class="market-footer">
