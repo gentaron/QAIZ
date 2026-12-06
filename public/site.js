@@ -422,11 +422,38 @@
     }
   }
 
+  function renderMarketContext(context) {
+    const status = $("#market-observation-status");
+    const list = $("#market-observation-list");
+    if (!status || !list) return;
+    if (context?.status !== "current") {
+      status.textContent = "確認期間内の市場情報はありません。";
+      return;
+    }
+    const recent = context.items.filter((item) => item.state === "reported");
+    const calendar = context.items.filter((item) => item.state !== "reported");
+    status.textContent = "公表済み " + recent.length + "件 · 日程 " + calendar.length + "件 · 資料確認 " + context.reviewed_at.slice(0, 10);
+    const groups = [
+      ["公表済み", [...recent].sort((a, b) => b.date.localeCompare(a.date)), true],
+      ["公表日程", [...calendar].sort((a, b) => a.date.localeCompare(b.date)), false],
+    ];
+    list.replaceChildren(...groups.map(([label, items, open]) =>
+      el("details", { class: "market-observation-group", open }, el("summary", {}, label + " " + items.length + "件"),
+        items.map((item) => el("article", {},
+          el("p", { class: "panel-subtitle" }, [item.region, item.topic, item.date,
+            item.state === "pending-confirmation" ? "結果未確認" : ""].filter(Boolean).join(" · ")),
+          el("h3", {}, item.title), el("p", {}, item.fact),
+          el("p", { class: "small" }, el("strong", {}, "次に見る点"), " " + item.nextCheck),
+          safeLink(item.url, item.publisher + "の原典")))),
+    ));
+  }
+
   async function renderQuestion() {
     const box = $("#question");
     if (!box) return;
     try {
       const r = await getJson("/api/1q/today");
+      renderMarketContext(r.market_context);
       const day = el("p", { class: "small muted" }, `対象日 ${r.date} (UTC)`);
       if (r.abstained) {
         box.replaceChildren(day, el("p", {}, "今回は問いを見送ります。"),
@@ -445,7 +472,11 @@
         el("dl", {}, sections.flatMap(([label, value]) => [el("dt", {}, label), el("dd", {}, value)])),
         el("h4", {}, "根拠"), el("ul", {}, sources),
         el("h4", {}, "未確認事項"), el("ul", {}, q.unknowns.map((item) => el("li", {}, item))));
-    } catch (e) { fail(box, e); }
+    } catch (e) {
+      fail(box, e);
+      const status = $("#market-observation-status");
+      if (status) status.textContent = "市場の公表情報を読み込めませんでした。";
+    }
   }
 
   prepareTheme();
