@@ -42,7 +42,7 @@ MIN_YEARS = 3
 
 
 def week_index(dates: pd.DatetimeIndex) -> np.ndarray:
-    return (dates.dayofyear.to_numpy() - 1) // 7
+    return (dates.day_of_year.to_numpy() - 1) // 7
 
 
 def weekly_baseline(s: pd.Series, first_year: int, last_year: int) -> list[list[float | int] | None]:
