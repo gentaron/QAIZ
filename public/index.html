@@ -38,8 +38,12 @@
     <section id="market-analysis" class="market-panel market-analysis" aria-labelledby="market-analysis-heading">
       <div class="panel-heading">
         <h2 id="market-analysis-heading">市場分析</h2>
-        <time class="panel-tag" datetime="2026-12-06">2026年12月6日時点</time>
+        <div class="market-copy-actions">
+          <time class="panel-tag" datetime="2026-12-06">2026年12月6日時点</time>
+          <button id="market-copy" class="market-copy-button" type="button" hidden>一括コピー</button>
+        </div>
       </div>
+      <p id="market-copy-status" class="market-copy-status" role="status"></p>
       <p class="analysis-headline">米雇用が伸び悩む中、FOMCの判断を翌日の物価統計で検証</p>
       <p class="analysis-lead">11月の米雇用は全体で横ばいに近い一方、製造業では増加傾向が続いた。景気の悪化が広がったと読むには材料が足りない。12月9日のFOMCは政策金利に加えて景気・物価の見通しを確認し、10日の米CPIで物価の見方を見直す。</p>
       <div class="analysis-cards">
@@ -188,6 +192,12 @@
     <div id="question" aria-live="polite"></div>
     <p class="analysis-actions"><a href="#market-observations">市場の公表情報へ</a></p>
   </section>
+  <dialog id="market-copy-dialog" class="market-copy-dialog" aria-labelledby="market-copy-heading">
+    <h2 id="market-copy-heading">市場情報を手動でコピー</h2>
+    <p id="market-copy-help">テキストを選択してコピーしてください。スマートフォンでは長押しで選択できます。</p>
+    <textarea id="market-copy-text" readonly rows="10" aria-label="コピーする市場情報" aria-describedby="market-copy-help"></textarea>
+    <form method="dialog"><button type="submit">閉じる</button></form>
+  </dialog>
 </main>
 <footer class="market-footer">
   <div class="market-shell">

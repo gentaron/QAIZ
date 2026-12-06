@@ -554,6 +554,58 @@
     ));
   }
 
+  function formatMarketBriefing(analysis, observations, charts) {
+    const text = (node) => node.textContent.replace(/\s+/g, " ").trim();
+    const texts = (root, selector) => Array.from(root.querySelectorAll(selector), text);
+    const links = (root) => Array.from(root.querySelectorAll("a[href]"), (link) => text(link) + "　" + link.href);
+    const blocks = [
+      ["QAIZ｜市場分析", ...texts(analysis, "time, .analysis-headline, .analysis-lead")],
+      ...Array.from(analysis.querySelectorAll(".analysis-cards > details"), (card) => [
+        texts(card, "summary > span").join("｜"),
+        ...texts(card, ".analysis-detail p"), ...links(card),
+      ]),
+      texts(analysis, ".analysis-note"),
+      texts(observations, "h2, #market-observation-status"),
+    ];
+    for (const group of observations.querySelectorAll(".market-observation-group")) {
+      blocks.push(texts(group, "summary"));
+      for (const item of group.querySelectorAll("article")) {
+        blocks.push([...texts(item, "h3, p"), ...links(item)]);
+      }
+    }
+    blocks.push(["市場チャート", ...Array.from(charts.querySelectorAll(".market-chart"), (figure) =>
+      [...texts(figure, "h3"), ...links(figure)].join("｜"))]);
+    blocks.push(links(charts.querySelector(".analysis-actions")));
+    blocks.push(["QAIZ " + new URL("/#market-analysis", location.origin).href]);
+    return blocks.map((lines) => lines.join("\n")).join("\n\n");
+  }
+
+  function prepareMarketCopy() {
+    const button = $("#market-copy");
+    if (!button) return;
+    const analysis = $("#market-analysis");
+    const observations = $("#market-observations");
+    const charts = $("#reference-history");
+    const status = $("#market-copy-status");
+    const dialog = $("#market-copy-dialog");
+    const textarea = $("#market-copy-text");
+
+    button.hidden = false;
+    button.addEventListener("click", async () => {
+      const text = formatMarketBriefing(analysis, observations, charts);
+      try {
+        await navigator.clipboard.writeText(text);
+        status.textContent = "市場情報をコピーしました。";
+      } catch {
+        status.textContent = "";
+        textarea.value = text;
+        dialog.showModal();
+        textarea.focus();
+        textarea.select();
+      }
+    });
+  }
+
   async function renderQuestion() {
     const box = $("#question");
     if (!box) return;
@@ -593,7 +645,7 @@
     renderReferenceHistory(rightsRequest);
     renderReferenceRates(rightsRequest);
   }
-  renderQuestion();
+  renderQuestion().finally(prepareMarketCopy);
   async function renderSourceDirectory() {
     const root = $("#source-directory");
     if (!root) return;
