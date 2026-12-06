@@ -76,7 +76,28 @@
         </details>
       </div>
       <p class="analysis-note">公表日程は発表元の現地日付。分析は上記日付時点の見立てです。</p>
-      <div class="analysis-actions"><a href="#market-observations">市場の公表情報</a><a href="#one-question">1Qの問いと根拠</a></div>
+      <div class="analysis-actions"><a href="#reference-history">チャート</a><a href="#market-observations">市場の公表情報</a><a href="#one-question">1Qの問いと根拠</a></div>
+    </section>
+    <section id="reference-history" class="market-panel" aria-labelledby="reference-history-heading">
+      <div class="panel-heading">
+        <h2 id="reference-history-heading">市場チャート</h2>
+        <span class="panel-tag">公的機関の公表値</span>
+      </div>
+      <div id="reference-history-view" hidden>
+        <div class="reference-history-controls">
+          <label>通貨<select id="reference-history-currency"><option value="JPY">ユーロ／円</option><option value="USD">ユーロ／米ドル</option></select></label>
+          <label>期間<select id="reference-history-days"><option value="30">30日</option><option value="90">90日</option></select></label>
+        </div>
+        <p id="reference-history-latest" class="reference-latest" role="status"></p>
+        <canvas id="reference-history-canvas" role="img" aria-describedby="reference-history-latest" hidden></canvas>
+        <details id="reference-history-values" hidden><summary>日別の参考値</summary><div class="table-wrap"></div></details>
+        <p class="panel-subtitle">出典 ECB。1 EURあたりの参考値。欠損は補完せず、取引価格には使用できません。</p>
+      </div>
+      <div class="analysis-actions" aria-label="公表元のチャート">
+        <a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/eurofxref-graph-jpy.en.html" rel="noreferrer">ユーロ／円 · ECB</a>
+        <a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/eurofxref-graph-usd.en.html" rel="noreferrer">ユーロ／米ドル · ECB</a>
+        <a href="https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&amp;s=WCESTUS1&amp;f=W" rel="noreferrer">米商業原油在庫 · EIA</a>
+      </div>
     </section>
     <section class="market-panel timeline-card" aria-labelledby="timeline-heading">
       <div class="panel-heading">

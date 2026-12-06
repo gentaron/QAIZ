@@ -1,7 +1,9 @@
 // Fixed ECB reference series. These are rates against EUR, not tradable quotes.
 const currencies = ["USD", "JPY", "GBP", "CHF", "MYR"] as const;
 const endpoint = "https://data-api.ecb.europa.eu/service/data/EXR/D.USD+JPY+GBP+CHF+MYR.EUR.SP00.A?format=csvdata&detail=dataonly&lastNObservations=2";
-const maxBytes = 32_768;
+const historyCurrencies = ["JPY", "USD"] as const;
+const historyLimit = 66;
+const historyEndpoint = "https://data-api.ecb.europa.eu/service/data/EXR/D.JPY+USD.EUR.SP00.A?format=csvdata&detail=dataonly&lastNObservations=" + historyLimit;
 const source = {
   name: "European Central Bank (ECB)",
   url: "https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html",
@@ -25,47 +27,56 @@ function isDate(value: string): boolean {
   return Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 10) === value;
 }
 
-export function parseEcbReference(csv: string, retrievedAt: string) {
+function parseSeries(csv: string, retrievedAt: string, allowed: readonly string[], rowLimit: number) {
   const today = retrievedAt.slice(0, 10);
   const [header, ...lines] = csv.replace(/^\uFEFF/, "").trimEnd().split(/\r?\n/);
   const fields = csvRow(header);
   if (!["CURRENCY", "CURRENCY_DENOM", "TIME_PERIOD", "OBS_VALUE"].every((name) => fields.includes(name)) ||
-      fields.length !== new Set(fields).size || lines.length > 20) {
+      fields.length !== new Set(fields).size || lines.length > rowLimit) {
     throw new Error("Unexpected ECB CSV layout");
   }
 
-  const byCurrency = new Map<string, Map<string, number>>();
+  const byCurrency = new Map<string, Map<string, number | null>>();
   for (const line of lines) {
     if (!line) continue;
     const columns = csvRow(line);
     if (columns.length !== fields.length) throw new Error("Incomplete ECB CSV row");
     const row = Object.fromEntries(fields.map((name, i) => [name, columns[i]]));
     const { CURRENCY: code, CURRENCY_DENOM: base, TIME_PERIOD: date, OBS_VALUE: raw } = row;
-    if (!currencies.some((currency) => currency === code) || base !== "EUR" ||
+    if (!allowed.includes(code) || base !== "EUR" ||
         (row.FREQ !== undefined && row.FREQ !== "D") ||
         (row.EXR_TYPE !== undefined && row.EXR_TYPE !== "SP00") ||
         (row.EXR_SUFFIX !== undefined && row.EXR_SUFFIX !== "A")) {
       throw new Error("Unexpected ECB series");
     }
     if (!isDate(date) || date > today) throw new Error("Unexpected ECB observation date");
-    if (raw === "") continue;
-    const value = Number(raw);
-    if (!/^\d+(?:\.\d+)?$/.test(raw) || !Number.isFinite(value) || value <= 0) {
+    const value = raw === "" ? null : Number(raw);
+    if (value !== null && (!/^\d+(?:\.\d+)?$/.test(raw) || !Number.isFinite(value) || value <= 0)) {
       throw new Error("Unexpected ECB rate");
     }
-    const series = byCurrency.get(code) ?? new Map<string, number>();
+    const series = byCurrency.get(code) ?? new Map<string, number | null>();
     if (series.has(date)) throw new Error("Duplicate ECB observation");
     series.set(date, value);
     byCurrency.set(code, series);
   }
-  if (byCurrency.size === 0) throw new Error("ECB returned no observations");
+  if (![...byCurrency.values()].some((series) => [...series.values()].some((value) => value !== null))) {
+    throw new Error("ECB returned no observations");
+  }
+  return byCurrency;
+}
+
+export function parseEcbReference(csv: string, retrievedAt: string) {
+  const byCurrency = parseSeries(csv, retrievedAt, currencies, 20);
+  const today = retrievedAt.slice(0, 10);
   return {
     schema: "qaiz.reference-rates/1",
     source,
     base: "EUR",
     retrievedAt,
     rates: currencies.map((currency) => {
-      const dates = [...(byCurrency.get(currency) ?? [])].sort(([a], [b]) => b.localeCompare(a));
+      const dates = [...(byCurrency.get(currency) ?? [])]
+        .filter((entry): entry is [string, number] => entry[1] !== null)
+        .sort(([a], [b]) => b.localeCompare(a));
       const [latest, previous] = dates;
       return {
         currency,
@@ -79,8 +90,26 @@ export function parseEcbReference(csv: string, retrievedAt: string) {
   };
 }
 
-export async function fetchEcbReference(fetcher: typeof fetch = fetch) {
-  const response = await fetcher(endpoint, {
+export function parseEcbHistory(csv: string, retrievedAt: string) {
+  const byCurrency = parseSeries(csv, retrievedAt, historyCurrencies, historyLimit * historyCurrencies.length);
+  const oldestDay = new Date(Date.parse(retrievedAt.slice(0, 10)) - 89 * 86_400_000).toISOString().slice(0, 10);
+  return {
+    schema: "qaiz.reference-rates-history/1",
+    source,
+    base: "EUR",
+    retrievedAt,
+    series: historyCurrencies.map((currency) => ({
+      currency,
+      points: [...(byCurrency.get(currency) ?? [])]
+        .filter(([date]) => date >= oldestDay)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([date, value]) => ({ date, value })),
+    })),
+  };
+}
+
+async function readEcbCsv(url: string, maxBytes: number, fetcher: typeof fetch) {
+  const response = await fetcher(url, {
     headers: { Accept: "text/csv" },
     signal: AbortSignal.timeout(8_000),
     redirect: "error",
@@ -104,5 +133,16 @@ export async function fetchEcbReference(fetcher: typeof fetch = fetch) {
   } finally {
     await reader.cancel();
   }
-  return parseEcbReference(csv + decoder.decode(), new Date().toISOString());
+  return csv + decoder.decode();
 }
+
+export async function fetchEcbReference(fetcher: typeof fetch = fetch) {
+  const csv = await readEcbCsv(endpoint, 32_768, fetcher);
+  return parseEcbReference(csv, new Date().toISOString());
+}
+
+export async function fetchEcbHistory(fetcher: typeof fetch = fetch) {
+  const csv = await readEcbCsv(historyEndpoint, 98_304, fetcher);
+  return parseEcbHistory(csv, new Date().toISOString());
+}
+

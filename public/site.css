@@ -362,3 +362,9 @@ body {
 .market-observations .market-observation-group { margin:.45rem 0; padding:0 .7rem; border:1px solid var(--stroke); border-radius:11px; }
 .market-observation-group > summary { cursor:pointer; min-height:44px; padding:.65rem 0; font-weight:660; }
 .market-observation-group article { color:var(--ink); }
+.reference-history-controls { display:flex; flex-wrap:wrap; gap:.6rem; margin:.6rem 0; }
+.reference-history-controls label { display:grid; gap:.2rem; color:var(--detail); font-size:.83rem; }
+.market-dashboard .reference-history-controls select { min-height:44px; min-width:5rem; padding:.4rem .65rem; border-radius:9px; border:1px solid var(--stroke); background:var(--sheet); color:var(--ink); font:inherit; }
+.reference-latest { margin:.6rem 0; font-weight:700; font-variant-numeric:tabular-nums; }
+#reference-history-canvas { display:block; width:100%; height:clamp(165px, 45vw, 260px); }
+#reference-history-values { font-size:.88rem; margin:.7rem 0; }
