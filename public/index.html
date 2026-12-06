@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="世界の株式市場、参考為替、一次資料の観測を確認するQAIZのダッシュボード。">
+<meta name="description" content="株式・金利・為替・原油の市場分析と一次資料を確認するQAIZのダッシュボード。">
 <meta name="robots" content="index,follow">
 <title>QAIZ | 世界市場</title>
 <link rel="icon" type="image/png" sizes="64x64" href="/qaiz-favicon.png?v=2">
@@ -24,8 +24,8 @@
       </select></label>
     </div>
     <nav aria-label="ダッシュボード" class="market-nav">
-      <a href="#overview" aria-current="location">概要</a>
-      <a href="#markets">市場</a>
+      <a href="#overview" aria-current="location">分析</a>
+      <a href="#markets">相場</a>
       <a href="#observations">観測</a>
       <a href="#source-directory">資料</a>
     </nav>
@@ -35,6 +35,48 @@
 <main id="content" class="market-shell">
   <section id="overview" aria-labelledby="overview-heading">
     <div class="market-heading"><h1 id="overview-heading">世界市場</h1><a href="/almanac">公表予定</a></div>
+    <section id="market-analysis" class="market-panel market-analysis" aria-labelledby="market-analysis-heading">
+      <div class="panel-heading">
+        <h2 id="market-analysis-heading">市場分析</h2>
+        <time class="panel-tag" datetime="2026-12-06">2026年12月6日時点</time>
+      </div>
+      <p class="analysis-headline">米雇用が伸び悩む中、FOMCの判断を翌日の物価統計で検証</p>
+      <p class="analysis-lead">11月の米雇用は全体で横ばいに近い一方、製造業では増加傾向が続いた。景気の悪化が広がったと読むには材料が足りない。12月9日のFOMCは政策金利に加えて景気・物価の見通しを確認し、10日の米CPIで物価の見方を見直す。</p>
+      <div class="analysis-cards">
+        <details>
+          <summary><span class="analysis-topic">米国株・米金利</span><span>金利低下の理由を見分ける</span></summary>
+          <div class="analysis-detail">
+            <p><strong>読み方</strong> 物価鈍化で金利が下がる局面と、景気不安で下がる局面では、株式への意味が違う。金利が下がっても幅広い業種が売られるなら、利益への懸念を確認する。</p>
+            <p><strong>見直す条件</strong> コアCPIやサービス価格が再加速すれば、雇用の弱さだけで金融緩和を織り込む見方を見直す。</p>
+            <ul class="analysis-sources">
+              <li><a href="https://www.bls.gov/news.release/archives/empsit_12042026.htm" rel="noreferrer">米雇用統計</a></li>
+              <li><a href="https://www.federalreserve.gov/newsevents/2026-december.htm" rel="noreferrer">FOMC日程</a></li>
+              <li><a href="https://www.bls.gov/schedule/news_release/cpi.htm" rel="noreferrer">米CPI日程</a></li>
+            </ul>
+          </div>
+        </details>
+        <details>
+          <summary><span class="analysis-topic">ドル円・日本株</span><span>米金利と日銀の要因を切り分ける</span></summary>
+          <div class="analysis-detail">
+            <p><strong>読み方</strong> FOMC後に米短期金利とドル円が同方向に動けば、米金利が主因という仮説を検討できる。米金利が横ばいで円だけが動く場合は、日本側の金利見通しやリスク回避の影響も調べる。</p>
+            <p><strong>見直す条件</strong> 12月17〜18日の日銀会合後は、日本の金利の反応も照合する。円高で輸出企業の採算が悪化するかは、為替の想定とヘッジによって異なる。</p>
+            <ul class="analysis-sources">
+              <li><a href="https://www.boj.or.jp/en/mopo/mpmsche_minu/m_ref/mref250731a.pdf" rel="noreferrer">日銀会合日程</a></li>
+              <li><a href="https://www.federalreserve.gov/releases/h10/current/" rel="noreferrer">FRBの為替統計</a></li>
+            </ul>
+          </div>
+        </details>
+        <details>
+          <summary><span class="analysis-topic">原油・インフレ</span><span>在庫の増減と水準は別に読む</span></summary>
+          <div class="analysis-detail">
+            <p><strong>確認したこと</strong> EIAの12月2日公表分では、米商業原油在庫は前週より増えたが、同時期の5年平均を下回った。</p>
+            <p><strong>見直す条件</strong> 製品在庫の増加と需要指標の弱さが数週続けば、需要減速の説明が強まる。精製稼働や輸出入の変動で説明できる週は、原油と物価への波及を保留する。</p>
+            <ul class="analysis-sources"><li><a href="https://www.eia.gov/petroleum/supply/weekly/archive/2026/2026_12_02/wpsr_2026_12_02.php" rel="noreferrer">EIAの石油週報</a></li></ul>
+          </div>
+        </details>
+      </div>
+      <p class="analysis-note">公表日程は発表元の現地日付。分析は上記日付時点の見立てです。</p>
+    </section>
     <section class="market-panel timeline-card" aria-labelledby="timeline-heading">
       <div class="panel-heading">
         <div><h2 id="timeline-heading">観測タイムライン</h2><p id="timeline-period" class="panel-subtitle">公表・予定の日付を集計</p></div>
