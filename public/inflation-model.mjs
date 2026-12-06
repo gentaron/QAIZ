@@ -46,7 +46,8 @@ export function readEurostatTsv(text) {
     if (!line.trim()) continue;
     const [key, ...values] = line.split("\t");
     const fields = key.split(",");
-    const region = fields[geo], scale = fields[unit], code = fields[category];
+    const region = fields[geo], scale = fields[unit];
+    const code = fields[category] === "TOTAL" ? total : fields[category];
     if (fields[freq] !== "M" || scale !== "I25" || !codes.includes(code)) continue;
     if (!/^[A-Z][A-Z0-9_]{1,15}$/.test(region ?? "")) throw new Error("地域コードが不正です。");
     if (fields.length !== dimensions.length || values.length !== months.length) {
@@ -68,7 +69,7 @@ export function readEurostatTsv(text) {
     series.set(code, observations);
   }
   const usable = new Map([...datasets].filter(([, series]) => series.get(total)?.size >= 2));
-  if (!usable.size) throw new Error("月次・2025年=100（I25）・総合（CP00）の系列が見つかりません。");
+  if (!usable.size) throw new Error("月次・2025年=100（I25）・総合（TOTAL）の系列が見つかりません。");
   return usable;
 }
 
@@ -138,4 +139,36 @@ export function demoInflation() {
     });
   }
   return new Map([["DEMO", series]]);
+}
+
+export function summarizeWorld(regions) {
+  const byMonth = new Map();
+  for (const rows of regions) {
+    for (const row of rows) {
+      if (row.annual === null) continue;
+      if (!byMonth.has(row.month)) byMonth.set(row.month, []);
+      byMonth.get(row.month).push(row);
+    }
+  }
+  if (!byMonth.size) return [];
+  const dates = [...byMonth.keys()].sort();
+  const from = monthNumber(dates[0]), to = monthNumber(dates.at(-1));
+  const rows = [];
+  for (let month = from; month <= to; month++) {
+    const date = monthLabel(month), economies = byMonth.get(date) ?? [];
+    const stat = (key, q = 0.5) => {
+      const values = economies.map(row => row[key]).filter(value => value !== null);
+      return values.length >= 10 ? quantile(values, q) : null;
+    };
+    const velocity = stat("velocity");
+    const low = stat("velocity", 0.25), high = stat("velocity", 0.75);
+    rows.push({
+      month: date, annual: stat("annual"), velocity, acceleration: stat("acceleration"),
+      breadth: economies.length >= 10 ? 100 * economies.filter(row => row.annual > 0).length / economies.length : null,
+      dispersion: low === null ? null : 12 * (high - low),
+      divisions: economies.length,
+      accelerationZ: null, components: [], flags: "",
+    });
+  }
+  return rows;
 }

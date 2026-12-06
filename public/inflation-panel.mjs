@@ -1,4 +1,5 @@
-import { calculateDynamics, demoInflation, readEurostatTsv } from "./inflation-model.mjs";
+import { calculateDynamics, demoInflation, readEurostatTsv, summarizeWorld } from "./inflation-model.mjs";
+import { readGlobalInflation } from "./inflation-import.mjs";
 
 const root = document.getElementById("inflation-dynamics");
 if (root) {
@@ -19,7 +20,13 @@ if (root) {
     acceleration: ["加速度", "対数pt/月²"], breadth: ["値上がりの広がり", "%"],
     dispersion: ["分類別上昇率のばらつき（IQR）", "対数pt"], accelerationZ: ["加速度の頑健Zスコア", ""],
   };
-  let datasets, rows, request = 0;
+  const world = "__WORLD__";
+  let datasets, rows, overview, hasDivisions, request = 0;
+  const cache = new Map();
+  const dynamics = (key) => {
+    if (!cache.has(key)) cache.set(key, calculateDynamics(datasets.get(key)));
+    return cache.get(key);
+  };
   const display = (value) => value === null ? "—" : format.format(value);
   const cells = (values) => {
     const tr = document.createElement("tr");
@@ -100,9 +107,19 @@ if (root) {
   }
 
   function render() {
-    rows = calculateDynamics(datasets.get(region.value));
+    const worldwide = region.value === world;
+    if (worldwide && overview === null) {
+      const areas = [...datasets.keys()].filter(code => code !== "XM");
+      overview = summarizeWorld(areas.map(dynamics));
+    }
+    rows = worldwide && overview.length ? overview : dynamics(worldwide ? datasets.keys().next().value : region.value);
     const latest = rows.at(-1);
     $("#inflation-latest-month").textContent = latest.month + (latest.flags ? " · Eurostatフラグ " + latest.flags : "");
+    $("#inflation-breadth-label").textContent = worldwide ? "値上がりした国・地域" : "値上がりの広がり";
+    $("#inflation-coverage-title").textContent = worldwide ? "有効な国・地域数" : "有効分類";
+    $("#inflation-world-note").hidden = !worldwide;
+    $("#inflation-regional-note").hidden = hasDivisions || worldwide;
+    $("#inflation-breakdown-section").hidden = worldwide || !hasDivisions;
     for (const key of ["annual", "acceleration", "breadth", "accelerationZ"]) {
       const value = latest[key];
       $("#inflation-" + key).textContent = value === null ? "—" : [display(value), labels[key][1]].filter(Boolean).join(" ");
@@ -110,19 +127,28 @@ if (root) {
     table.replaceChildren(...rows.slice(-12).reverse().map(row => cells([
       row.month, display(row.annual), display(row.velocity), display(row.acceleration),
       display(row.breadth), display(row.dispersion), display(row.accelerationZ),
-      row.divisions + "/13", row.flags || "—",
+      worldwide ? String(row.divisions) : hasDivisions ? row.divisions + "/13" : "—", row.flags || "—",
     ])));
     breakdown.replaceChildren(...[...latest.components].sort((a, b) => b.value - a.value)
       .map(item => cells([item.label, display(item.value)])));
     draw();
   }
 
-  function load(data, caption) {
+  function load(data, caption, names = new Map(), global = false) {
     datasets = data;
+    cache.clear();
+    overview = null;
+    hasDivisions = !global;
     source.textContent = caption;
-    region.replaceChildren(...[...datasets.keys()].sort().map(code => new Option(code === "DEMO" ? "架空データ" : code, code)));
-    for (const preferred of ["EA21", "EA20", "EU27_2020"]) {
-      if (datasets.has(preferred)) { region.value = preferred; break; }
+    const sorted = [...data.keys()].sort((a, b) => (names.get(a) ?? a).localeCompare(names.get(b) ?? b));
+    const options = sorted.map(code => new Option(code === "DEMO" ? "架空データ" : names.has(code) ? names.get(code) + " (" + code + ")" : code, code));
+    if (global && data.size >= 10) options.unshift(new Option("世界 · 収録国・地域の中央値", world));
+    region.replaceChildren(...options);
+    $("#inflation-region-count").textContent = global ? data.size + "の国・地域の系列を取り込みました。" : "";
+    if (!global) {
+      for (const preferred of ["EA21", "EA20", "EU27_2020"]) {
+        if (data.has(preferred)) { region.value = preferred; break; }
+      }
     }
     render();
   }
@@ -141,9 +167,11 @@ if (root) {
     status.textContent = "ファイルを読み込んでいます。";
     try {
       if (selected.size > 12 * 1024 * 1024) throw new Error("TSVは12 MB以下に絞ってください。");
-      const data = readEurostatTsv(await selected.text());
+      const loaded = /\.(?:xlsx|zip|csv)$/i.test(selected.name)
+        ? await readGlobalInflation(selected)
+        : { data: readEurostatTsv(await selected.text()), names: new Map(), label: "Eurostat HICP形式（2025年=100）" };
       if (current !== request) return;
-      load(data, "選択ファイル · " + selected.name + " · Eurostat HICP形式（2025年=100）");
+      load(loaded.data, loaded.label + " · " + selected.name, loaded.names, Boolean(loaded.network));
       status.textContent = "選択ファイルの計算が完了しました。";
     } catch (error) {
       if (current === request) status.textContent = error.message;

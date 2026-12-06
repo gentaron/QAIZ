@@ -124,18 +124,25 @@
       </div>
       <p class="panel-subtitle">物価の速度・加速度と、値上がりの広がりを月ごとに比較します。</p>
       <div class="inflation-import">
-        <label>Eurostat月次TSV<input id="inflation-file" type="file" accept=".tsv,text/tab-separated-values,text/plain"></label>
+        <label>月次物価のデータファイル<input id="inflation-file" type="file" accept=".tsv,.csv,.zip,.xlsx"></label>
         <button id="inflation-demo" type="button">架空データに戻す</button>
       </div>
-      <p class="panel-subtitle">原典で「2025年=100」、総合（CP00）と13大分類を選び、TSVで保存してください。分析は端末内で行います。</p>
-      <p class="inflation-links"><a href="https://ec.europa.eu/eurostat/databrowser/product/view/prc_hicp_minr" rel="noreferrer">Eurostat HICPの原典</a><a href="https://ec.europa.eu/eurostat/help/copyright-notice" rel="noreferrer">利用条件</a></p>
+      <p class="panel-subtitle">公式ファイルをダウンロードし、ここで選ぶと端末内で計算します。未読み込み時は架空データを表示します。</p>
+      <ul class="inflation-sources">
+        <li><a href="https://thedocs.worldbank.org/en/doc/1ad246272dbbc437c74323719506aa0c-0350012021/original/Inflation-data.xlsx" rel="noreferrer">世界銀行のExcelをダウンロード</a> · <a href="https://www.worldbank.org/en/brief/2025/05/04/inflation-database" rel="noreferrer">原典と収録範囲</a></li>
+        <li><a href="https://data.bis.org/static/bulk/WS_LONG_CPI_csv_col.zip" rel="noreferrer">BISの月次CPI ZIPをダウンロード</a> · <a href="https://data.bis.org/topics/CPI" rel="noreferrer">原典</a> · <a href="https://www.bis.org/about/legal/permitted-use-statistics.htm" rel="noreferrer">利用条件</a></li>
+        <li><a href="https://ec.europa.eu/eurostat/databrowser/product/view/prc_hicp_minr" rel="noreferrer">Eurostat HICPの原典</a> · <a href="https://ec.europa.eu/eurostat/help/copyright-notice" rel="noreferrer">利用条件</a> · <a href="https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/prc_hicp_minr/M.I25.TOTAL+CP01+CP02+CP03+CP04+CP05+CP06+CP07+CP08+CP09+CP10+CP11+CP12+CP13.EA21?format=TSV&amp;compressed=false&amp;startPeriod=2021-01" rel="noreferrer">ユーロ圏の月次TSVを取得</a></li>
+      </ul>
       <p id="inflation-status" class="panel-subtitle" role="status"></p>
 
+      <p id="inflation-region-count" class="panel-subtitle"></p>
+      <p id="inflation-world-note" class="panel-subtitle" hidden>世界表示は各月の収録国・地域の等ウェイト中央値です。最低10の国・地域を要し、各月の構成は変わります。公式世界指数やGDP加重の集計とは定義が異なります。</p>
+      <p id="inflation-regional-note" class="panel-subtitle" hidden>このファイルは総合CPIを使用しています。品目別指標にはEurostatの大分類が必要です。</p>
       <h3 id="inflation-latest-month"></h3>
       <dl class="inflation-summary">
         <div><dt>総合前年比</dt><dd id="inflation-annual">—</dd></div>
         <div><dt>加速度</dt><dd id="inflation-acceleration">—</dd></div>
-        <div><dt>値上がりの広がり</dt><dd id="inflation-breadth">—</dd></div>
+        <div><dt id="inflation-breadth-label">値上がりの広がり</dt><dd id="inflation-breadth">—</dd></div>
         <div><dt>加速度Zスコア</dt><dd id="inflation-accelerationZ">—</dd></div>
       </dl>
       <div class="reference-history-controls">
@@ -153,11 +160,11 @@
       <details>
         <summary>直近12か月の数値</summary>
         <div class="table-wrap"><table>
-          <thead><tr><th scope="col">年月</th><th scope="col">前年比 %</th><th scope="col">速度 対数pt/月</th><th scope="col">加速度 対数pt/月²</th><th scope="col">広がり %</th><th scope="col">IQR 対数pt</th><th scope="col">加速度Z</th><th scope="col">有効分類</th><th scope="col">フラグ</th></tr></thead>
+          <thead><tr><th scope="col">年月</th><th scope="col">前年比 %</th><th scope="col">速度 対数pt/月</th><th scope="col">加速度 対数pt/月²</th><th scope="col">広がり %</th><th scope="col">IQR 対数pt</th><th scope="col">加速度Z</th><th id="inflation-coverage-title" scope="col">有効分類</th><th scope="col">フラグ</th></tr></thead>
           <tbody id="inflation-months"></tbody>
         </table></div>
       </details>
-      <details>
+      <details id="inflation-breakdown-section">
         <summary>最新月の分類別変化</summary>
         <div class="table-wrap"><table>
           <thead><tr><th scope="col">分類</th><th scope="col">前年比 対数pt</th></tr></thead>

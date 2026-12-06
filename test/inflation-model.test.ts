@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { test } from "node:test";
 
-const { calculateDynamics, demoInflation, readEurostatTsv } =
+const { calculateDynamics, demoInflation, readEurostatTsv, summarizeWorld } =
   createRequire(import.meta.url)("../public/inflation-model.mjs");
 
 const month = (n: number) => Math.floor(2020 + n / 12) + "-" + String(n % 12 + 1).padStart(2, "0");
@@ -16,7 +16,7 @@ function tsv(length: number, rows: Array<[string, (t: number) => string]>) {
 
 test("Eurostat HICP TSV keeps I25, isolates regions and parses the actual cell/flag layout", () => {
   const input = tsv(20, [
-    ["M,I25,CP00,EA20", n => n === 17 ? "112.2 p" : String(100 + n)],
+    ["M,I25,TOTAL,EA20", n => n === 17 ? "112.2 p" : String(100 + n)],
     ["M,I25,CP00,DE", n => String(150 + n)],
     ["M,RCH_A,CP00,EA20", () => "-3"],
     ["M,I25,CP011,EA20", () => ":"],
@@ -72,4 +72,27 @@ test("malformed and duplicate imports reject, demo can render every metric", () 
   for (const key of ["annual", "velocity", "acceleration", "breadth", "dispersion", "accelerationZ"]) {
     assert.ok(Number.isFinite(last[key]), key);
   }
+});
+
+test("global CPI importer uses monthly headline levels and the world calculation is a sample median", () => {
+  const { readBisCsv } = createRequire(import.meta.url)("../public/inflation-import.mjs");
+  const months = Array.from({ length: 36 }, (_, n) => month(n));
+  const input = [
+    ["FREQ", "Frequency", "REF_AREA", "Reference area", "UNIT_MEASURE", ...months].join(","),
+    ...Array.from({ length: 13 }, (_, region) => [
+      "M", "Monthly", "A" + String.fromCharCode(65 + region), '"Region, test"', "628",
+      ...months.map((_, n) => String(100 + n * (region + 1))),
+    ].join(",")),
+    ["M", "Monthly", "ZZ", "Rates", "771", ...months.map(() => "2")].join(","),
+  ].join("\n");
+  const { data, names } = readBisCsv(input);
+  assert.equal(data.size, 13);
+  assert.equal(names.get("AA"), "Region, test");
+  const rows = [...data.values()].map(series => calculateDynamics(series));
+  const summary = summarizeWorld(rows);
+  assert.equal(summary.at(-1).annual, rows[6].at(-1).annual);
+  assert.equal(summary.at(-1).breadth, 100);
+  assert.equal(summary.at(-1).divisions, 13);
+  assert.equal(summary.at(-1).accelerationZ, null);
+  assert.equal(summarizeWorld(rows.slice(0, 9)).at(-1).annual, null);
 });
