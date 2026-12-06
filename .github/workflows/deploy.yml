@@ -159,7 +159,7 @@ jobs:
           '
           echo "Deployed calendar verified at $base_url." >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Verify live curation-only maintenance boundary
+      - name: Verify live dashboard and curation boundary
         if: steps.credentials.outputs.configured == 'true'
         env:
           WORKER_URL: ${{ steps.deploy_worker.outputs.worker_url }}
@@ -168,7 +168,7 @@ jobs:
           set -euo pipefail
           base_url="${PUBLIC_URL:-$WORKER_URL}"
           if [ -z "$base_url" ]; then
-            echo "::error::No public Worker URL to test the maintenance boundary."
+            echo "::error::No public Worker URL to test the curation boundary."
             exit 1
           fi
           export BASE_URL="$base_url"
@@ -193,11 +193,15 @@ jobs:
             }
             const home = await request("/");
             const html = await home.text();
-            if (!home.ok || !html.includes("一時メンテナンス中") || !html.includes("投資助言ではありません") || !html.includes("/eureka-maintenance.webp"))
-              throw new Error("Live homepage is missing the maintenance notice or curation disclaimer");
-            const mascot = await request("/eureka-maintenance.webp");
-            if (!mascot.ok || !mascot.headers.get("content-type")?.includes("image/webp"))
-              throw new Error("Live maintenance mascot unavailable");
-            console.log("Live maintenance boundary, disclaimer and mascot verified.");
+            if (!home.ok || !html.includes("投資助言ではありません") || !html.includes("id=\"timeline-canvas\""))
+              throw new Error("Live homepage is missing the dashboard or curation disclaimer");
+            const rightsPage = await request("/rights");
+            const rightsHtml = await rightsPage.text();
+            if (!rightsPage.ok || !rightsHtml.includes("id=\"rights\""))
+              throw new Error("Live rights page is missing the public data registry");
+            const retiredMarkers = ["一時メンテナンス中", "一時停止中", "/eureka-maintenance.webp"];
+            if ([html, rightsHtml].some(page => retiredMarkers.some(marker => page.includes(marker))))
+              throw new Error("The retired maintenance banner is visible on a public page");
+            console.log("Live data restrictions and public dashboard verified.");
           '
-          echo "Curation-only maintenance boundary verified at $base_url." >> "$GITHUB_STEP_SUMMARY"
+          echo "Public dashboard and curation boundary verified at $base_url." >> "$GITHUB_STEP_SUMMARY"
