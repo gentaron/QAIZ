@@ -10,6 +10,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="/site.css">
 <script src="/site.js" defer></script>
+<script src="/inflation-panel.mjs" type="module"></script>
 </head>
 <body class="market-dashboard">
 <a class="skip" href="#content">本文へ</a>
@@ -80,7 +81,7 @@
         </details>
       </div>
       <p class="analysis-note">公表日程は発表元の現地日付。分析は上記日付時点の見立てです。</p>
-      <div class="analysis-actions"><a href="#reference-history">チャート</a><a href="#market-observations">市場の公表情報</a></div>
+      <div class="analysis-actions"><a href="#reference-history">チャート</a><a href="#market-observations">市場の公表情報</a><a href="#inflation-dynamics">物価の動き</a></div>
     </section>
     <section id="reference-history" class="market-panel" aria-labelledby="reference-history-heading">
       <div class="panel-heading">
@@ -115,6 +116,66 @@
         <a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/eurofxref-graph-usd.en.html" rel="noreferrer">ユーロ／米ドル · ECB</a>
         <a href="https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&amp;s=WCESTUS1&amp;f=W" rel="noreferrer">米商業原油在庫 · EIA</a>
       </div>
+    </section>
+    <section id="inflation-dynamics" class="market-panel inflation-panel" aria-labelledby="inflation-heading">
+      <div class="panel-heading">
+        <h2 id="inflation-heading">物価の動き</h2>
+        <span id="inflation-source" class="panel-tag">架空データ</span>
+      </div>
+      <p class="panel-subtitle">物価の速度・加速度と、値上がりの広がりを月ごとに比較します。</p>
+      <div class="inflation-import">
+        <label>Eurostat月次TSV<input id="inflation-file" type="file" accept=".tsv,text/tab-separated-values,text/plain"></label>
+        <button id="inflation-demo" type="button">架空データに戻す</button>
+      </div>
+      <p class="panel-subtitle">原典で「2025年=100」、総合（CP00）と13大分類を選び、TSVで保存してください。分析は端末内で行います。</p>
+      <p class="inflation-links"><a href="https://ec.europa.eu/eurostat/databrowser/product/view/prc_hicp_minr" rel="noreferrer">Eurostat HICPの原典</a><a href="https://ec.europa.eu/eurostat/help/copyright-notice" rel="noreferrer">利用条件</a></p>
+      <p id="inflation-status" class="panel-subtitle" role="status"></p>
+
+      <h3 id="inflation-latest-month"></h3>
+      <dl class="inflation-summary">
+        <div><dt>総合前年比</dt><dd id="inflation-annual">—</dd></div>
+        <div><dt>加速度</dt><dd id="inflation-acceleration">—</dd></div>
+        <div><dt>値上がりの広がり</dt><dd id="inflation-breadth">—</dd></div>
+        <div><dt>加速度Zスコア</dt><dd id="inflation-accelerationZ">—</dd></div>
+      </dl>
+      <div class="reference-history-controls">
+        <label>地域<select id="inflation-region"></select></label>
+        <label>指標<select id="inflation-metric">
+          <option value="annual">総合前年比</option><option value="velocity">変化速度</option>
+          <option value="acceleration">加速度</option><option value="breadth">値上がりの広がり</option>
+          <option value="dispersion">分類別上昇率のばらつき</option><option value="accelerationZ">加速度Zスコア</option>
+        </select></label>
+        <label>期間<select id="inflation-period">
+          <option value="24">24か月</option><option value="60" selected>60か月</option><option value="600">全期間</option>
+        </select></label>
+      </div>
+      <canvas id="inflation-chart" role="img" aria-label="物価の時系列チャート"></canvas>
+      <details>
+        <summary>直近12か月の数値</summary>
+        <div class="table-wrap"><table>
+          <thead><tr><th scope="col">年月</th><th scope="col">前年比 %</th><th scope="col">速度 対数pt/月</th><th scope="col">加速度 対数pt/月²</th><th scope="col">広がり %</th><th scope="col">IQR 対数pt</th><th scope="col">加速度Z</th><th scope="col">有効分類</th><th scope="col">フラグ</th></tr></thead>
+          <tbody id="inflation-months"></tbody>
+        </table></div>
+      </details>
+      <details>
+        <summary>最新月の分類別変化</summary>
+        <div class="table-wrap"><table>
+          <thead><tr><th scope="col">分類</th><th scope="col">前年比 対数pt</th></tr></thead>
+          <tbody id="inflation-breakdown"></tbody>
+        </table></div>
+      </details>
+      <details>
+        <summary>計算式と欠測の扱い</summary>
+        <ul>
+          <li>総合前年比は 100 × (今月の指数 ÷ 12か月前の指数 − 1)。</li>
+          <li>速度 v は、同じ比率の自然対数 × 100 ÷ 12。過去12か月の月あたり平均変化です。</li>
+          <li>加速度は、当月と過去2か月の速度から後退3点差分 (3vₜ − 4vₜ₋₁ + vₜ₋₂) ÷ 2 で求めます。</li>
+          <li>広がりは、前年比が正の分類数 ÷ 有効分類数。ばらつきは分類別の対数前年比の四分位範囲です。13分類中11以上を要します。</li>
+          <li>Zスコアは、直前36か月の加速度の中央値との差をMAD（中央値絶対偏差）で割り、0.67449を掛けます。当月は基準に含めず、有効月が12未満かMADがほぼゼロなら欠測になります。</li>
+          <li>欠測は補完せず、系列断絶フラグ（b）をまたぐ前年比を計算しません。選択したファイルの改定値を使う記述分析です。</li>
+        </ul>
+      </details>
+      <noscript><p class="state-copy">この端末内分析にはJavaScriptが必要です。</p></noscript>
     </section>
     <section class="market-panel timeline-card" aria-labelledby="timeline-heading">
       <div class="panel-heading">

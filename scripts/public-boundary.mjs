@@ -6,6 +6,8 @@ const allowed = new Set([
   "fonts/orbitron-OFL.txt",
   "fonts/orbitron-latin.woff2",
   "index.html",
+  "inflation-model.mjs",
+  "inflation-panel.mjs",
   "eureka-maintenance.webp",
   "legal/contact.html",
   "legal/disclaimer.html",

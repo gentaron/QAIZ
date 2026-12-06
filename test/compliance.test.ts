@@ -318,7 +318,7 @@ test("静的: public/ は自前のページだけ。旧ダッシュボードと�
     assert.ok(!f.startsWith("research/"), `研究 JSON (許諾未確認のデータ由来) を配信しない: ${f}`);
     assert.ok(!/^(fx|worldfield|unified|about)\./.test(f), `旧ページを配信しない: ${f}`);
   }
-  for (const f of files.filter((n) => /\.(html|js)$/.test(n))) {
+  for (const f of files.filter((n) => /\.(html|m?js)$/.test(n))) {
     const text = readFileSync(join(root, "public", f), "utf8");
     const verifiedLinks = new Set([
       "https://github.com/gentaron/seo/issues",
@@ -334,6 +334,8 @@ test("静的: public/ は自前のページだけ。旧ダッシュボードと�
     ]);
     if (f === "index.html") {
       for (const url of [
+        "https://ec.europa.eu/eurostat/databrowser/product/view/prc_hicp_minr",
+        "https://ec.europa.eu/eurostat/help/copyright-notice",
         "https://ourworldindata.org/grapher/annual-gdp-growth",
         "https://ourworldindata.org/grapher/trade-as-share-of-gdp",
         "https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/eurofxref-graph-jpy.en.html",
