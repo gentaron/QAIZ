@@ -418,7 +418,16 @@ export async function dispatch(msg: Msg, get: ApiGet, allow: Allow = ALLOW_ALL):
         return ok(id, { content: [{ type: "text", text: fence(`エラー: ${tool.name} は停止中 (データの許諾または法的確認が済んでいない。qaiz_rights を参照)`, tool.name) }], isError: true });
       }
       try {
-        const out = await tool.run(args, get, allow);
+        // Re-check actual dynamic paths at the MCP boundary, not only advertised tool paths.
+        // The downstream route independently enforces publication/source-rights policy.
+        const scopedGet: ApiGet = async (pathWithQuery) => {
+          const path = checkPath(pathWithQuery.split("?")[0]);
+          if (!allow(path)) return new Response(JSON.stringify({
+            error: "MCP access denied by source-rights policy; see qaiz_rights"
+          }), { status: 451, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+          return get(pathWithQuery);
+        };
+        const out = await tool.run(args, scopedGet, allow);
         const text = typeof out === "string" ? out : JSON.stringify(out);
         return ok(id, { content: [{ type: "text", text: fence(paginate(text, args), tool.name) }] });
       } catch (e) {
