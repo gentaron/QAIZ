@@ -11,6 +11,10 @@ python -m pytest -q tests/test_world_observation.py
 ```
 48 artificial region/domain series; 264 within-region paired correlations. Missing observations are not zero; no interpolation, ranking, recommendations or forecasts. Indices have no real-world interpretation. The JSON is local research output, not a public asset. Do not put it in public/ or any API/MCP output.
 
+## Independent information boundary
+
+[Mandatory QAIZ independence policy](qaiz-independent-information-boundary.md). CELINT is never a QAIZ data source. Only execution software and isolated compute capacity may be shared.
+
 ## Federation boundaries
 - QAIZ owns the schema, deterministic task generation, and result validation.
 - celint-runner-lab owns execution admission, leases, fencing, capacity checks, and dispatch journaling. See its lab/agent_contract.py and lab/free_capacity.py. Those are offline research components, not cross-host attestation.
