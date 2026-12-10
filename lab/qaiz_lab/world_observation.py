@@ -3,7 +3,6 @@ from concurrent.futures import ProcessPoolExecutor
 from hashlib import sha256
 import argparse
 import json
-import math
 import random
 import statistics
 
