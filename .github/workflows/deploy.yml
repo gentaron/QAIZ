@@ -59,6 +59,7 @@ jobs:
           node-version: "22"
           cache: npm
       - run: npm ci
+      - run: node security/release-check.mjs public
       - name: Check Cloudflare credentials
         id: credentials
         env:
