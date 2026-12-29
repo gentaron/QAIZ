@@ -20,6 +20,7 @@ from qaiz_lab.validation.overfitting import (
     probabilistic_sharpe_ratio,
 )
 from qaiz_lab.validation.quantiles import monotonicity, quantile_returns, quantile_summary
+from qaiz_lab.validation.search import select_best_params
 from qaiz_lab.validation.splits import purged_kfold, walk_forward
 
 
@@ -203,3 +204,35 @@ def test_cscv_pbo_is_high_for_pure_noise() -> None:
     out = cscv_pbo(perf, n_partitions=8)
     assert out["pbo"] is not None
     assert out["pbo"] > 0.25, f"ノイズだけの戦略群で PBO={out['pbo']:.2f} は低すぎる"
+
+
+def test_select_best_params_is_deterministic_and_ignores_future() -> None:
+    """固定シードの探索が再現し、cutoff より未来の値を一切使わないこと。"""
+    rng = np.random.default_rng(42)
+    idx = pd.bdate_range("2024-01-01", periods=240)
+    toy = pd.Series(np.sin(np.arange(240) / 10.0) + rng.normal(0, 0.05, 240), index=idx)
+
+    def score(params: dict, train: pd.Series, holdout: pd.Series) -> float:
+        window = int(params["window"])
+        history = pd.concat([train, holdout])
+        pred = history.shift(1).rolling(window).mean().loc[holdout.index]
+        return -float((pred - holdout).abs().dropna().mean())
+
+    kwargs = {
+        "param_space": {"window": list(range(2, 22))},
+        "score": score,
+        "cutoff": idx[179],
+        "holdout_fraction": 0.25,
+        "n_trials": 7,
+        "seed": 123,
+    }
+    first = select_best_params(toy, **kwargs)
+    second = select_best_params(toy, **kwargs)
+    assert first == second
+
+    altered = toy.copy()
+    altered.loc[idx[180]:] = altered.loc[idx[180]:] * 1000.0 + 999.0
+    truncated = toy.loc[: idx[179]]
+    assert select_best_params(altered, **kwargs) == first
+    assert select_best_params(truncated, **kwargs) == first
+    assert first["holdout_end"] == str(idx[179])
