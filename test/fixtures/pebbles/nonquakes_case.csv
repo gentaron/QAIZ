@@ -1,0 +1,2 @@
+time,latitude,longitude,depth,mag,magType,nst,gap,dmin,rms,net,id,updated,place,type,horizontalError,depthError,magError,magNst,status,locationSource,magSource
+2021-04-25T16:36:28.836Z,58.4491,-137.1328,0,2.3,ml,,,,0.41,ak,ak0215agjmt1,2021-07-07T18:35:01.040Z,"54 km WNW of Elfin Cove, Alaska",Ice Quake,,0,,,reviewed,ak,ak

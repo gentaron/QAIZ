@@ -107,6 +107,13 @@ EU AI Act 第 50 条)。
 `/api/feed` (gentaron.feed/1) と `/api/atlas` は 451 を返す。下流は 451 を「停止中」として扱い、
 古い値を新しいものとして表示しないこと。本文の形は変えていない (再開すれば同じ形で戻る)。
 
+## 石ころ層 (`lab/qaiz_lab/pebbles/`、2026-12-29)
+
+研究ラボの中だけで使い、Worker の公開面は無い (`SURFACES` に足していない)。取得は `collect.py` が
+要求を出す前に台帳を確かめ、許諾済みホストの外へのリダイレクトも拒否する。公開ブランチに積む
+`pebble-archive.yml` は `redistribution` と `commercialUse` まで確認された出所だけを取る。
+いま許諾された出所は 0 件。確認する 4 つの出所と、調べて分かったこと・分からなかったことは `PEBBLES.md`。
+
 ## 運用で残っていること (コードの外)
 
 - 連絡先: `legal/contact.html` は運営者の公開リポジトリ (gentaron/seo) の Issue と note を案内している。

@@ -553,7 +553,8 @@
         "earthquake.usgs.gov"
       ],
       "usedFor": [
-        "physical"
+        "physical",
+        "pebbles"
       ],
       "licenseStatus": "unverified",
       "automatedAccess": "unknown",
@@ -597,7 +598,8 @@
         "services.swpc.noaa.gov"
       ],
       "usedFor": [
-        "physical"
+        "physical",
+        "pebbles"
       ],
       "licenseStatus": "unverified",
       "automatedAccess": "unknown",
@@ -610,6 +612,50 @@
       "reviewer": null,
       "evidence": [],
       "notes": "公的機関・公開 API だが、利用条件 (商用・再配布・帰属表示・自動取得の頻度) を所有者がまだ確認していない。"
+    },
+    {
+      "id": "usgs-water",
+      "name": "USGS Water Data API (河川・湖)",
+      "category": "physical",
+      "hosts": [
+        "api.waterdata.usgs.gov"
+      ],
+      "usedFor": [
+        "pebbles"
+      ],
+      "licenseStatus": "unverified",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "石ころ層の候補。2026-12-29 に https://api.waterdata.usgs.gov/docs/ogcapi/ を確認: 「大部分はパブリックドメインだが、本文に示した著作物を含みうる」との記載。商用利用・帰属表示の明記は見つからず。キー無しは回数制限が低い (数値の記載なし)。所有者の確認が済むまで自動取得は停止。"
+    },
+    {
+      "id": "noaa-ghcn-daily",
+      "name": "NOAA GHCN-Daily (AWS 公開データ)",
+      "category": "physical",
+      "hosts": [
+        "noaa-ghcn-pds.s3.amazonaws.com"
+      ],
+      "usedFor": [
+        "pebbles"
+      ],
+      "licenseStatus": "unverified",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "石ころ層の候補。readme.txt は引用の表記を求めている。利用条件のページ (registry.opendata.aws) には到達できず未確認。対象は米国の観測所だけに限る (他国の観測は提供国の条件がありうる)。所有者の確認が済むまで自動取得は停止。"
     },
     {
       "id": "neso-carbon",

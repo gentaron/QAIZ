@@ -1,0 +1,65 @@
+[
+ {
+  "time_tag": "2026-12-28T22:00:00",
+  "frequency": 2800,
+  "flux": 106.0,
+  "reporting_schedule": "Afternoon",
+  "avg_begin_date": null,
+  "ninety_day_mean": null,
+  "rec_count": null
+ },
+ {
+  "time_tag": "2026-12-28T20:00:00",
+  "frequency": 2800,
+  "flux": 105.0,
+  "reporting_schedule": "Noon",
+  "avg_begin_date": "2026-09-30T20:00:00",
+  "ninety_day_mean": 108.0,
+  "rec_count": 90
+ },
+ {
+  "time_tag": "2026-12-28T17:00:00",
+  "frequency": 2800,
+  "flux": 107.0,
+  "reporting_schedule": "Morning",
+  "avg_begin_date": null,
+  "ninety_day_mean": null,
+  "rec_count": null
+ },
+ {
+  "time_tag": "2026-12-27T22:00:00",
+  "frequency": 2800,
+  "flux": 102.0,
+  "reporting_schedule": "Afternoon",
+  "avg_begin_date": null,
+  "ninety_day_mean": null,
+  "rec_count": null
+ },
+ {
+  "time_tag": "2026-12-27T20:00:00",
+  "frequency": 2800,
+  "flux": 103.0,
+  "reporting_schedule": "Noon",
+  "avg_begin_date": "2026-09-29T20:00:00",
+  "ninety_day_mean": 107.0,
+  "rec_count": 90
+ },
+ {
+  "time_tag": "2026-12-27T17:00:00",
+  "frequency": 2800,
+  "flux": 102.0,
+  "reporting_schedule": "Morning",
+  "avg_begin_date": null,
+  "ninety_day_mean": null,
+  "rec_count": null
+ },
+ {
+  "time_tag": "2026-12-26T22:00:00",
+  "frequency": 2800,
+  "flux": 102.0,
+  "reporting_schedule": "Afternoon",
+  "avg_begin_date": null,
+  "ninety_day_mean": null,
+  "rec_count": null
+ }
+]

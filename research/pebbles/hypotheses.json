@@ -1,0 +1,17 @@
+{
+  "schema": "qaiz.pebble-hypotheses/1",
+  "registered_at": "2026-12-29",
+  "proposed_by": "AI (Claude Code セッション)。系列の定義だけを見て、相関を計算する前に書いた",
+  "rule": "確認期間 (2025-01-01 以降) だけで判定する。lag は「a の何日後の b か」。結果を見てから行を足す・直す・消すことを禁じる。足すときは id と日付を新しくし、判定にはその日より後のデータだけを使う",
+  "hypotheses": [
+    {"id": "H01", "a": "ground.quarry_blast", "b": "ground.mining_explosion", "lag": 0, "sign": 1, "why": "祝日や悪天候で、違う土地の石切り場と鉱山が同じ日に休む", "ambiguity": "曜日の癖は除いてあるので、残るのは祝日だけかもしれない"},
+    {"id": "H02", "a": "ground.quarry_blast", "b": "ground.explosion", "lag": 0, "sign": 1, "why": "分類されない爆発の多くは人の作業で、同じ暦で動く", "ambiguity": "分類の基準が変わると、片方が減って片方が増える逆の動きになる"},
+    {"id": "H03", "a": "water.memphis_flow", "b": "water.batonrouge_turbidity", "lag": 6, "sign": 1, "why": "中流の増水が土砂を運び、数日後に河口が濁る", "ambiguity": "流量が増えすぎると土砂が薄まる"},
+    {"id": "H04", "a": "water.memphis_flow", "b": "water.batonrouge_conductance", "lag": 6, "sign": -1, "why": "雨水で薄まり、電気を通しにくくなる", "ambiguity": "融雪剤や農地の排水が混じると上がる"},
+    {"id": "H05", "a": "water.leesferry_flow", "b": "water.dalles_flow", "lag": 0, "sign": 1, "why": "米国西部の電力需要に、別の川のダムが同じ日に応える", "ambiguity": "片方が発電を肩代わりすれば逆に動く"},
+    {"id": "H06", "a": "air.deathvalley_tmax", "b": "water.yellowstone_temp", "lag": 1, "sign": 1, "why": "西部を覆う熱波は、砂漠と高原の川を続けて温める", "ambiguity": "地熱と雪解け水が気温の効果を隠す"},
+    {"id": "H07", "a": "air.fairbanks_tmax", "b": "ground.ice_quake", "lag": 1, "sign": 1, "why": "暖かい日の融け水が氷河を滑らせる", "ambiguity": "急な冷え込みで氷が割れるなら逆"},
+    {"id": "H08", "a": "air.mtwashington_wind", "b": "water.potomac_turbidity", "lag": 0, "sign": 1, "why": "東部を通る同じ低気圧が、山に風を、川に雨をもたらす", "ambiguity": "低気圧の通り道が沿岸か内陸かで変わる"},
+    {"id": "H09", "a": "sky.moon", "b": "ground.quake_m45", "lag": 0, "sign": 1, "why": "民間の言い伝え。成り立たないと予想する対照", "ambiguity": "潮汐は新月と満月の両方で強く、満ち欠けとは一致しない"}
+  ]
+}

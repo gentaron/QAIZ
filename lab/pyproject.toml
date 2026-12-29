@@ -17,6 +17,9 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools.packages.find]
 include = ["qaiz_lab*"]
 
+[tool.setuptools.package-data]
+qaiz_lab = ["pebbles/*.html"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 filterwarnings = ["error::FutureWarning"]

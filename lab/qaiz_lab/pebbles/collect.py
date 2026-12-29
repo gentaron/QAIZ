@@ -1,0 +1,110 @@
+"""取得。外へ出る前に権利台帳を確かめる。
+
+2 つの入口がある。
+
+    collect()         自動取得。台帳で許諾された出所だけを取りに行く。止まった出所は理由ごと返す
+    write_manifest()  人が手で落とすための URL の一覧を書く (通信しない)
+    import_dir()      手で落としたファイルを読む (通信しない)。結果は公開しない
+"""
+
+from __future__ import annotations
+
+import json
+import time
+import urllib.request
+from collections.abc import Callable
+from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from .. import rights
+from . import store
+from .catalog import FEEDS, Feed
+
+#: 毎回取り直す日数。後から届く訂正と、分類のし直しを拾う
+LIVE_DAYS = 14
+MAX_BYTES = 40_000_000
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """許諾したホストの外へ、転送で連れて行かれないようにする。"""
+
+    def redirect_request(self, *a, **k):  # noqa: ANN002, ANN003, ANN201
+        return None
+
+
+def _get(url: str) -> bytes:
+    req = urllib.request.Request(url, headers={"User-Agent": "pebble-collector/1", "Accept": "*/*"})
+    with urllib.request.build_opener(_NoRedirect).open(req, timeout=60) as r:
+        if r.status == 204:
+            raise RuntimeError("中身の無い応答 (204)。0 件と取得失敗を区別できないので使わない")
+        body = r.read(MAX_BYTES + 1)
+    if len(body) > MAX_BYTES:
+        raise RuntimeError(f"応答が {MAX_BYTES} バイトを超えた")
+    return body
+
+
+def _check_host(feed: Feed, url: str, registry: dict | None) -> None:
+    src = rights.find(feed.source, registry) or {}
+    u = urlsplit(url)
+    if u.scheme != "https" or u.hostname not in src.get("hosts", []) or u.port or u.username:
+        raise rights.RightsNotClearedError(f"{feed.id}: 台帳に無い接続先 {url}")
+
+
+def collect(out_dir: Path, *, use: str = "collect", get: Callable[[str], bytes] = _get, now: datetime | None = None,
+            registry: dict | None = None, pause: float = 1.0) -> dict:
+    """許諾された出所を 1 巡する。1 つの失敗で全体を止めず、失敗は必ず報告に残す。"""
+    at = now or datetime.now(UTC)
+    end = at.date() - timedelta(days=1)  # 今日はまだ終わっていない。途中の件数を記録しない
+    start = end - timedelta(days=LIVE_DAYS - 1)
+    report: dict = {"at": at.isoformat(timespec="seconds"), "collected": {}, "blocked": {}, "failed": {}}
+    for feed in FEEDS:
+        try:
+            rights.require(feed.source, use, registry)
+            rows = []
+            for url in feed.urls(start, end):
+                _check_host(feed, url, registry)
+                part = _span(url, start, end)
+                rows += feed.parse(get(url), *part)
+                time.sleep(pause)
+            # available_at は「取り終えた時刻」。始めた時刻にすると、早く知っていたことになる
+            report["collected"][feed.id] = store.append(out_dir, rows, mode="live", now=now)
+        except rights.RightsNotClearedError as e:
+            report["blocked"][feed.id] = str(e)
+        except Exception as e:  # noqa: BLE001  1 つの出所の不調で他を止めない。報告には必ず出す
+            report["failed"][feed.id] = f"{type(e).__name__}: {e}"
+    return report
+
+
+def _span(url: str, start: date, end: date) -> tuple[date, date]:
+    """年ごとに分けた URL は、その URL が受け持つ期間だけを 0 件と言える。"""
+    if "starttime=" not in url:
+        return start, end
+    q = dict(p.split("=", 1) for p in urlsplit(url).query.split("&"))
+    return date.fromisoformat(q["starttime"][:10]), date.fromisoformat(q["endtime"][:10])
+
+
+def write_manifest(raw_dir: Path, start: date, end: date) -> list[dict]:
+    items = [{"file": f"{f.id}--{i}", "feed": f.id, "url": u, "start": str(start), "end": str(end)}
+             for f in FEEDS for i, u in enumerate(f.urls(start, end))]
+    raw_dir.mkdir(parents=True, exist_ok=True)
+    (raw_dir / "manifest.json").write_text(json.dumps(items, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    return items
+
+
+def import_dir(raw_dir: Path, out_dir: Path, *, now: datetime | None = None) -> dict:
+    """手で落としたファイルを取り込む。available_at は取り込んだ今。"""
+    feeds = {f.id: f for f in FEEDS}
+    report: dict = {"imported": {}, "missing": []}
+    rows = []
+    for it in json.loads((raw_dir / "manifest.json").read_text(encoding="utf-8")):
+        p = raw_dir / it["file"]
+        if not p.exists():
+            report["missing"].append(it["file"])
+            continue
+        span = _span(it["url"], date.fromisoformat(it["start"]), date.fromisoformat(it["end"]))
+        got = feeds[it["feed"]].parse(p.read_bytes(), *span)
+        report["imported"][it["file"]] = len(got)
+        rows += got
+    report["store"] = store.append(out_dir, rows, mode="manual", now=now)
+    return report

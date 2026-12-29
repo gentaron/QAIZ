@@ -1,0 +1,88 @@
+name: Pebble archive
+
+# 石ころ層 (lab/qaiz_lab/pebbles) の毎日の収集。無料枠内・キー不要。
+#
+# 太陽フレアのように「今日取らないと消える」系列と、発破の再分類のような改訂の履歴は、
+# 後から取り直せない。毎日 1 回だけ取り、`pebble-archive` ブランチに追記する。
+#
+# 公開リポジトリに積む = 公開なので、権利台帳で **公開まで** 許諾された出所だけを取る (--use publish)。
+# 1 つも許諾されていない間は、外へ 1 本も要求を出さずに成功で終える (COMPLIANCE.md)。
+on:
+  schedule:
+    # 毎日 09:23 UTC。前日 (UTC) が終わり、米国の観測所の朝の更新が入った後
+    - cron: "23 9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pebble-archive
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    name: 収集と追記
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.11"
+
+      - name: Install lab
+        run: python -m pip install -e lab
+
+      - name: 権利の関門を確かめる (通信しない)
+        id: gate
+        working-directory: lab
+        run: python -m qaiz_lab.cli pebbles-status --use publish | tee /dev/stderr | grep '^open=' >> "$GITHUB_OUTPUT"
+
+      - name: 蓄積ブランチを取り出す (無ければ作る)
+        if: steps.gate.outputs.open != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          # 「無い」と「取れなかった」を分ける。取れなかったときに作り直すと、改訂の履歴を見失う
+          refs=$(git ls-remote --heads "$remote" pebble-archive)
+          if [ -n "$refs" ]; then
+            git clone --quiet --depth 1 --branch pebble-archive "$remote" archive
+          else
+            git init --quiet --initial-branch pebble-archive archive
+            git -C archive remote add origin "$remote"
+          fi
+
+      # 一部の出所が落ちていても、取れたぶんは積む。失敗は最後に必ず赤にする
+      - name: 1 巡する
+        id: collect
+        if: steps.gate.outputs.open != '0'
+        continue-on-error: true
+        working-directory: lab
+        run: python -m qaiz_lab.cli pebbles-collect --use publish --out ../archive
+
+      - name: commit & push
+        if: steps.gate.outputs.open != '0'
+        working-directory: archive
+        run: |
+          shopt -s nullglob
+          files=(pebbles-*.jsonl)
+          [ ${#files[@]} -gt 0 ] || exit 0
+          git add -- "${files[@]}"
+          git diff --cached --quiet && exit 0
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit --quiet -m "data: 石ころを追記 ($(date -u +%F))"
+          git push --quiet origin pebble-archive
+
+      - name: 取れなかった出所があれば知らせる
+        if: steps.collect.outcome == 'failure'
+        run: |
+          echo "::error::一部の出所を取得できなかった。上の failed を見る"
+          exit 1

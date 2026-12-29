@@ -7,6 +7,7 @@
     python -m qaiz_lab.cli dictionary          DATA_DICTIONARY.md の表を再生成
     python -m qaiz_lab.cli run --experiment R001   研究を再現実行する
     python -m qaiz_lab.cli log                 実験ログの要約
+    python -m qaiz_lab.cli pebbles-…           石ころ層 (status/collect/manifest/import/brief/map)
 
 `run --experiment R001` で同じ結果が再現できることを目標にしている
 (README 92)。再現に必要なもの — シード・設定・git revision — は
@@ -18,11 +19,16 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import pandas as pd
 
+from . import rights
 from .config import CONFIG_DIR, DATA_DIR, REPO_ROOT, git_revision
+from .pebbles import collect as pebble_collect
+from .pebbles import hypotheses, map3d, relate, store
+from .pebbles.catalog import FEEDS
 
 
 def cmd_doctor(args: argparse.Namespace) -> int:
@@ -445,6 +451,66 @@ def cmd_worldfield_sync(args: argparse.Namespace) -> int:
     return 0
 
 
+def _pebble_dir(args: argparse.Namespace) -> Path:
+    # data/raw は .gitignore 済み。手で取り込んだ値を誤って公開しない
+    return Path(args.out) if args.out else DATA_DIR / "raw" / "pebbles"
+
+
+def cmd_pebbles_status(args: argparse.Namespace) -> int:
+    """石ころ層の出所ごとに、いま取得してよいかを出す。通信しない。"""
+    n = 0
+    for f in FEEDS:
+        ok = rights.allows(rights.find(f.source), args.use)
+        n += ok
+        print(f"{'開' if ok else '止'}  {f.id:24} {f.source:18} {'過去も取れる' if f.backfill else '今しか取れない'}  "
+              + "・".join(s.label for s in f.series))
+    print(f"open={n}")
+    return 0
+
+
+def cmd_pebbles_collect(args: argparse.Namespace) -> int:
+    rep = pebble_collect.collect(_pebble_dir(args), use=args.use)
+    print(json.dumps(rep, ensure_ascii=False, indent=1))
+    return 1 if rep["failed"] else 0
+
+
+def cmd_pebbles_manifest(args: argparse.Namespace) -> int:
+    end = date.fromisoformat(args.end) if args.end else datetime.now(UTC).date() - timedelta(days=1)
+    items = pebble_collect.write_manifest(Path(args.raw), date.fromisoformat(args.start), end)
+    for i in items:
+        print(f"{i['file']}\t{i['url']}")
+    return 0
+
+
+def cmd_pebbles_import(args: argparse.Namespace) -> int:
+    rep = pebble_collect.import_dir(Path(args.raw), _pebble_dir(args))
+    print(json.dumps(rep, ensure_ascii=False, indent=1))
+    return 1 if rep["missing"] else 0
+
+
+def cmd_pebbles_brief(args: argparse.Namespace) -> int:
+    panel = store.panel(_pebble_dir(args))
+    print(hypotheses.brief(relate.usable(relate.add_moon(panel))))
+    return 0
+
+
+def cmd_pebbles_map(args: argparse.Namespace) -> int:
+    """関係を検定し、仮説を判定し、3D 地図を書く。"""
+    out = _pebble_dir(args)
+    panel = store.panel(out)
+    if panel.empty:
+        print(f"{out} に観測が無い。pebbles-collect か pebbles-import を先に", file=sys.stderr)
+        return 1
+    rel = relate.analyse(panel, perms=args.perms, sims=args.sims)
+    judged = hypotheses.judge(json.loads(Path(args.hypotheses).read_text(encoding="utf-8")), panel)
+    data = map3d.payload(rel, judged, datetime.now(UTC).date().isoformat())
+    (out / "relations.json").write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    (out / "map.html").write_text(map3d.render(data), encoding="utf-8")
+    ok = sum(e["confirmed"] for e in rel["edges"])
+    print(f"{rel['pairs']} 組 → 発見 {len(rel['edges'])} → 確認 {ok}。誤検出率 {rel['false_alarm_rate']}\n{out / 'map.html'}")
+    return 0
+
+
 def cmd_run(args: argparse.Namespace) -> int:
     """研究を実行する。"""
     if args.experiment.upper() == "R002":
@@ -556,6 +622,27 @@ def main(argv: list[str] | None = None) -> int:
     wf.add_argument("--url", required=True, help="QAIZ Worker のベースURL")
     wf.add_argument("--out", default=None, help="既定: data/point_in_time/worldfield")
     wf.set_defaults(fn=cmd_worldfield_sync)
+
+    def pebble(name: str, fn, text: str) -> argparse.ArgumentParser:
+        q = sub.add_parser(name, help=text)
+        q.add_argument("--out", default=None, help="既定: data/raw/pebbles (公開しない)")
+        q.set_defaults(fn=fn)
+        return q
+
+    for name, fn, text in (("pebbles-status", cmd_pebbles_status, "石ころ層: 出所ごとの許諾 (通信しない)"),
+                           ("pebbles-collect", cmd_pebbles_collect, "石ころ層: 許諾された出所を 1 巡する")):
+        pebble(name, fn, text).add_argument("--use", choices=rights.USES, default="collect",
+                                            help="公開リポジトリに積むなら publish")
+    pm = pebble("pebbles-manifest", cmd_pebbles_manifest, "石ころ層: 手で落とす URL の一覧を書く")
+    pm.add_argument("--raw", required=True)
+    pm.add_argument("--start", default="2021-01-01")
+    pm.add_argument("--end", default=None, help="既定: 昨日")
+    pebble("pebbles-import", cmd_pebbles_import, "石ころ層: 手で落としたファイルを取り込む").add_argument("--raw", required=True)
+    pebble("pebbles-brief", cmd_pebbles_brief, "石ころ層: AI に渡す仮説の依頼文")
+    pp = pebble("pebbles-map", cmd_pebbles_map, "石ころ層: 関係を検定し 3D 地図を書く")
+    pp.add_argument("--perms", type=int, default=400)
+    pp.add_argument("--sims", type=int, default=80, help="誤検出率を測る回数 (0 で省く)")
+    pp.add_argument("--hypotheses", default=str(REPO_ROOT / "research" / "pebbles" / "hypotheses.json"))
 
     pd_ = sub.add_parser("dictionary", help="DATA_DICTIONARY.md を再生成")
     pd_.add_argument("--check", action="store_true", help="更新せず差分の有無だけ検査 (CI用)")

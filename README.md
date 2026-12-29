@@ -57,7 +57,7 @@ npm run typecheck
 npm test
 npm run lab:test
 ```
-ローカル開発は `npm run dev`。実データを使う作業・公開は審査後のみ。Cloudflare Workers の本番リリースは検証済みの既定ブランチと運用者のレビューを経る。旧分析機能の研究仕様は Git 履歴、[RESEARCH_PROTOCOL.md](RESEARCH_PROTOCOL.md)、[DATA_DICTIONARY.md](DATA_DICTIONARY.md) を参照。旧 README の機能紹介は現行の公開仕様ではない。
+ローカル開発は `npm run dev`。実データを使う作業・公開は審査後のみ。Cloudflare Workers の本番リリースは検証済みの既定ブランチと運用者のレビューを経る。旧分析機能の研究仕様は Git 履歴、[RESEARCH_PROTOCOL.md](RESEARCH_PROTOCOL.md)、[DATA_DICTIONARY.md](DATA_DICTIONARY.md) を参照。相場と切り離した一次情報の研究層は [PEBBLES.md](PEBBLES.md)。旧 README の機能紹介は現行の公開仕様ではない。
 
 ## 思想・運用・連絡
 
