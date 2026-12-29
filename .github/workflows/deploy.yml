@@ -178,14 +178,23 @@ jobs:
             const local = JSON.parse(readFileSync("configs/data_rights.json", "utf8"));
             const base = process.env.BASE_URL.replace(/\/$/, "");
             const request = path => fetch(base + path, { headers: { "Cache-Control": "no-cache" }, redirect: "error", signal: AbortSignal.timeout(20000) });
-            if (local.sources.some(s => s.licenseStatus === "cleared") ||
-                Object.entries(local.features).some(([k,v]) => k.startsWith("public-curation:") && v.status === "cleared"))
+            // A cleared source may feed the lab archive. It must never open a public surface by itself.
+            if (Object.entries(local.features).some(([, v]) => v.status === "cleared"))
               throw new Error("Maintenance policy changed: review the production smoke-test contract before release");
             const rightsResponse = await request("/api/compliance");
             if (!rightsResponse.ok) throw new Error("Public compliance status unavailable");
             const rights = await rightsResponse.json();
-            if (rights.summary?.cleared !== 0 || rights.investmentAdvice !== false || rights.legalCertification !== false)
+            const ids = list => list.filter(s => s.licenseStatus === "cleared").map(s => s.id).sort().join();
+            if (!Array.isArray(rights.sources) || ids(rights.sources) !== ids(local.sources) ||
+                rights.investmentAdvice !== false || rights.legalCertification !== false)
               throw new Error("Live curation policy does not match the approved maintenance configuration");
+            const external = (rights.surfaces ?? []).filter(s => s.sources.length > 0);
+            const opened = external.filter(s => s.open !== false || s.mcp !== false).map(s => s.path);
+            if (external.length === 0 || opened.length > 0)
+              throw new Error("External-data surface is open or not reported: " + (opened.join(", ") || "none reported"));
+            const running = Object.entries(rights.collectors ?? {}).filter(([, c]) => c.allowed !== false).map(([k]) => k);
+            if (!rights.collectors || running.length > 0)
+              throw new Error("Worker collector is enabled or not reported: " + (running.join(", ") || "none reported"));
             for (const path of ["/api/unified", "/api/symbol/AAPL", "/api/social", "/api/outlook", "/api/news", "/api/fx", "/api/feed"]) {
               const r = await request(path);
               const body = await r.json();
