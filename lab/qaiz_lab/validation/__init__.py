@@ -4,6 +4,7 @@
     quantiles   … 単変量分位ポートフォリオ (単調性の確認)
     splits      … Walk-Forward / Purged K-Fold (embargo つき)
     overfitting … Deflated Sharpe / PBO (試行回数の割り引き)
+    search      … 固定シードのパラメータ探索 (保留データで最良を選ぶ)
     stress      … コスト・遅延・欠損・パラメータ感度・レジーム分割
 """
 
@@ -15,6 +16,7 @@ from .overfitting import (
     probabilistic_sharpe_ratio,
 )
 from .quantiles import monotonicity, quantile_returns, quantile_summary
+from .search import select_best_params
 from .splits import Split, purged_kfold, walk_forward
 from .stress import (
     cost_stress,
@@ -29,5 +31,6 @@ __all__ = [
     "quantile_returns", "quantile_summary", "monotonicity",
     "walk_forward", "purged_kfold", "Split",
     "deflated_sharpe_ratio", "probabilistic_sharpe_ratio", "expected_max_sharpe", "cscv_pbo",
+    "select_best_params",
     "cost_stress", "delay_stress", "missing_data_stress", "parameter_sensitivity", "regime_split",
 ]
