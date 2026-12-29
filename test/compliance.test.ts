@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import {
-  OWN_SURFACES, REGISTRY, SURFACES, collectableHosts, collectorAllowed, decide, findSurface, compliancePayload,
+  OWN_SURFACES, REGISTRY, SURFACES, collectableHosts, collectorAllowed, decide, featureCleared, findSurface, compliancePayload,
   sourceAllows, sourceCleared, useRegistryForTesting,
 } from "../src/compliance/rights.ts";
 import type { RightsRegistry, SourceRights } from "../src/compliance/rights.ts";
@@ -95,6 +95,18 @@ test("台帳: 出荷時の状態は「確認なしで許諾済み」が 1 件も
   assert.equal(collectorAllowed("physical"), false, "Worker の収集は動き出さない");
   assert.equal(REGISTRY.features.advisory.status, "blocked");
   assert.equal(REGISTRY.features["ai-generated-text"].status, "blocked");
+});
+
+test("販売: 許諾も課金の入口も無い。支払いのパスは台帳に載っていないので 451 で止まる", () => {
+  assert.equal(featureCleared(REGISTRY, "commerce:methodology"), false);
+  for (const path of ["/api/x402", "/api/x402/catalog", "/api/pay", "/api/checkout"]) {
+    assert.equal(decide(path).allowed, false, path);
+    assert.equal(decide(path, "mcp").allowed, false, path);
+  }
+  // cleared と書くだけでは開かない。確認者・確認日・証拠が要る
+  const reg = structuredClone(REGISTRY);
+  reg.features["commerce:methodology"].status = "cleared";
+  assert.equal(featureCleared(reg, "commerce:methodology"), false);
 });
 
 test("台帳: コードが取りに行く外部ホストは、全部台帳に載っている (載っていなければ関門が止めるが、台帳から消えた出所を作らない)", () => {
