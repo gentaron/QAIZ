@@ -57,6 +57,8 @@ class Feed:
     backfill: bool = True
     #: 「いまの状態」しか返さない入口。effective_date は取った日になる
     snapshot: bool = False
+    #: 毎回取り直す日数。掲載の遅れと、後から届く訂正より長くする
+    live_days: int = 14
     notes: str = ""
 
 
@@ -190,7 +192,8 @@ def _ghcn(station: str, names: dict[str, Series]) -> Feed:
     url = f"https://noaa-ghcn-pds.s3.amazonaws.com/csv/by_station/{station}.csv"
     return Feed(f"ghcn-{station}", "noaa-ghcn-daily", tuple(names.values()), lambda a, b: [url],
                 partial(parse_ghcn, {e: s.id for e, s in names.items()}),
-                notes="観測所の全期間が 1 ファイル。毎日まるごと差し替わる")
+                # 実測 (2026-12-29): 気温は約 2 週間、山頂の風は約 3 か月遅れて載る
+                live_days=150, notes="観測所の全期間が 1 ファイル")
 
 
 # ---------------------------------------------------------------- NOAA SWPC (遡れない = 貯める価値がある)
@@ -355,7 +358,7 @@ FEEDS: tuple[Feed, ...] = (
         Series("ground.ice_quake", "氷河の軋み", _COUNT, "氷の割れ・崩落による揺れ (ice quake)", "氷の量。測点の近くの氷河だけが見える", "主にアラスカ", True),
         Series("ground.boron_blast", "ホウ素の鉱床の発破", _COUNT, "米カリフォルニア州ボロン周辺 (緯度経度の枠内) の発破", "どの会社の作業か。採掘量", "米カリフォルニア州ボロン", True),
     ), lambda a, b: _fdsn("eventtype=quarry%20blast,mining%20explosion,explosion,ice%20quake", a, b), parse_ground,
-        notes="速報から数日〜数か月かけて分類し直される。改訂は別の行で残す"),
+        live_days=150, notes="速報から数日〜数か月かけて分類し直される。改訂は別の行で残す"),
     Feed("usgs-quakes", "usgs-earthquakes", (
         Series("ground.quake_m45", "世界の地震 M4.5+", _COUNT, "世界で起きた M4.5 以上の地震の数", "揺れの強さ・被害", "世界", True),
     ), lambda a, b: _fdsn("eventtype=earthquake&minmagnitude=4.5", a, b), parse_quakes),
@@ -413,7 +416,7 @@ FEEDS: tuple[Feed, ...] = (
     Feed("gml-co2", "noaa-gml", (
         Series("air.co2_maunaloa", "マウナロア山の CO₂", "ppm", "太平洋の真ん中の空気に含まれる CO₂ の日平均", "どこから出たか", "ハワイ"),
     ), lambda a, b: ["https://gml.noaa.gov/webdata/ccgg/trends/co2/co2_daily_mlo.csv"], parse_co2,
-        notes="直近数か月は速報値。2022-12〜2023-07 は噴火のため近くのマウナケアで測定"),
+        live_days=150, notes="直近数か月は速報値。2022-12〜2023-07 は噴火のため近くのマウナケアで測定"),
     Feed("usgs-volcano", "usgs-volcano", (
         Series("ground.volcanoes_elevated", "目を覚ましている火山", "山", "米国の観測所が、平常より警戒を上げている火山の数", "噴火の大きさ。米国の観測所が受け持たない火山", "米国と周辺"),
     ), lambda a, b: ["https://volcanoes.usgs.gov/hans-public/api/volcano/getElevatedVolcanoes"], parse_volcano,

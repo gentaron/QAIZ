@@ -15,10 +15,15 @@ def _cleared(src: dict) -> dict:
     return s
 
 
-def test_shipped_registry_clears_nothing():
+def test_shipped_registry_never_clears_without_a_record():
     reg = rights.load_registry()
     assert reg["policy"] == "deny-by-default"
-    assert not any(rights.allows(s, "collect") for s in reg["sources"])
+    # 所有者が許諾した出所の一覧は test/compliance.test.ts が 1 件ずつ固定している
+    for s in reg["sources"]:
+        if s["licenseStatus"] == "cleared":
+            assert rights.allows(s), f"{s['id']} は cleared なのに確認の記録が無い"
+        assert not rights.allows(s, "mcp"), s["id"]
+    assert not rights.allows(rights.find("jquants")) and not rights.allows(rights.find("yahoo-finance"))
 
 
 def test_cleared_without_evidence_is_not_cleared():

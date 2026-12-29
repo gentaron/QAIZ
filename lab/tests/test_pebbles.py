@@ -20,8 +20,10 @@ feed = {f.id: f for f in FEEDS}
 
 
 def cleared(*ids: str) -> dict:
+    """指定した出所だけが、取得だけ許された台帳。実際の台帳の許諾に左右されない。"""
     reg = copy.deepcopy(rights.load_registry())
     for s in reg["sources"]:
+        s.update(licenseStatus="unverified", commercialUse="unknown", redistribution="unknown")
         if s["id"] in ids:
             s.update(licenseStatus="cleared", automatedAccess="allowed", reviewer="owner",
                      reviewedAt="2026-12-29", evidence=["テスト用"])
@@ -138,7 +140,7 @@ def test_moon():
 
 # ---------------------------------------------------------------- 権利の関門
 
-def test_every_feed_is_registered_and_shipped_blocked(tmp_path):
+def test_every_feed_is_registered_and_uncleared_hosts_are_never_called(tmp_path):
     a, b = date(2026, 1, 1), date(2026, 1, 5)
     for f in FEEDS:
         src = rights.find(f.source)
@@ -147,8 +149,27 @@ def test_every_feed_is_registered_and_shipped_blocked(tmp_path):
             collect._check_host(f, u, None)
     called = []
     rep = collect.collect(tmp_path, get=lambda u: called.append(u), now=NOW, pause=0)
-    if not any(rights.allows(rights.find(f.source)) for f in FEEDS):
-        assert called == [] and set(rep["blocked"]) == set(feed) and not list(tmp_path.iterdir())
+    closed = {f.id for f in FEEDS if not rights.allows(rights.find(f.source))}
+    assert set(rep["blocked"]) == closed and "jpl-fireball" in closed
+    assert not any("jpl.nasa.gov" in u for u in called)
+    called.clear()
+    rep = collect.collect(tmp_path, get=lambda u: called.append(u), now=NOW, registry=cleared(), pause=0)
+    assert called == [] and set(rep["blocked"]) == set(feed) and not list(tmp_path.iterdir())
+
+
+def test_late_station_data_is_caught_and_silence_is_reported(tmp_path):
+    """気温は 2 週間以上遅れて載る。直近 14 日だけを見ると、成功と言いながら永遠に 0 件になる。"""
+    body = (FX / "ghcn_station.csv").read_bytes()
+    rep = collect.collect(tmp_path, get=lambda u: body, now=NOW, registry=cleared("noaa-ghcn-daily"), pause=0)
+    assert rep["collected"]["ghcn-USW00014755"]["new"] > 0 and "2026-12-01" in store.panel(tmp_path).index
+    rep = collect.collect(tmp_path, get=lambda u: body, now=NOW + timedelta(days=900), registry=cleared("noaa-ghcn-daily"), pause=0)
+    assert "air.mtwashington_tmin" in rep["empty"]
+
+
+def test_published_archive_carries_attribution(tmp_path):
+    collect.collect(tmp_path, get=lambda u: (FX / "shortages.json").read_bytes(), now=NOW, registry=cleared("openfda"), pause=0)
+    note = (tmp_path / "ATTRIBUTION.md").read_text(encoding="utf-8")
+    assert "Food and Drug Administration" in note and "Geological Survey" not in note, "集めた出所だけを書く"
 
 
 def test_collects_only_cleared_and_reports_failures(tmp_path):

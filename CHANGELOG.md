@@ -4,7 +4,7 @@
 
 - `lab/qaiz_lab/pebbles/`: 相場と無関係に見える公的な一次情報 31 系列の収集・改訂履歴・関係の多重検定・
   AI の仮説の判定・3D 地図。詳細は `PEBBLES.md`
-- 権利台帳に 9 つの出所 (`usgs-water`・`noaa-ghcn-daily` ほか) を `unverified` で登録。許諾は増やしていない (自動収集は停止中)
+- 権利台帳に 9 つの出所 (`usgs-water`・`noaa-ghcn-daily` ほか) を登録し、所有者の指示で 10 の出所を許諾済みにした (火球は停止のまま)
 - `pebble-archive.yml`: 毎日の収集。公開まで許諾された出所が無い間は通信しない
 
 ## 未リリース — コンプライアンス: 権利台帳と deny-by-default (2026-12-03)

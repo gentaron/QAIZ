@@ -45,6 +45,20 @@ function spyFetch(t: { after: (fn: () => void) => void }) {
   return calls;
 }
 
+/** 所有者が許諾した出所 (2026-12-29)。増やすときは、証拠と一緒にここも直す */
+const CLEARED = [
+  "noaa-coops",
+  "noaa-ghcn-daily",
+  "noaa-gml",
+  "noaa-ndbc",
+  "noaa-nws",
+  "noaa-swpc",
+  "openfda",
+  "usgs-earthquakes",
+  "usgs-volcano",
+  "usgs-water",
+];
+
 /* ---------------- 台帳そのもの ---------------- */
 
 test("台帳: cleared と書いても、確認者・確認日・証拠が欠ければ許諾済みにならない (わざと壊した入力)", () => {
@@ -75,7 +89,10 @@ test("台帳: 出荷時の状態は「確認なしで許諾済み」が 1 件も
   }
   assert.equal(REGISTRY.policy, "deny-by-default");
   // 所有者が許諾を登録したら、この 3 行は更新してよい (それ以外の検査は残す)
-  assert.equal(REGISTRY.sources.filter(sourceCleared).length, 0);
+  assert.deepEqual(REGISTRY.sources.filter(sourceCleared).map((s) => s.id).sort(), CLEARED);
+  assert.ok(REGISTRY.sources.every((s) => !sourceAllows(s, "mcp")), "MCP 配布はどれも許していない");
+  assert.ok(SURFACES.filter((s) => s.sources.length).every((s) => !decide(s.path).allowed), "許諾で外部データの公開面が開いていない");
+  assert.equal(collectorAllowed("physical"), false, "Worker の収集は動き出さない");
   assert.equal(REGISTRY.features.advisory.status, "blocked");
   assert.equal(REGISTRY.features["ai-generated-text"].status, "blocked");
 });
@@ -180,10 +197,10 @@ test("公開: 自前の公開面 (暦・予定・稼働確認・台帳) は 200 
     assert.equal(res.status, 200, p);
   }
   const c = await (await w.fetch(new Request("https://qaiz.test/api/compliance"), env, ctx)).json() as {
-    summary: { cleared: number; surfacesOpen: string[] }; sources: { effective: { collect: boolean } }[];
+    summary: { cleared: number; surfacesOpen: string[] }; sources: { id: string; effective: { collect: boolean } }[];
   };
-  assert.equal(c.summary.cleared, 0);
-  assert.ok(c.sources.every((s) => !s.effective.collect));
+  assert.equal(c.summary.cleared, CLEARED.length);
+  assert.deepEqual(c.sources.filter((s) => s.effective.collect).map((s) => s.id).sort(), CLEARED);
   assert.deepEqual(calls, []);
 });
 
@@ -198,7 +215,7 @@ test("取得: 関門は許諾されていないホストへの要求をネット
   await assert.rejects(guarded("https://evil.example/"), EgressBlockedError, "台帳に無いホストも止める");
   await assert.rejects(guarded("not a url"), EgressBlockedError);
   assert.deepEqual(seen, []);
-  assert.equal(collectableHosts(REGISTRY).size, 0);
+  assert.deepEqual([...collectableHosts(REGISTRY)].sort(), REGISTRY.sources.filter((s) => CLEARED.includes(s.id)).flatMap((s) => s.hosts).sort());
   // 許諾すれば通る (ホスト単位)
   const reg = clone(REGISTRY);
   const y = reg.sources.find((s) => s.id === "stooq")!;

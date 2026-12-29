@@ -21,8 +21,6 @@ from .. import rights
 from . import store
 from .catalog import FEEDS, Feed
 
-#: 毎回取り直す日数。後から届く訂正と、分類のし直しを拾う
-LIVE_DAYS = 14
 MAX_BYTES = 40_000_000
 
 
@@ -56,11 +54,11 @@ def collect(out_dir: Path, *, use: str = "collect", get: Callable[[str], bytes] 
     """許諾された出所を 1 巡する。1 つの失敗で全体を止めず、失敗は必ず報告に残す。"""
     at = now or datetime.now(UTC)
     end = at.date() - timedelta(days=1)  # 今日はまだ終わっていない。途中の件数を記録しない
-    start = end - timedelta(days=LIVE_DAYS - 1)
-    report: dict = {"at": at.isoformat(timespec="seconds"), "collected": {}, "blocked": {}, "failed": {}}
+    report: dict = {"at": at.isoformat(timespec="seconds"), "collected": {}, "empty": [], "blocked": {}, "failed": {}}
     for feed in FEEDS:
         try:
             rights.require(feed.source, use, registry)
+            start = end - timedelta(days=feed.live_days - 1)
             rows = []
             for url in feed.urls(start, end):
                 _check_host(feed, url, registry)
@@ -70,11 +68,27 @@ def collect(out_dir: Path, *, use: str = "collect", get: Callable[[str], bytes] 
                 time.sleep(pause)
             # available_at は「取り終えた時刻」。始めた時刻にすると、早く知っていたことになる
             report["collected"][feed.id] = store.append(out_dir, rows, mode="live", now=now)
+            # 取れたのに 1 行も無い系列。掲載の遅れか、出所が止まったか。黙って成功にしない
+            report["empty"] += [s.id for s in feed.series if not any(r.series == s.id for r in rows)]
         except rights.RightsNotClearedError as e:
             report["blocked"][feed.id] = str(e)
         except Exception as e:  # noqa: BLE001  1 つの出所の不調で他を止めない。報告には必ず出す
             report["failed"][feed.id] = f"{type(e).__name__}: {e}"
+    _attribute(out_dir, {f.source for f in FEEDS if f.id in report["collected"]}, registry)
     return report
+
+
+def _attribute(out_dir: Path, sources: set[str], registry: dict | None) -> None:
+    """出典と、加工済みであることをデータの隣に書く。前に書いた出所は消さない。"""
+    if not sources:
+        return
+    p = out_dir / "ATTRIBUTION.md"
+    old = set(p.read_text(encoding="utf-8").splitlines()) if p.exists() else set()
+    lines = {f"- {(s := rights.find(i, registry) or {}).get('attribution') or s.get('name')}" for i in sources}
+    lines |= {x for x in old if x.startswith("- ")}
+    p.write_text("# 出典\n\n日別の件数や日平均に加工した値で、原本ではない。各機関の公式見解・推奨・提携を示すものではない。\n"
+                 "米国政府の作成物は米国の著作権の対象外 (17 U.S.C. 403)。速報値を含む。\n\n"
+                 + "\n".join(sorted(lines)) + "\n", encoding="utf-8")
 
 
 def _span(url: str, start: date, end: date) -> tuple[date, date]:

@@ -74,7 +74,7 @@ jobs:
           shopt -s nullglob
           files=(pebbles-*.jsonl)
           [ ${#files[@]} -gt 0 ] || exit 0
-          git add -- "${files[@]}"
+          git add -- "${files[@]}" ATTRIBUTION.md
           git diff --cached --quiet && exit 0
           git -c user.name="github-actions[bot]" \
               -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \

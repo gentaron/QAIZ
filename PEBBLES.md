@@ -47,30 +47,26 @@ python -m qaiz_lab.cli pebbles-brief                      # AI に渡す依頼�
 確認期間 (2025-01-29〜) は **2026-12-29 に開けて見た**。以後に登録した仮説は、登録日の翌日からのデータだけで
 判定する。約 200 日貯まるまでは「データ不足」と出る。これは仕様で、短縮しない。
 
-## 所有者が確認すること (開通の手順)
+## 許諾の状態
 
-いまはすべて `unverified` で、自動収集は止まっている。`configs/data_rights.json` を所有者が編集すると動く。
-下の「調べたこと」は判断材料であって許諾ではない。
+2026-12-29 に所有者の指示で 10 の出所を許諾済みにした。条件の原文は AI が読み、URL・確認日・該当箇所を
+`configs/data_rights.json` の `evidence` に残した。法的助言ではない。許したのは自動取得・再配布・商用で、
+MCP 配布は許していない。出典は集めたデータの隣の `ATTRIBUTION.md` に自動で書く。
 
-| 台帳の id | 中身 | 調べたこと (2026-12-29) | 残る確認 |
-|---|---|---|---|
-| `noaa-ghcn-daily` | 気温・風・雪 | [AWS の登録ページ](https://registry.opendata.aws/noaa-ghcn/): 「CC0-1.0。利用の制限は無い」 | NOAA の推奨・提携を示唆しない。加工したものを原本と称さない |
-| `usgs-water` | 川・湖 | [USGS の案内](https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits): 「USGS が作成したデータはパブリックドメイン」。[API の文書](https://api.waterdata.usgs.gov/docs/ogcapi/) は著作物を含みうるとも書く | 出典の表記。回数制限の数値は記載なし |
-| `usgs-earthquakes` | 発破・氷河・地震 | 同じ USGS の案内 | 協力機関が出した記録の扱い |
-| `noaa-gml` | CO₂ | [免責のページ](https://gml.noaa.gov/about/disclaimer.html): 「注記が無い限りパブリックドメイン、自由に使ってよい」 | 引用の表記。改変して公式と見せない |
-| `usgs-volcano` | 警戒中の火山 | 同じ USGS の案内が当てはまるかは未確認 | 大学・州と共同の観測所の発表の扱い |
-| `nasa-jpl-fireball` | 火球 | [API の説明](https://ssd-api.jpl.nasa.gov/doc/fireball.html) に利用条件の記載は見つからず | 条件そのもの |
-| `noaa-swpc` | 太陽 | [免責のページ](https://www.swpc.noaa.gov/disclaimer) は別ホストへ転送され、到達できず | 本文 |
-| `noaa-ndbc` | 沖の波 | 免責のページは別ホストへ転送され、到達できず | 本文 |
-| `noaa-coops` | 港の水位 | 未確認 | 本文 |
-| `noaa-nws` | 気象警報 | 未確認 | 本文 |
-| `openfda` | 薬の供給不足 | 応答が [利用許諾](https://open.fda.gov/license/) と [規約](https://open.fda.gov/terms/) を示すが、到達できず | 本文 |
+| 台帳の id | 根拠 | 守ること |
+|---|---|---|
+| `noaa-ghcn-daily` | CC0-1.0 | 推奨・提携を示唆しない。加工したものを原本と称さない |
+| `openfda` | CC0-1.0 | 同上 |
+| `usgs-water` | USGS 作成物はパブリックドメイン | 出典の表記 |
+| `usgs-earthquakes`・`usgs-volcano` | 同上 | 協力機関の記録を含むので、公開は件数だけ |
+| `noaa-nws`・`noaa-ndbc`・`noaa-swpc` | NWS の免責ページ: パブリックドメイン、合法な目的なら無料 | 公式の情報に見せない |
+| `noaa-coops`・`noaa-gml` | 各ページ: パブリックドメイン、自由に使ってよい | 出典の表記 |
 
-確認したら `licenseStatus: cleared`・`reviewer`・`reviewedAt`・`evidence` と、許した用途
-(`automatedAccess`、公開ブランチに積むなら `redistribution` と `commercialUse` も) を埋める。
-**今日取らないと消える**のは `noaa-swpc` (7 日・40 日)、`noaa-ndbc` (45 日)、`usgs-volcano`・`noaa-nws`・
-`openfda` (その瞬間だけ)。急ぐならここから。
-`usgs-earthquakes` と `noaa-swpc` は Worker の観測層と共用の id。許諾は両方に効く。
+**止めたまま:** `nasa-jpl-fireball` (火球)。[利用規約](https://ssd-api.jpl.nasa.gov/doc/) が連絡先入りの
+User-Agent を求め、再配布の可否を書いていない。名乗る連絡先を所有者が決めてから開ける。
+
+取り消すときは `licenseStatus` を `blocked` に戻す。Worker の観測層と共用の id もあるが、公開面は
+別の審査 (`public-curation`) が要るので、この許諾だけでは開かない (`test/compliance.test.ts` が検査する)。
 
 ## 言えないこと
 
