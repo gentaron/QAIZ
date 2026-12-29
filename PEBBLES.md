@@ -54,14 +54,22 @@ python -m qaiz_lab.cli pebbles-brief                      # AI に渡す依頼�
 
 | 台帳の id | 中身 | 調べたこと (2026-12-29) | 残る確認 |
 |---|---|---|---|
-| `usgs-water` | 川・湖 | [公式文書](https://api.waterdata.usgs.gov/docs/ogcapi/) に「大部分はパブリックドメイン」、著作物を含みうるとの但し書き | 商用利用・帰属の明記は見つからず |
-| `usgs-earthquakes` | 発破・氷河・地震 | [著作権の案内](https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits) には到達できなかった | 本文の確認。協力機関が出した記録の扱い |
-| `noaa-ghcn-daily` | 気温・風・雪 | readme.txt は引用の表記を求める。対象は米国の観測所だけ | [AWS の登録ページ](https://registry.opendata.aws/noaa-ghcn/) のライセンス欄 |
-| `noaa-swpc` | 太陽 | [免責のページ](https://www.swpc.noaa.gov/disclaimer) には到達できなかった | 本文の確認 |
+| `noaa-ghcn-daily` | 気温・風・雪 | [AWS の登録ページ](https://registry.opendata.aws/noaa-ghcn/): 「CC0-1.0。利用の制限は無い」 | NOAA の推奨・提携を示唆しない。加工したものを原本と称さない |
+| `usgs-water` | 川・湖 | [USGS の案内](https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits): 「USGS が作成したデータはパブリックドメイン」。[API の文書](https://api.waterdata.usgs.gov/docs/ogcapi/) は著作物を含みうるとも書く | 出典の表記。回数制限の数値は記載なし |
+| `usgs-earthquakes` | 発破・氷河・地震 | 同じ USGS の案内 | 協力機関が出した記録の扱い |
+| `noaa-gml` | CO₂ | [免責のページ](https://gml.noaa.gov/about/disclaimer.html): 「注記が無い限りパブリックドメイン、自由に使ってよい」 | 引用の表記。改変して公式と見せない |
+| `usgs-volcano` | 警戒中の火山 | 同じ USGS の案内が当てはまるかは未確認 | 大学・州と共同の観測所の発表の扱い |
+| `nasa-jpl-fireball` | 火球 | [API の説明](https://ssd-api.jpl.nasa.gov/doc/fireball.html) に利用条件の記載は見つからず | 条件そのもの |
+| `noaa-swpc` | 太陽 | [免責のページ](https://www.swpc.noaa.gov/disclaimer) は別ホストへ転送され、到達できず | 本文 |
+| `noaa-ndbc` | 沖の波 | 免責のページは別ホストへ転送され、到達できず | 本文 |
+| `noaa-coops` | 港の水位 | 未確認 | 本文 |
+| `noaa-nws` | 気象警報 | 未確認 | 本文 |
+| `openfda` | 薬の供給不足 | 応答が [利用許諾](https://open.fda.gov/license/) と [規約](https://open.fda.gov/terms/) を示すが、到達できず | 本文 |
 
 確認したら `licenseStatus: cleared`・`reviewer`・`reviewedAt`・`evidence` と、許した用途
 (`automatedAccess`、公開ブランチに積むなら `redistribution` と `commercialUse` も) を埋める。
-`noaa-swpc` は 7 日・40 日で消えるので、最初に確認する価値がある。
+**今日取らないと消える**のは `noaa-swpc` (7 日・40 日)、`noaa-ndbc` (45 日)、`usgs-volcano`・`noaa-nws`・
+`openfda` (その瞬間だけ)。急ぐならここから。
 `usgs-earthquakes` と `noaa-swpc` は Worker の観測層と共用の id。許諾は両方に効く。
 
 ## 言えないこと
@@ -70,4 +78,5 @@ python -m qaiz_lab.cli pebbles-brief                      # AI に渡す依頼�
 - 遡って取った値の `available_at` は取った日。過去の時点のバックテストには使えない
 - 28 日より遅い動きは除いているので、長期の連動はここに出ない
 - 発破の件数は、地震計が拾えて分析者がそう分類したもの。産出量ではない
-- 日付の区切りが系列で違う (地震は世界時、水と気象は現地)。1 日のずれは解釈しない
+- 火球は掲載が何週間も遅れる。最後に載った日より後は「0 件」ではなく欠損にしている
+- 日付の区切りが系列で違う (地震・海・火球は世界時、川と気温は現地)。1 日のずれは解釈しない

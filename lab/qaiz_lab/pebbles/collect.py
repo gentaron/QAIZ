@@ -64,7 +64,8 @@ def collect(out_dir: Path, *, use: str = "collect", get: Callable[[str], bytes] 
             rows = []
             for url in feed.urls(start, end):
                 _check_host(feed, url, registry)
-                part = _span(url, start, end)
+                # 「いまの状態」は今日のもの。昨日の値として記録しない
+                part = (at.date(), at.date()) if feed.snapshot else _span(url, start, end)
                 rows += feed.parse(get(url), *part)
                 time.sleep(pause)
             # available_at は「取り終えた時刻」。始めた時刻にすると、早く知っていたことになる
@@ -77,16 +78,19 @@ def collect(out_dir: Path, *, use: str = "collect", get: Callable[[str], bytes] 
 
 
 def _span(url: str, start: date, end: date) -> tuple[date, date]:
-    """年ごとに分けた URL は、その URL が受け持つ期間だけを 0 件と言える。"""
-    if "starttime=" not in url:
+    """期間を分けた URL は、その URL が受け持つ期間だけを 0 件と言える。"""
+    q = dict(p.split("=", 1) for p in urlsplit(url).query.split("&") if "=" in p)
+    if "begin_date" in q:
+        return date.fromisoformat(q["begin_date"]), date.fromisoformat(q["end_date"])
+    if "starttime" not in q:
         return start, end
-    q = dict(p.split("=", 1) for p in urlsplit(url).query.split("&"))
     return date.fromisoformat(q["starttime"][:10]), date.fromisoformat(q["endtime"][:10])
 
 
 def write_manifest(raw_dir: Path, start: date, end: date) -> list[dict]:
     items = [{"file": f"{f.id}--{i}", "feed": f.id, "url": u, "start": str(start), "end": str(end)}
-             for f in FEEDS for i, u in enumerate(f.urls(start, end))]
+             for f in FEEDS if not f.snapshot  # いつ落としたか分からなくなるので、手動の対象にしない
+             for i, u in enumerate(f.urls(start, end))]
     raw_dir.mkdir(parents=True, exist_ok=True)
     (raw_dir / "manifest.json").write_text(json.dumps(items, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return items

@@ -77,6 +77,60 @@ def test_swpc_drops_partial_days():
     assert [(r.effective_date, r.value) for r in f107] == [("2026-12-28", 105.0), ("2026-12-27", 103.0)]
 
 
+def test_fireballs_do_not_call_unpublished_days_zero():
+    rows = catalog.parse_fireball((FX / "fireball.json").read_bytes(), date(2026, 8, 1), date(2026, 12, 28))
+    v = {r.effective_date: r.value for r in rows}
+    assert v["2026-09-11"] == 2.0 and v["2026-09-12"] == 0.0
+    assert max(v) == "2026-10-04", "最後に載った日より後は、0 件かどうか分からない"
+    with pytest.raises(ShapeError):
+        catalog.parse_fireball(b'{"count":"0"}', date(2026, 8, 1), date(2026, 12, 28))
+
+
+def test_buoy_and_tide_need_a_nearly_full_day():
+    a, b = date(2026, 12, 1), date(2026, 12, 29)
+    body = (FX / "buoy.txt").read_bytes()
+    rows = catalog.parse_buoy(body, a, b)
+    assert [r.effective_date for r in rows] == ["2026-12-28"], "4 時間ぶんしか無い 29 日は出さない"
+    assert 1 < rows[0].value < 10
+    with pytest.raises(ShapeError):
+        catalog.parse_buoy(body.replace(b"  WVHT", b"  XXXX", 1), a, b)
+
+    d = json.loads((FX / "tide.json").read_text())
+    assert catalog.parse_tide(json.dumps(d).encode(), a, b) == [], "10 点だけでは日平均にしない"
+    full = {**d, "data": d["data"] * 24}
+    assert [r.effective_date for r in catalog.parse_tide(json.dumps(full).encode(), a, b)] == ["2026-12-28"]
+    full["data"] = [{**r, "v": ""} for r in full["data"]]
+    assert catalog.parse_tide(json.dumps(full).encode(), a, b) == [], "空の値を 0 にしない"
+    with pytest.raises(ShapeError):
+        catalog.parse_tide(b'{"error": {"message": "No data was found."}}', a, b)
+
+
+def test_co2_absent_day_stays_absent():
+    body = (FX / "co2.csv").read_bytes()
+    v = {r.effective_date: r.value for r in catalog.parse_co2(body, date(2026, 12, 20), date(2026, 12, 28))}
+    assert v["2026-12-27"] == 431.31 and "2026-12-28" not in v
+    with pytest.raises(ShapeError):
+        catalog.parse_co2(body.replace(b"431.31", b"-999.99"), date(2026, 12, 20), date(2026, 12, 28))
+
+
+def test_snapshots_are_dated_the_day_they_were_taken(tmp_path):
+    names = {"volcanoes": "volcano.json", "weather": "alerts.json", "fda": "shortages.json"}
+
+    def get(url: str) -> bytes:
+        return (FX / next(f for k, f in names.items() if k in url)).read_bytes()
+
+    rep = collect.collect(tmp_path, get=get, now=NOW, registry=cleared("usgs-volcano", "noaa-nws", "openfda"), pause=0)
+    assert not rep["failed"] and len(rep["collected"]) == 3
+    p = store.panel(tmp_path)
+    assert p.loc["2026-12-29", "ground.volcanoes_elevated"] == 3 and p.loc["2026-12-29", "air.us_alerts"] == 696
+    assert p.loc["2026-12-28", "town.drug_shortages"] == 1112, "出所が書いた更新日"
+    assert not any(feed[i["feed"]].snapshot for i in collect.write_manifest(tmp_path, date(2026, 1, 1), date(2026, 2, 1)))
+    with pytest.raises(ShapeError):
+        catalog.parse_volcano(b"[]", NOW.date(), NOW.date())
+    with pytest.raises(ShapeError):
+        catalog.parse_alerts(b'{"total": null, "land": 0, "marine": 0}', NOW.date(), NOW.date())
+
+
 def test_moon():
     assert catalog.moon_age_fraction(date(2000, 1, 6)) < 0.01
     assert catalog.moon_age_fraction(date(2000, 1, 21)) > 0.98

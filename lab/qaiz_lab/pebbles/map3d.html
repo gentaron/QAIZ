@@ -45,10 +45,10 @@ summary{cursor:pointer;min-height:44px;padding:10px 0}
 <section class="band alt"><h2 id="hh"></h2><p class="m">結果を見る前に書いた仮説を、書いた側に見せていない期間だけで判定した。本数ぶん基準を厳しくしている。</p><ul class="rel" id="hyp"></ul></section>
 <section class="band"><h2>読み違えないために</h2>
 <p>これは記述で、予測ではない。株価は 1 つも入っていないし、因果も言えない。過去の値は後からまとめて取ったものなので、当時知り得た情報としての検証にも使えない。</p>
-<p>季節・曜日・28 日より遅い動きを除いてから比べている。だから長い目で一緒に動く関係は、ここには出ない。発破の件数は地震計が拾えて、分析者がそう分類したものだけ。日付の区切りは地震が世界時、水と気象が現地なので、1 日のずれは解釈しない。</p>
+<p>季節・曜日・28 日より遅い動きを除いてから比べている。だから長い目で一緒に動く関係は、ここには出ない。発破の件数は地震計が拾えて、分析者がそう分類したものだけ。日付の区切りは地震・海・火球が世界時、川と気温が現地なので、1 日のずれは解釈しない。</p>
 <p id="wait"></p>
 <details><summary>すべての石の数値</summary><div class="scroll"><table><thead><tr><th>石</th><th>人の気配</th><th>p</th><th>季節</th><th>記憶</th><th>日数</th></tr></thead><tbody id="tb"></tbody></table></div></details>
-<p class="m">出所: U.S. Geological Survey (地震カタログ・Water Data)、NOAA (GHCN-Daily)。いずれも暫定値を含む。月の満ち欠けは自前の計算。加工は石ころ層による。<span id="gen"></span></p></section>
+<p class="m">出所: U.S. Geological Survey (地震カタログ・Water Data)、NOAA (GHCN-Daily・Tides & Currents・Global Monitoring Laboratory)、NASA/JPL (Fireball)。いずれも暫定値を含む。月の満ち欠けは自前の計算。加工は石ころ層による。<span id="gen"></span></p></section>
 <script>{
 const D=/*__DATA__*/null;
 const $=i=>document.getElementById(i),N=new Map(D.nodes.map(n=>[n.id,n])),name=i=>N.get(i)?.label??i;
@@ -100,7 +100,7 @@ $('rn').textContent=`前後 ${D.max_lag} 日のずれまで探した。${D.disco
 [...D.edges].sort((a,b)=>b.confirmed-a.confirmed||Math.abs(b.rho_confirm??0)-Math.abs(a.rho_confirm??0)).forEach(e=>$('rel').append(rel(e)));
 $('hh').textContent=`AI が立てた仮説 ${D.hypotheses.length} 本のうち、${D.hypotheses.filter(h=>h.verdict==='残った').length} 本が残った`;
 D.hypotheses.forEach(h=>{const li=el('li');li.append(el('b',`${h.verdict}: ${name(h.a)} ${h.lag?`→ ${h.lag}日後の`:'と'} ${name(h.b)}`),el('div',`${h.why}。`),el('div',`予想は${h.sign>0?'同じ':'逆の'}向き、実際の相関 ${sg(h.rho)} (p ${pv(h.p)})。別の見方: ${h.ambiguity}`,'m'));$('hyp').append(li)});
-$('wait').textContent=`まだ地図に載せていない石: ${D.waiting.join('、')||'なし'} (過去に遡れないので、貯まるのを待つ)。形を確かめてから足す候補: ${D.candidates.join('、')}。`;
+$('wait').textContent=`まだ地図に載せていない石 (日数が足りず、貯まるのを待つ): ${D.waiting.join('、')||'なし'}。`;
 $('gen').textContent=' 作成 '+D.generated_at;
 $('pick').onchange=e=>show(e.target.value);
 $('spin').onclick=e=>{spin=!spin;e.currentTarget.setAttribute('aria-pressed',spin);paint()};

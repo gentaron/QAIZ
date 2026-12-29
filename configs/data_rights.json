@@ -566,7 +566,7 @@
       "reviewedAt": null,
       "reviewer": null,
       "evidence": [],
-      "notes": "公的機関・公開 API だが、利用条件 (商用・再配布・帰属表示・自動取得の頻度) を所有者がまだ確認していない。"
+      "notes": "2026-12-29 に https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits を確認:「USGS が作成したデータと情報はパブリックドメインとみなす」。サイト上のすべてが対象ではなく、出典の表記を求めている。ただし地震カタログには協力機関の記録が含まれ、その扱いは未確認。 公的機関・公開 API だが、利用条件 (商用・再配布・帰属表示・自動取得の頻度) を所有者がまだ確認していない。"
     },
     {
       "id": "gdacs",
@@ -633,7 +633,7 @@
       "reviewedAt": null,
       "reviewer": null,
       "evidence": [],
-      "notes": "石ころ層の候補。2026-12-29 に https://api.waterdata.usgs.gov/docs/ogcapi/ を確認: 「大部分はパブリックドメインだが、本文に示した著作物を含みうる」との記載。商用利用・帰属表示の明記は見つからず。キー無しは回数制限が低い (数値の記載なし)。所有者の確認が済むまで自動取得は停止。"
+      "notes": "石ころ層の候補。2026-12-29 に https://api.waterdata.usgs.gov/docs/ogcapi/ を確認: 「大部分はパブリックドメインだが、本文に示した著作物を含みうる」との記載。商用利用・帰属表示の明記は見つからず。キー無しは回数制限が低い (数値の記載なし)。2026-12-29 に https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits を確認:「USGS が作成したデータと情報はパブリックドメインとみなす」。サイト上のすべてが対象ではなく、出典の表記を求めている。所有者の確認が済むまで自動取得は停止。"
     },
     {
       "id": "noaa-ghcn-daily",
@@ -655,7 +655,161 @@
       "reviewedAt": null,
       "reviewer": null,
       "evidence": [],
-      "notes": "石ころ層の候補。readme.txt は引用の表記を求めている。利用条件のページ (registry.opendata.aws) には到達できず未確認。対象は米国の観測所だけに限る (他国の観測は提供国の条件がありうる)。所有者の確認が済むまで自動取得は停止。"
+      "notes": "石ころ層の候補。readme.txt は引用の表記を求めている。2026-12-29 に https://registry.opendata.aws/noaa-ghcn/ を確認:「NODD 経由の NOAA データは CC0-1.0。利用の制限は無い」。NOAA の推奨や提携を示唆しない、改変したものを原本と称さないことが条件。対象は米国の観測所だけに限る (他国の観測は提供国の条件がありうる)。所有者の確認が済むまで自動取得は停止。"
+    },
+    {
+      "id": "nasa-jpl-fireball",
+      "name": "NASA/JPL Fireball Data API",
+      "category": "physical",
+      "hosts": [
+        "ssd-api.jpl.nasa.gov"
+      ],
+      "usedFor": [
+        "pebbles"
+      ],
+      "licenseStatus": "unverified",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "石ころ層の候補。2026-12-29 に API の説明ページを確認したが、利用条件の記載は見つからず。 所有者の確認が済むまで自動取得は停止。"
+    },
+    {
+      "id": "noaa-ndbc",
+      "name": "NOAA National Data Buoy Center",
+      "category": "physical",
+      "hosts": [
+        "www.ndbc.noaa.gov"
+      ],
+      "usedFor": [
+        "pebbles"
+      ],
+      "licenseStatus": "unverified",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "石ころ層の候補。免責のページは www.nws.noaa.gov へ転送され、到達できず未確認。他機関が所有するブイもあるため 46042 だけを対象にする。 所有者の確認が済むまで自動取得は停止。"
+    },
+    {
+      "id": "noaa-coops",
+      "name": "NOAA Tides & Currents (CO-OPS)",
+      "category": "physical",
+      "hosts": [
+        "api.tidesandcurrents.noaa.gov"
+      ],
+      "usedFor": [
+        "pebbles"
+      ],
+      "licenseStatus": "unverified",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "石ころ層の候補。利用条件は未確認。 所有者の確認が済むまで自動取得は停止。"
+    },
+    {
+      "id": "noaa-gml",
+      "name": "NOAA Global Monitoring Laboratory (CO₂)",
+      "category": "physical",
+      "hosts": [
+        "gml.noaa.gov"
+      ],
+      "usedFor": [
+        "pebbles"
+      ],
+      "licenseStatus": "unverified",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "石ころ層の候補。2026-12-29 に https://gml.noaa.gov/about/disclaimer.html を確認:「特に注記が無い限りパブリックドメインで、自由に使ってよい」。自作と称さない・推奨や提携を示唆しない・改変して公式と見せないことが条件。謝辞の表記を求めている。データの頭書きは適切な引用を求めている。 所有者の確認が済むまで自動取得は停止。"
+    },
+    {
+      "id": "usgs-volcano",
+      "name": "USGS Volcano Hazards Program (HANS)",
+      "category": "physical",
+      "hosts": [
+        "volcanoes.usgs.gov"
+      ],
+      "usedFor": [
+        "pebbles"
+      ],
+      "licenseStatus": "unverified",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "石ころ層の候補。USGS 全体の著作権の案内 (usgs-water の notes) が当てはまるかは未確認。大学や州と共同の観測所の発表を含む。 所有者の確認が済むまで自動取得は停止。"
+    },
+    {
+      "id": "noaa-nws",
+      "name": "NOAA National Weather Service API",
+      "category": "physical",
+      "hosts": [
+        "api.weather.gov"
+      ],
+      "usedFor": [
+        "pebbles"
+      ],
+      "licenseStatus": "unverified",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "石ころ層の候補。利用条件は未確認。 所有者の確認が済むまで自動取得は停止。"
+    },
+    {
+      "id": "openfda",
+      "name": "openFDA",
+      "category": "physical",
+      "hosts": [
+        "api.fda.gov"
+      ],
+      "usedFor": [
+        "pebbles"
+      ],
+      "licenseStatus": "unverified",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "石ころ層の候補。応答は https://open.fda.gov/license/ と https://open.fda.gov/terms/ を条件として示すが、到達できず未確認。検証済みの値ではないとの注意書きあり。 所有者の確認が済むまで自動取得は停止。"
     },
     {
       "id": "neso-carbon",

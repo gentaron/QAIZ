@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from .catalog import CANDIDATES, all_series
+from .catalog import FEEDS, all_series
 
 TEMPLATE = Path(__file__).with_name("map3d.html")
 MARK = "/*__DATA__*/null"
@@ -29,7 +29,8 @@ def payload(relations: dict, hypotheses: list[dict], generated_at: str) -> dict:
     return {"generated_at": generated_at, "nodes": nodes, "edges": relations["edges"], "hypotheses": hypotheses,
             "pairs": relations["pairs"], "max_lag": relations["max_lag"], "discovery": relations["discovery"],
             "confirm": relations["confirm"], "false_alarm_rate": relations["false_alarm_rate"],
-            "waiting": [spec[s].label for s in relations["too_short"]], "candidates": [c[1] for c in CANDIDATES]}
+            # まだ 1 度も取っていない系列も「待っている石」に含める
+            "waiting": [s.label for f in FEEDS for s in f.series if s.id not in relations["series"]]}
 
 
 def render(data: dict) -> str:
