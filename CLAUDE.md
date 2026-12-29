@@ -85,6 +85,7 @@ Limitation of free alternative / Estimated cost`。
 | データ源・公開面を触る | `COMPLIANCE.md` (権利台帳と 3 つの関門) |
 | 研究を始める | `RESEARCH_PROTOCOL.md` (13ステップと降り方) |
 | データを足す | `DATA_DICTIONARY.md` (3つの日付・PIT の扱い) |
+| 石ころ層 (`lab/qaiz_lab/pebbles/`) を触る | `PEBBLES.md` (価格と混ぜない・開けた確認期間を再利用しない) |
 | 過去の研究を見る | `EXPERIMENT_LOG.md` (失敗も残っている) |
 
 ---
@@ -243,6 +244,7 @@ python -m qaiz_lab.cli run --experiment R002          # セクター見通しの
 python -m qaiz_lab.cli physical-baseline              # configs/physical_baselines.json を再生成
 python -m qaiz_lab.cli correlation-report             # public/research/correlation.json を再生成
 python -m qaiz_lab.cli worldfield-sync --url <worker-url>  # World Field の日次観測を退避 (上書きしない・commit する)
+python -m qaiz_lab.cli pebbles-map                    # 石ころ層の関係を検定し 3D 地図を書く (先に pebbles-collect / pebbles-import)
 python -m qaiz_lab.cli run --experiment R003          # World Field の検証 (data/raw/yahoo/%5EGSPC.json が要る)
 ```
 

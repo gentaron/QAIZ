@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>石ころの関係地図</title>
+<meta name="claude:search" content="採石場の発破、氷河の揺れ、ダムの放流、河口の濁りなどの日次系列を石に見立て、曜日の癖・季節・記憶の3軸に並べた回せる3D地図。石を押すと曜日ごとの値と、検定を通った関係が読める。暗い鉱物色の画面。データの関係図、3D散布図、ネットワーク図。">
+<style>
+:root{--bg:#22282b;--deep:#1a1f21;--ink:#f1f3ef;--mute:#aeb7b3;--stone:#b9c1bb;--hot:#ff8a4c;--line:#465055}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);color-scheme:dark;font:16px/1.65 "Hiragino Sans","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,52px) max(5vw,16px)}.band>*{max-width:1240px;margin-inline:auto}
+header.band{padding-bottom:8px}
+h1{font-size:clamp(29px,4.6vw,48px);line-height:1.2;margin-block:0 10px;font-weight:800;text-wrap:balance;word-break:auto-phrase}
+h2{font-size:24px;line-height:1.35;margin-block:0 10px}
+p{max-width:44em;margin-block:0 12px}header p,.band>p{margin-inline:auto}header p,.band>p{max-width:1240px}
+.m{color:var(--mute);font-size:14px}
+.stage{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr);gap:0;background:var(--deep)}
+#view{position:relative;height:min(74vh,660px);min-height:430px}
+canvas{display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab}canvas:active{cursor:grabbing}
+.tools{position:absolute;left:16px;bottom:12px;display:flex;gap:8px;flex-wrap:wrap}
+button,select{font:inherit;font-size:16px;min-height:44px;padding:0 14px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+button[aria-pressed=true]{background:var(--ink);color:var(--deep)}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+aside{padding:22px max(5vw,20px) 22px 22px;border-left:1px solid var(--line)}
+aside select{width:100%}aside h2{margin-top:14px}
+.bars{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;height:112px;margin:14px 0 4px}
+.bars div{display:flex;flex-direction:column;justify-content:flex-end;text-align:center;font-size:13px;color:var(--mute)}
+.bars i{display:block;background:var(--stone);border-radius:4px 4px 0 0;min-height:1px}.hot .bars i{background:var(--hot)}
+ul{list-style:none;padding:0;margin:0}
+.rel{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:0 36px}
+.rel li{border-top:1px solid var(--line);padding:14px 0}.rel b{font-weight:700}
+.track{height:10px;background:var(--deep);border-radius:4px;margin:8px 0 4px;position:relative}
+.track i{position:absolute;top:0;bottom:0;border-radius:4px;background:var(--stone)}.track::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--mute)}
+.alt{background:var(--deep)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:9px 12px 9px 0;border-top:1px solid var(--line);vertical-align:top}td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+summary{cursor:pointer;min-height:44px;padding:10px 0}
+@media(max-width:820px){.stage{grid-template-columns:minmax(0,1fr)}#view{height:58vh;min-height:390px}aside{border-left:0;border-top:1px solid var(--line);padding:18px max(5vw,16px)}}
+</style></head><body>
+<header class="band"><h1 id="h">石ころの関係地図</h1>
+<p>相場と関係なさそうな一次情報だけを並べ、性質で置いた地図。1 週間の揺れが曜日で決まる石ほど、奥の壁から手前へ飛び出す。壁に残るのが自然、離れているのが人の営み。</p></header>
+<section class="stage" aria-label="3D の関係地図">
+<div id="view"><canvas id="c" role="img" aria-label="石の 3D 地図。同じ内容は下の表にある"></canvas>
+<div class="tools"><button id="spin" aria-pressed="false">回す</button><button id="names" aria-pressed="false">名前を全部</button><button id="reset">正面へ</button></div></div>
+<aside id="panel"><label class="m" for="pick">石を選ぶ (地図の石を押してもよい)</label><select id="pick"></select><div id="info"></div></aside>
+</section>
+<section class="band"><h2 id="rh"></h2><p class="m" id="rn"></p><ul class="rel" id="rel"></ul></section>
+<section class="band alt"><h2 id="hh"></h2><p class="m">結果を見る前に書いた仮説を、書いた側に見せていない期間だけで判定した。本数ぶん基準を厳しくしている。</p><ul class="rel" id="hyp"></ul></section>
+<section class="band"><h2>読み違えないために</h2>
+<p>これは記述で、予測ではない。株価は 1 つも入っていないし、因果も言えない。過去の値は後からまとめて取ったものなので、当時知り得た情報としての検証にも使えない。</p>
+<p>季節・曜日・28 日より遅い動きを除いてから比べている。だから長い目で一緒に動く関係は、ここには出ない。発破の件数は地震計が拾えて、分析者がそう分類したものだけ。日付の区切りは地震・海・火球が世界時、川と気温が現地なので、1 日のずれは解釈しない。</p>
+<p id="wait"></p>
+<details><summary>すべての石の数値</summary><div class="scroll"><table><thead><tr><th>石</th><th>人の気配</th><th>p</th><th>季節</th><th>記憶</th><th>日数</th></tr></thead><tbody id="tb"></tbody></table></div></details>
+<p class="m">出所: U.S. Geological Survey (地震カタログ・Water Data)、NOAA (GHCN-Daily・Tides & Currents・Global Monitoring Laboratory)、NASA/JPL (Fireball)。いずれも暫定値を含む。月の満ち欠けは自前の計算。加工は石ころ層による。<span id="gen"></span></p></section>
+<script>{
+const D=/*__DATA__*/null;
+const $=i=>document.getElementById(i),N=new Map(D.nodes.map(n=>[n.id,n])),name=i=>N.get(i)?.label??i;
+const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
+const pct=v=>Math.round(v*100)+'%',sg=v=>v==null?'—':(v>0?'+':'−')+Math.abs(v).toFixed(2),pv=p=>p==null?'—':p<.001?'0.001 未満':p.toFixed(3);
+const human=i=>N.get(i)?.human_ok;
+// 見出しは、いまのデータで成り立つときだけ出す
+if(human('ground.quarry_blast')&&human('water.leesferry_flow')&&human('water.memphis_flow')===false&&human('ground.ice_quake')===false)$('h').textContent='川と氷河は曜日を知らない。石切り場とダムは知っている。';
+const cv=$('c'),g=cv.getContext('2d'),calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let yaw=-.62,pit=.3,spin=false,all=false,sel=[...D.nodes].sort((a,b)=>b.human-a.human)[0].id,hov=null,W=0,H=0,P=[];
+// x = 季節, y = 記憶, z = 人の気配 (手前)
+const at=n=>[n.season*2-1,n.memory*2-1,n.human*2-1];
+function pr([x,y,z]){const c=Math.cos(yaw),s=Math.sin(yaw),X=x*c+z*s,Z=-x*s+z*c,cp=Math.cos(pit),sp=Math.sin(pit),Y=y*cp-Z*sp,Q=y*sp+Z*cp,k=4.6/(4.6-Q),u=Math.min(W/3.5,H/3.9);return[W/2+X*u*k,H/2-30-Y*u*k,k,Q]}
+const seed=s=>{let h=7;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return()=>((h=(h*1664525+1013904223)>>>0)/2**32)};
+const shape=Object.fromEntries(D.nodes.map(n=>{const r=seed(n.id);return[n.id,Array.from({length:8},(_,i)=>[i/8*6.283+r()*.4,.78+r()*.36])]}));
+function poly(a,fill,stroke){g.beginPath();a.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.stroke()}}
+function seg(a,b,col,w=1,dash=[]){g.setLineDash(dash);g.lineWidth=w;g.strokeStyle=col;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke();g.setLineDash([])}
+function txt(s,x,y,col,al='center',f='13px'){g.font=f+' "Hiragino Sans","Noto Sans JP",system-ui,sans-serif';g.textAlign=al;g.lineWidth=4;g.strokeStyle='#1a1f21';g.lineJoin='round';g.strokeText(s,x,y);g.fillStyle=col;g.fillText(s,x,y)}
+function draw(){g.clearRect(0,0,W,H);g.lineWidth=1;
+ poly([[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1]].map(pr),'#2c3438','#465055');
+ poly([[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1]].map(pr),'#20272a','#465055');
+ for(const t of[-.5,0,.5]){seg(pr([t,-1,-1]),pr([t,-1,1]),'#364045');seg(pr([-1,-1,t]),pr([1,-1,t]),'#364045')}
+ txt('季節が強い →',...pr([.62,-1.17,1]).slice(0,2),'#aeb7b3');txt('人の気配 →',...pr([-1.2,-1.12,.45]).slice(0,2),'#aeb7b3');txt('↑ 記憶が長い',...pr([-1,1.12,-1]).slice(0,2),'#aeb7b3');
+ P=D.nodes.map(n=>({n,p:pr(at(n))})).sort((a,b)=>a.p[3]-b.p[3]);const pos=new Map(P.map(q=>[q.n.id,q.p]));
+ for(const e of D.edges){const a=pos.get(e.a),b=pos.get(e.b),on=e.a===sel||e.b===sel;if(!a||!b||(!e.confirmed&&!on))continue;seg(a,b,on?'#f1f3ef':'#7d8985',on?2.5:1.4,e.confirmed?[]:[5,5])}
+ for(const{n,p}of P){const f=pr([at(n)[0],-1,at(n)[2]]);seg(p,f,n.human_ok?'#8a5236':'#3d474c');
+  const r=(n.id===sel?14:10)*p[2],S=shape[n.id].map(([t,k])=>[p[0]+Math.cos(t)*r*k,p[1]+Math.sin(t)*r*k*.86]),hot=n.human_ok;
+  g.lineWidth=2;poly(S,hot?'#ff8a4c':'#b9c1bb','#1a1f21');
+  poly([S[0],S[1],S[2],S[3],[p[0]-r*.1,p[1]+r*.08]],hot?'#c9592a':'#868f8b');poly([S[4],S[5],S[6],[p[0]-r*.1,p[1]-r*.05]],hot?'#ffb68c':'#dfe4de');
+  if(n.id===sel){g.beginPath();g.arc(p[0],p[1],r*1.45,0,7);g.strokeStyle='#f1f3ef';g.lineWidth=2;g.stroke()}}
+ const used=[];for(const{n,p}of[...P].sort((a,b)=>(b.n.id===sel)-(a.n.id===sel)||(b.n.id===hov)-(a.n.id===hov)||b.n.human-a.n.human)){if(!(all||n.human_ok||n.id===sel||n.id===hov))continue;
+  g.font='13px "Hiragino Sans","Noto Sans JP",system-ui,sans-serif';const w=g.measureText(n.label).width;let done;
+  for(const[dx,dy]of[[0,-20],[0,32],[w/2+18,5],[-w/2-18,5],[0,-38],[0,50]]){const x=Math.max(w/2+6,Math.min(W-w/2-6,p[0]+dx)),y=p[1]+dy,b=[x-w/2-3,y-14,x+w/2+3,y+5];if(b[1]<2||b[3]>H-58||used.some(u=>b[0]<u[2]&&b[2]>u[0]&&b[1]<u[3]&&b[3]>u[1]))continue;used.push(b);txt(n.label,x,y,'#f1f3ef');done=1;break}
+  if(!done&&n.id===sel)txt(n.label,p[0],p[1]-20,'#f1f3ef')}}
+let q=0;const paint=()=>{if(!q)q=requestAnimationFrame(tick)};
+function tick(){q=0;if(spin){yaw+=.004;paint()}draw()}
+function rel(e){const li=el('li');li.append(el('b',e.lag?`${name(e.a)} → ${e.lag}日後の ${name(e.b)}`:`${name(e.a)} と ${name(e.b)}`));const t=el('div',null,'track'),i=el('i'),v=e.rho_confirm??0;i.style.cssText=`${v<0?'right':'left'}:50%;width:${Math.abs(v)*50}%`;t.append(i);li.append(t,el('div',`${e.confirmed?'残った':'消えた'}。相関は探した期間 ${sg(e.rho)}、見ていない期間 ${sg(e.rho_confirm)} (p ${pv(e.p_confirm)})${e.sibling?'。同じ出所どうし':''}`,'m'));return li}
+function show(id){sel=id;$('pick').value=id;const n=N.get(id),b=$('info');b.replaceChildren();b.className=n.human_ok?'hot':'';
+ b.append(el('h2',n.label),el('p',`${n.measures} (${n.place})`),el('p','測っていないもの: '+n.not,'m'));
+ const lo=Math.min(...n.week),hi=Math.max(...n.week),zero=n.unit==='件/日',base=zero?0:lo-(hi-lo)*.25,bars=el('div',null,'bars');
+ n.week.forEach((v,i)=>{const d=el('div'),k=el('i');k.style.height=(hi>base?(v-base)/(hi-base)*84:0)+'px';d.title=`${'月火水木金土日'[i]}曜 ${v} ${n.unit}`;d.append(k,el('span','月火水木金土日'[i]));bars.append(d)});
+ b.append(bars,el('p',`曜日ごとの平均 ${lo.toLocaleString('ja-JP',{maximumFractionDigits:2})}〜${hi.toLocaleString('ja-JP',{maximumFractionDigits:2})} ${n.unit}${zero?'':' (棒は差を拡大。0 から始まらない)'}`,'m'),
+  el('p',`人の気配 ${pct(n.human)}${n.human_ok?'':' (偶然と区別できない)'}、季節 ${pct(n.season)}、記憶 ${pct(n.memory)}`));
+ const E=D.edges.filter(e=>e.a===id||e.b===id),u=el('ul');E.forEach(e=>u.append(rel(e)));b.append(E.length?u:el('p','ほかの石との関係は見つからなかった。','m'));paint()}
+[...D.nodes].sort((a,b)=>b.human-a.human).forEach(n=>{const o=el('option',n.label);o.value=n.id;$('pick').append(o);const r=el('tr');[n.label,pct(n.human),pv(n.p),pct(n.season),pct(n.memory),n.n].forEach((v,i)=>r.append(el('td',v,i?'n':'')));$('tb').append(r)});
+const ok=D.edges.filter(e=>e.confirmed);
+$('rh').textContent=`${D.pairs} 組を調べて、残った関係は ${ok.length} 本`;
+$('rn').textContent=`前後 ${D.max_lag} 日のずれまで探した。${D.discovery.join('〜')} で見つけた ${D.edges.length} 本を、${D.confirm.join('〜')} で同じずれ・同じ向きのまま検定し直した。関係を壊した偽データで「見つけた」と言う割合は ${D.false_alarm_rate==null?'未計測':(D.false_alarm_rate*100).toFixed(1)+'%'} (狙いは 5% 以下)。`;
+[...D.edges].sort((a,b)=>b.confirmed-a.confirmed||Math.abs(b.rho_confirm??0)-Math.abs(a.rho_confirm??0)).forEach(e=>$('rel').append(rel(e)));
+$('hh').textContent=`AI が立てた仮説 ${D.hypotheses.length} 本のうち、${D.hypotheses.filter(h=>h.verdict==='残った').length} 本が残った`;
+D.hypotheses.forEach(h=>{const li=el('li');li.append(el('b',`${h.verdict}: ${name(h.a)} ${h.lag?`→ ${h.lag}日後の`:'と'} ${name(h.b)}`),el('div',`${h.why}。`),el('div',`予想は${h.sign>0?'同じ':'逆の'}向き、実際の相関 ${sg(h.rho)} (p ${pv(h.p)})。別の見方: ${h.ambiguity}`,'m'));$('hyp').append(li)});
+$('wait').textContent=`まだ地図に載せていない石 (日数が足りず、貯まるのを待つ): ${D.waiting.join('、')||'なし'}。`;
+$('gen').textContent=' 作成 '+D.generated_at;
+$('pick').onchange=e=>show(e.target.value);
+$('spin').onclick=e=>{spin=!spin;e.currentTarget.setAttribute('aria-pressed',spin);paint()};
+$('names').onclick=e=>{all=!all;e.currentTarget.setAttribute('aria-pressed',all);paint()};
+$('reset').onclick=()=>{yaw=-.62;pit=.3;paint()};
+let drag=null;const near=e=>{const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let b=null,d=26;for(const{n,p}of P){const k=Math.hypot(p[0]-x,p[1]-y);if(k<=d){d=k;b=n.id}}return b};
+cv.onpointerdown=e=>{drag=[e.clientX,e.clientY,0];cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(drag){const dx=e.clientX-drag[0],dy=e.clientY-drag[1];drag=[e.clientX,e.clientY,drag[2]+Math.abs(dx)+Math.abs(dy)];yaw+=dx*.008;pit=Math.max(-.2,Math.min(1.3,pit+dy*.006));paint()}else{const h=near(e);if(h!==hov){hov=h;paint()}}};
+cv.onpointerup=e=>{if(drag&&drag[2]<6){const h=near(e);if(h)show(h)}drag=null};cv.onpointercancel=()=>drag=null;cv.onpointerleave=()=>{hov=null;paint()};
+const ro=new ResizeObserver(()=>{const d=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);draw()});ro.observe(cv);
+if(calm)$('spin').hidden=true;show(sel);
+}</script></body></html>

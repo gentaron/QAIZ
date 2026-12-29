@@ -1,7 +1,7 @@
 {
   "schema": "qaiz.data-rights/1",
   "policy": "deny-by-default",
-  "updatedAt": "2026-12-03",
+  "updatedAt": "2026-12-29",
   "howToClear": "所有者 (人間) が規約・契約・書面の許諾を読み、licenseStatus を cleared にし、reviewer・reviewedAt・evidence (規約の URL と確認日、契約番号など) を埋める。AI やスクリプトが cleared にしてはならない。automatedAccess / commercialUse / redistribution / mcpDistribution はそれぞれ allowed にしたものだけが有効になる。",
   "statuses": {
     "cleared": "所有者が許諾を確認済み",
@@ -553,19 +553,22 @@
         "earthquake.usgs.gov"
       ],
       "usedFor": [
-        "physical"
+        "physical",
+        "pebbles"
       ],
-      "licenseStatus": "unverified",
-      "automatedAccess": "unknown",
-      "commercialUse": "unknown",
-      "redistribution": "unknown",
+      "licenseStatus": "cleared",
+      "automatedAccess": "allowed",
+      "commercialUse": "allowed",
+      "redistribution": "allowed",
       "mcpDistribution": "blocked",
       "attributionRequired": true,
-      "attribution": null,
-      "reviewedAt": null,
-      "reviewer": null,
-      "evidence": [],
-      "notes": "公的機関・公開 API だが、利用条件 (商用・再配布・帰属表示・自動取得の頻度) を所有者がまだ確認していない。"
+      "attribution": "Credit: U.S. Geological Survey (ANSS Comprehensive Earthquake Catalog)",
+      "reviewedAt": "2026-12-29",
+      "reviewer": "gentaron (所有者の指示 2026-12-29。条件の読み取りは AI が代行)",
+      "evidence": [
+        "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits (2026-12-29 確認): USGS-authored or produced data and information are considered to be in the U.S. Public Domain. 出典の表記を求める"
+      ],
+      "notes": "所有者の指示で許諾。協力機関の記録を含むので、公開するのは日別の件数だけにする。"
     },
     {
       "id": "gdacs",
@@ -597,7 +600,82 @@
         "services.swpc.noaa.gov"
       ],
       "usedFor": [
-        "physical"
+        "physical",
+        "pebbles"
+      ],
+      "licenseStatus": "cleared",
+      "automatedAccess": "allowed",
+      "commercialUse": "allowed",
+      "redistribution": "allowed",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": "NOAA / NWS Space Weather Prediction Center",
+      "reviewedAt": "2026-12-29",
+      "reviewer": "gentaron (所有者の指示 2026-12-29。条件の読み取りは AI が代行)",
+      "evidence": [
+        "https://www.weather.gov/disclaimer (2026-12-29 確認): public domain, unless specifically noted otherwise, and may be used without charge for any lawful purpose. 自作と称さない・推奨や提携を示唆しない・改変して公式と見せない",
+        "https://www.swpc.noaa.gov/ (2026-12-29 確認): ページ下部の Disclaimer は www.weather.gov/disclaimer を指す"
+      ],
+      "notes": "所有者の指示で許諾。MCP 配布は許していない。"
+    },
+    {
+      "id": "usgs-water",
+      "name": "USGS Water Data API (河川・湖)",
+      "category": "physical",
+      "hosts": [
+        "api.waterdata.usgs.gov"
+      ],
+      "usedFor": [
+        "pebbles"
+      ],
+      "licenseStatus": "cleared",
+      "automatedAccess": "allowed",
+      "commercialUse": "allowed",
+      "redistribution": "allowed",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": "Credit: U.S. Geological Survey (Water Data for the Nation)",
+      "reviewedAt": "2026-12-29",
+      "reviewer": "gentaron (所有者の指示 2026-12-29。条件の読み取りは AI が代行)",
+      "evidence": [
+        "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits (2026-12-29 確認): USGS-authored or produced data and information are considered to be in the U.S. Public Domain. 出典の表記を求める",
+        "https://api.waterdata.usgs.gov/docs/ogcapi/ (2026-12-29 確認): for the most part, is in the public domain"
+      ],
+      "notes": "所有者の指示で許諾。MCP 配布は許していない。"
+    },
+    {
+      "id": "noaa-ghcn-daily",
+      "name": "NOAA GHCN-Daily (AWS 公開データ)",
+      "category": "physical",
+      "hosts": [
+        "noaa-ghcn-pds.s3.amazonaws.com"
+      ],
+      "usedFor": [
+        "pebbles"
+      ],
+      "licenseStatus": "cleared",
+      "automatedAccess": "allowed",
+      "commercialUse": "allowed",
+      "redistribution": "allowed",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": "NOAA Global Historical Climatology Network Daily (GHCN-D), https://registry.opendata.aws/noaa-ghcn",
+      "reviewedAt": "2026-12-29",
+      "reviewer": "gentaron (所有者の指示 2026-12-29。条件の読み取りは AI が代行)",
+      "evidence": [
+        "https://registry.opendata.aws/noaa-ghcn/ (2026-12-29 確認): CC0-1.0. There are no restrictions on the use of the data"
+      ],
+      "notes": "所有者の指示で許諾。MCP 配布は許していない。"
+    },
+    {
+      "id": "nasa-jpl-fireball",
+      "name": "NASA/JPL Fireball Data API",
+      "category": "physical",
+      "hosts": [
+        "ssd-api.jpl.nasa.gov"
+      ],
+      "usedFor": [
+        "pebbles"
       ],
       "licenseStatus": "unverified",
       "automatedAccess": "unknown",
@@ -609,7 +687,153 @@
       "reviewedAt": null,
       "reviewer": null,
       "evidence": [],
-      "notes": "公的機関・公開 API だが、利用条件 (商用・再配布・帰属表示・自動取得の頻度) を所有者がまだ確認していない。"
+      "notes": "石ころ層の候補。2026-12-29 に https://ssd-api.jpl.nasa.gov/doc/ の Fair Use Policy を確認: 同時に 1 要求まで、自動の要求には製品名・版・連絡先入りの User-Agent が必須。再配布・商用の可否は記載なし。名乗る連絡先を所有者が決めるまで停止。"
+    },
+    {
+      "id": "noaa-ndbc",
+      "name": "NOAA National Data Buoy Center",
+      "category": "physical",
+      "hosts": [
+        "www.ndbc.noaa.gov"
+      ],
+      "usedFor": [
+        "pebbles"
+      ],
+      "licenseStatus": "cleared",
+      "automatedAccess": "allowed",
+      "commercialUse": "allowed",
+      "redistribution": "allowed",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": "NOAA National Data Buoy Center",
+      "reviewedAt": "2026-12-29",
+      "reviewer": "gentaron (所有者の指示 2026-12-29。条件の読み取りは AI が代行)",
+      "evidence": [
+        "https://www.weather.gov/disclaimer (2026-12-29 確認): public domain, unless specifically noted otherwise, and may be used without charge for any lawful purpose. 自作と称さない・推奨や提携を示唆しない・改変して公式と見せない",
+        "https://www.ndbc.noaa.gov/disclaimer.shtml (2026-12-29 確認): NWS の免責ページへ転送される (NDBC は NWS の一部)"
+      ],
+      "notes": "所有者の指示で許諾。MCP 配布は許していない。"
+    },
+    {
+      "id": "noaa-coops",
+      "name": "NOAA Tides & Currents (CO-OPS)",
+      "category": "physical",
+      "hosts": [
+        "api.tidesandcurrents.noaa.gov"
+      ],
+      "usedFor": [
+        "pebbles"
+      ],
+      "licenseStatus": "cleared",
+      "automatedAccess": "allowed",
+      "commercialUse": "allowed",
+      "redistribution": "allowed",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": "NOAA National Ocean Service, CO-OPS (preliminary data)",
+      "reviewedAt": "2026-12-29",
+      "reviewer": "gentaron (所有者の指示 2026-12-29。条件の読み取りは AI が代行)",
+      "evidence": [
+        "https://tidesandcurrents.noaa.gov/disclaimers.html (2026-12-29 確認): in the public domain, unless specifically annotated otherwise, and may be used freely by the public. 転載時は出典の表記を求める。速報値は品質検査前"
+      ],
+      "notes": "所有者の指示で許諾。MCP 配布は許していない。"
+    },
+    {
+      "id": "noaa-gml",
+      "name": "NOAA Global Monitoring Laboratory (CO₂)",
+      "category": "physical",
+      "hosts": [
+        "gml.noaa.gov"
+      ],
+      "usedFor": [
+        "pebbles"
+      ],
+      "licenseStatus": "cleared",
+      "automatedAccess": "allowed",
+      "commercialUse": "allowed",
+      "redistribution": "allowed",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": "Data provided by NOAA Global Monitoring Laboratory, Boulder, Colorado, USA (https://gml.noaa.gov)",
+      "reviewedAt": "2026-12-29",
+      "reviewer": "gentaron (所有者の指示 2026-12-29。条件の読み取りは AI が代行)",
+      "evidence": [
+        "https://gml.noaa.gov/about/disclaimer.html (2026-12-29 確認): in the public domain, unless specifically annotated otherwise, and may be used freely by the public"
+      ],
+      "notes": "所有者の指示で許諾。MCP 配布は許していない。"
+    },
+    {
+      "id": "usgs-volcano",
+      "name": "USGS Volcano Hazards Program (HANS)",
+      "category": "physical",
+      "hosts": [
+        "volcanoes.usgs.gov"
+      ],
+      "usedFor": [
+        "pebbles"
+      ],
+      "licenseStatus": "cleared",
+      "automatedAccess": "allowed",
+      "commercialUse": "allowed",
+      "redistribution": "allowed",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": "Credit: U.S. Geological Survey (Volcano Hazards Program)",
+      "reviewedAt": "2026-12-29",
+      "reviewer": "gentaron (所有者の指示 2026-12-29。条件の読み取りは AI が代行)",
+      "evidence": [
+        "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits (2026-12-29 確認): USGS-authored or produced data and information are considered to be in the U.S. Public Domain. 出典の表記を求める"
+      ],
+      "notes": "所有者の指示で許諾。大学・州と共同の観測所の発表を含むので、公開するのは火山の数だけにする。"
+    },
+    {
+      "id": "noaa-nws",
+      "name": "NOAA National Weather Service API",
+      "category": "physical",
+      "hosts": [
+        "api.weather.gov"
+      ],
+      "usedFor": [
+        "pebbles"
+      ],
+      "licenseStatus": "cleared",
+      "automatedAccess": "allowed",
+      "commercialUse": "allowed",
+      "redistribution": "allowed",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": "NOAA National Weather Service",
+      "reviewedAt": "2026-12-29",
+      "reviewer": "gentaron (所有者の指示 2026-12-29。条件の読み取りは AI が代行)",
+      "evidence": [
+        "https://www.weather.gov/disclaimer (2026-12-29 確認): public domain, unless specifically noted otherwise, and may be used without charge for any lawful purpose. 自作と称さない・推奨や提携を示唆しない・改変して公式と見せない",
+        "https://www.weather.gov/documentation/services-web-api (2026-12-29 確認): open data, free to use for any purpose"
+      ],
+      "notes": "所有者の指示で許諾。MCP 配布は許していない。"
+    },
+    {
+      "id": "openfda",
+      "name": "openFDA",
+      "category": "physical",
+      "hosts": [
+        "api.fda.gov"
+      ],
+      "usedFor": [
+        "pebbles"
+      ],
+      "licenseStatus": "cleared",
+      "automatedAccess": "allowed",
+      "commercialUse": "allowed",
+      "redistribution": "allowed",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": "Data provided by the U.S. Food and Drug Administration (https://open.fda.gov)",
+      "reviewedAt": "2026-12-29",
+      "reviewer": "gentaron (所有者の指示 2026-12-29。条件の読み取りは AI が代行)",
+      "evidence": [
+        "https://open.fda.gov/license/ と https://open.fda.gov/terms/ (2026-12-29 確認): CC0 1.0. You can copy, modify, distribute and perform the work, even for commercial purposes"
+      ],
+      "notes": "所有者の指示で許諾。MCP 配布は許していない。"
     },
     {
       "id": "neso-carbon",

@@ -1,0 +1,9 @@
+time,latitude,longitude,depth,mag,magType,nst,gap,dmin,rms,net,id,updated,place,type,horizontalError,depthError,magError,magNst,status,locationSource,magSource
+2026-12-23T19:48:39.980Z,34.63033,-117.114,-0.78,1.57,ml,13,167,0.191,0.24,ci,ci41379527,2026-12-23T22:02:35.870Z,"16 km NNE of Apple Valley, CA",quarry blast,0.66,31.61,0.3,19,reviewed,ci,ci
+2026-12-23T00:18:56.940Z,35.04283,-117.6715,-0.79,1.55,ml,30,59,0.1101,0.15,ci,ci41379255,2026-12-23T21:49:24.794Z,"5 km NNW of Boron, CA",quarry blast,0.32,31.61,0.14,40,reviewed,ci,ci
+2026-12-22T22:01:05.390Z,34.1825,-117.92283,-0.88,1.09,ml,12,56,0.04642,0.24,ci,ci41379231,2026-12-23T00:36:02.153Z,"6 km NNW of Azusa, CA",quarry blast,0.68,31.61,0.13,18,reviewed,ci,ci
+2026-12-22T00:39:35.180Z,35.0405,-117.67483,-0.82,1.79,ml,25,91,0.1073,0.13,ci,ci41593184,2026-12-22T17:43:23.528Z,"5 km NNW of Boron, CA",quarry blast,0.36,31.61,0.17,41,reviewed,ci,ci
+2026-12-23T22:20:22.517Z,38.6727,-117.1432,0,1.19,ml,8,189,0.408,0.6086,nn,nn00928510,2026-12-24T02:05:47.152Z,"59 km S of Kingston, Nevada",explosion,,0,0.29,5,reviewed,nn,nn
+2026-12-23T18:47:54.540Z,46.851333333333,-123.22766666667,-0.32,1.58,ml,7,140,0.03579,0.32,uw,uw714152132,2026-12-28T19:34:42.350Z,"1 km NNE of Oakville, Washington",explosion,1.06,31.61,0.039876732641557,3,reviewed,uw,uw
+2026-12-23T00:26:47.100Z,44.789666666667,-122.67533333333,-0.37,1.95,ml,8,89,0.01954,0.18,uw,uw714152072,2026-12-23T19:04:13.000Z,"4 km W of Mehama, Oregon",explosion,0.5,31.61,0.13659910882779,5,reviewed,uw,uw
+2026-12-22T20:55:49.950Z,46.427,-119.02133333333,-0.19,1.75,md,7,133,0.06934,0.16,uw,uw714152042,2026-12-23T00:16:11.900Z,"16 km S of Mesa, Washington",explosion,0.76,31.61,0.082314296912622,4,reviewed,uw,uw
