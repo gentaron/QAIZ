@@ -42,7 +42,7 @@ const SESSION_KEY = "session:yahoo";
 type MetaSnapshot = Omit<Snapshot, "records" | "outlook">;
 
 interface RpcRequest {
-  op: "get" | "put" | "putIfAbsent" | "delete" | "list" | "keys" | "mget" | "mput" | "deletePrefix" | "spend";
+  op: "get" | "put" | "putIfAbsent" | "delete" | "list" | "keys" | "mget" | "mput" | "deletePrefix" | "spend" | "draw";
   key?: string;
   keys?: string[];
   prefix?: string;
@@ -54,6 +54,8 @@ interface RpcRequest {
   /** spend: 足す回数と上限 */
   cost?: number;
   limit?: number;
+  /** draw: いまの時刻 (期限の判定) */
+  now?: number;
 }
 
 /** DO ストレージのうち AnalyticsStore が使う部分 (テストで差し替える) */
@@ -116,6 +118,17 @@ export class AnalyticsStore {
         if (next > (req.limit ?? 0)) return json({ ok: false, used });
         await this.storage.put(req.key!, next);
         return json({ ok: true, used: next });
+      }
+      case "draw": {
+        // 回数券から引く。券が無い・切れた・足りないときは、何も書かずに断る
+        const pass = (await this.storage.get(req.key!)) as { calls: number; used: number; expiresAt: number } | undefined;
+        const left = pass ? pass.calls - pass.used : 0;
+        if (!pass) return json({ ok: false, left, reason: "unknown" });
+        if ((req.now ?? 0) >= pass.expiresAt) return json({ ok: false, left, reason: "expired" });
+        const cost = Math.max(1, req.cost ?? 1);
+        if (cost > left) return json({ ok: false, left, reason: "empty" });
+        await this.storage.put(req.key!, { ...pass, used: pass.used + cost });
+        return json({ ok: true, left: left - cost });
       }
       case "mput": {
         // DO の put/delete は 128 キーまでまとめて渡せる。超える場合は分割する。

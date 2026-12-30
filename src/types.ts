@@ -45,6 +45,10 @@ export interface Env {
   MCP_GUEST_1?: string;
   MCP_GUEST_2?: string;
   MCP_GUEST_3?: string;
+  /** 回数券の販売 (src/pay/pass.ts)。受取先は公開アドレス、CDP の鍵は wrangler secret。欠ければ売らない */
+  X402_PAY_TO?: string;
+  CDP_API_KEY_ID?: string;
+  CDP_API_KEY_SECRET?: string;
   /**
    * デプロイしたコミットの SHA。GitHub Actions の deploy.yml が `wrangler deploy --var` で入れる。
    * Cloudflare Workers Builds (ダッシュボードの Git 連携) 経由のデプロイでは入らないので、

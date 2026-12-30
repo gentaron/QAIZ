@@ -1,3 +1,4 @@
+import { looksLikePass, passExists } from "./pay/pass.ts";
 import type { Env } from "./types.ts";
 
 /**
@@ -6,7 +7,8 @@ import type { Env } from "./types.ts";
  * - 鍵が無い要求は、保存領域にも道具にも触れる前に 401 で返す。鍵が 1 本も登録されていなければ誰も通さない
  * - 招待キーは 3 本まで (名前の数で決まる)。1 本ずつ消して止められる
  * - 数えるのは tools/call だけ。接続や道具一覧は数えない
- * - 超えた分は断るだけで、課金はしない。料金の考え方と、有料化に要る確認は docs/mcp-access.md
+ * - 招待キーが上限を超えたら断る。続きは回数券 (src/pay/pass.ts) で使える。料金の考え方は docs/mcp-access.md
+ * - 回数券の鍵 (qp_…) は、買った記録があるものだけ通す
  */
 
 /** 1 本あたり、1 か月に無料で道具を呼べる回数 */
@@ -15,9 +17,11 @@ const MIN_KEY_LENGTH = 24;
 const GUESTS = ["MCP_GUEST_1", "MCP_GUEST_2", "MCP_GUEST_3"] as const;
 
 export interface Caller {
-  id: "owner" | (typeof GUESTS)[number];
+  id: "owner" | "pass" | (typeof GUESTS)[number];
   /** 月の上限。null なら無制限 */
   limit: number | null;
+  /** 回数券の鍵。回数を引くときに使う */
+  key?: string;
 }
 
 async function digest(text: string): Promise<Uint8Array> {
@@ -47,6 +51,7 @@ export async function identify(request: Request, env: Env): Promise<Caller | nul
   };
   if (await matches(env.MCP_OWNER_KEY)) return { id: "owner", limit: null };
   for (const id of GUESTS) if (await matches(env[id])) return { id, limit: FREE_CALLS_PER_MONTH };
+  if (looksLikePass(given) && await passExists(env, given)) return { id: "pass", limit: null, key: given };
   return null;
 }
 
@@ -67,7 +72,7 @@ export async function spend(env: Env, caller: Caller, calls: number, now = Date.
 }
 
 export function unauthorized(): Response {
-  return new Response(JSON.stringify({ error: "この MCP は招待制です。招待キーが要ります。" }), {
+  return new Response(JSON.stringify({ error: "この MCP には鍵が要ります。回数券は /pass へ。" }), {
     status: 401,
     headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" },
   });

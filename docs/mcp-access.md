@@ -39,11 +39,25 @@ Cloudflare の Workers & Pages → `qaiz` → Settings → Variables and Secrets
 - 有料プランに上げた場合: 月 5 個で費用とほぼ釣り合い、6 個から黒字
 - 1 回ずつの決済にしない理由: 手数料が 10% になり、AI が 1 つの質問で何度も道具を呼ぶたびに支払いが要る
 
-## 有料化の前に要ること
+## 回数券を売り始める手順 (所有者)
 
-いまは**超えた分を断るだけで、課金しない**。次が揃うまで決済を足さない。
+コードはできている。次の 3 つが揃うまで `/pass` は「準備中」、`/api/pass` は 451 を返す。
 
-1. 所有者が、滞在資格と雇用契約の上で副収入を得てよいことを確かめる
-2. 税・特定商取引法などの表示・利用規約・返金の扱いを決める
-3. 配る中身に、払う価値のある自前のデータがある。いま MCP が出せるのは暦・公表予定・1Q など
-4. `configs/data_rights.json` の該当する機能を、所有者が `cleared` にする
+1. **確認** — 下の 6 つを確かめ、`configs/data_rights.json` の `features["commerce:mcp-passes"]` を `cleared` にする
+   (`reviewer`・`reviewedAt`・`evidence` も埋める。AI は書き換えない)
+   - 就労パスと雇用契約の上で、副収入を得てよい
+   - 事業登録と税 (マレーシア・日本)
+   - 暗号資産で代金を受け取ることの規制
+   - 販売者の表示 (日本向けは特定商取引法)・規約・返金
+   - Coinbase Developer Platform と Cloudflare の規約
+   - 売る中身の許諾 (次の項)
+2. **出所の許諾** — 済み (2026-12-30)。`endoflife-date` と `osv-dev` だけを開けた。
+   有料提供の可否が規約に明記されていない npm・PyPI の登録所は、所有者の指示で外した
+3. **決済の鍵** — https://portal.cdp.coinbase.com で API キー (Ed25519) を作り、Cloudflare の Secret に
+   `CDP_API_KEY_ID` と `CDP_API_KEY_SECRET` として入れる。チャットやコードには貼らない
+
+最初の 1 枚は自分で買い、着金と鍵を確かめる。止めるときは `cleared` を戻すか、Secret を消す (売った券は使えるまま)。
+
+- 支払いの記録は `mcp-pay` の保存領域。注文番号 `qp_…` は `pay:` の番号の頭 20 文字
+- `settlement_unconfirmed` は、送金されたか分からない状態。取引を確かめてから対応し、買い直させない
+- 鍵は `MCP_OWNER_KEY` から作る。これを変えても、売った券はそのまま使える (取り直しだけできなくなる)

@@ -179,8 +179,11 @@ jobs:
             const base = process.env.BASE_URL.replace(/\/$/, "");
             const request = path => fetch(base + path, { headers: { "Cache-Control": "no-cache" }, redirect: "error", signal: AbortSignal.timeout(20000) });
             // 許諾済みの出所は、所有者が確認した台帳と本番で同じ id であることを見る (数は決め打ちしない)。
-            // 公開面が増える変更 (public-curation) は、ここで止めて人が検査内容を見直す
-            if (Object.entries(local.features).some(([k,v]) => k.startsWith("public-curation:") && v.status === "cleared"))
+            // 公開面 (public-curation) は、所有者が 2026-12-30 に開けると決めた 2 つとぴったり同じことを確かめる。
+            // 増減する変更は、ここで止めて人が検査内容を見直す
+            const approved = ["public-curation:/api/fast/eol/", "public-curation:/api/fast/osv/"];
+            const opened = Object.entries(local.features).filter(([k,v]) => k.startsWith("public-curation:") && v.status === "cleared").map(([k]) => k).sort();
+            if (JSON.stringify(opened) !== JSON.stringify(approved))
               throw new Error("Maintenance policy changed: review the production smoke-test contract before release");
             const rightsResponse = await request("/api/compliance");
             if (!rightsResponse.ok) throw new Error("Public compliance status unavailable");
@@ -190,9 +193,9 @@ jobs:
                 rights.investmentAdvice !== false || rights.legalCertification !== false)
               throw new Error("Live curation policy does not match the approved maintenance configuration");
             const external = (rights.surfaces ?? []).filter(s => s.sources.length > 0);
-            const opened = external.filter(s => s.open !== false || s.mcp !== false).map(s => s.path);
-            if (external.length === 0 || opened.length > 0)
-              throw new Error("External-data surface is open or not reported: " + (opened.join(", ") || "none reported"));
+            const live = external.filter(s => s.open !== false || s.mcp !== false).map(s => "public-curation:" + s.path).sort();
+            if (JSON.stringify(live) !== JSON.stringify(approved))
+              throw new Error("Live external-data surfaces differ from the approved ones: " + (live.join(", ") || "none reported"));
             const running = Object.entries(rights.collectors ?? {}).filter(([, c]) => c.allowed !== false).map(([k]) => k);
             if (!rights.collectors || running.length > 0)
               throw new Error("Worker collector is enabled or not reported: " + (running.join(", ") || "none reported"));
@@ -205,6 +208,13 @@ jobs:
             const guest = await fetch(base + "/api/mcp", { method: "POST", headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }), signal: AbortSignal.timeout(20000) });
             if (guest.status !== 401) throw new Error("MCP must reject callers without an invite key, got " + guest.status);
+            // 即答の中身は MCP だけで配る。素の URL では返さない。外した出所は止まったまま
+            for (const [path, want] of [["/api/fast/eol/nodejs", 403], ["/api/fast/osv/npm/next?version=15.0.0", 403], ["/api/fast/npm/next", 451], ["/api/fast/pypi/torch", 451]]) {
+              const r = await request(path);
+              if (r.status !== want) throw new Error("Unexpected status: " + path + " returned " + r.status);
+            }
+            const labs = await request("/labs");
+            if (!labs.ok || !(await labs.text()).includes("Hyper Red")) throw new Error("Live labs page is missing");
             const home = await request("/");
             const html = await home.text();
             if (!home.ok || !html.includes("投資助言ではありません") || !html.includes("id=\"timeline-canvas\""))

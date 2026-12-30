@@ -1,7 +1,7 @@
 {
   "schema": "qaiz.data-rights/1",
   "policy": "deny-by-default",
-  "updatedAt": "2026-12-29",
+  "updatedAt": "2026-12-30",
   "howToClear": "所有者 (人間) が規約・契約・書面の許諾を読み、licenseStatus を cleared にし、reviewer・reviewedAt・evidence (規約の URL と確認日、契約番号など) を埋める。AI やスクリプトが cleared にしてはならない。automatedAccess / commercialUse / redistribution / mcpDistribution はそれぞれ allowed にしたものだけが有効になる。",
   "statuses": {
     "cleared": "所有者が許諾を確認済み",
@@ -302,6 +302,32 @@
       "reviewedAt": null,
       "evidence": [],
       "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/fast/eol/": {
+      "status": "cleared",
+      "reviewer": "gentaron (所有者の指示 2026-12-30。条件の読み取りは AI が代行)",
+      "reviewedAt": "2026-12-30",
+      "evidence": [
+        "https://github.com/endoflife-date/endoflife.date/blob/master/LICENSE (2026-12-30 確認): MIT。Copyright 2020 endoflife.date contributors。使用・再配布・販売を許し、著作権表示と許諾文の維持を求める"
+      ],
+      "notes": "サポート終了日を 1 行の事実と出典 URL で返す。MCP だけで配る。本文・個人情報は含めない。所有者の指示で公開。"
+    },
+    "public-curation:/api/fast/osv/": {
+      "status": "cleared",
+      "reviewer": "gentaron (所有者の指示 2026-12-30。条件の読み取りは AI が代行)",
+      "reviewedAt": "2026-12-30",
+      "evidence": [
+        "https://google.github.io/osv.dev/data/ (2026-12-30 確認): GitHub Advisory Database CC-BY 4.0 / PyPI Advisory Database CC-BY 4.0 / OpenSSF Malicious Packages Apache 2.0",
+        "https://google.github.io/osv.dev/faq/ (2026-12-30 確認): API に回数制限なし"
+      ],
+      "notes": "登録された不具合を 1 行の事実と出典 URL で返す。MCP だけで配る。本文・個人情報は含めない。所有者の指示で公開。"
+    },
+    "commerce:mcp-passes": {
+      "status": "unverified",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "MCP の回数券 (100 回 1 USDC、Base の x402)。所有者が次を確かめて cleared にするまで売らない: 就労資格と雇用契約の上で副収入を得てよいこと / 事業登録と税 / 暗号資産での代金受け取りの規制 / 販売者の表示・規約・返金 / 決済事業者と置き場所の規約 / 売る中身の出所の許諾。"
     }
   },
   "sources": [
@@ -1069,8 +1095,13 @@
       "id": "ecb-reference-rates",
       "name": "ECB euro foreign exchange reference rates",
       "category": "fx-reference",
-      "hosts": ["data-api.ecb.europa.eu"],
-      "usedFor": ["reference-rates", "reference-rates-history"],
+      "hosts": [
+        "data-api.ecb.europa.eu"
+      ],
+      "usedFor": [
+        "reference-rates",
+        "reference-rates-history"
+      ],
       "licenseStatus": "unverified",
       "automatedAccess": "unknown",
       "commercialUse": "unknown",
@@ -1082,6 +1113,55 @@
       "reviewer": null,
       "evidence": [],
       "notes": "候補: EXRのEUR基準5通貨のみ。ECBの出典表示・正確な転載・第三者データ例外・有料頒布条件と、API利用、15分キャッシュ、変化率の計算、再配布を所有者が確認するまで取得停止。"
+    },
+    {
+      "id": "endoflife-date",
+      "name": "endoflife.date API v1",
+      "category": "software-facts",
+      "hosts": [
+        "endoflife.date"
+      ],
+      "usedFor": [
+        "fast-facts"
+      ],
+      "licenseStatus": "cleared",
+      "automatedAccess": "allowed",
+      "commercialUse": "allowed",
+      "redistribution": "allowed",
+      "mcpDistribution": "allowed",
+      "attributionRequired": true,
+      "attribution": "endoflife.date contributors (MIT)",
+      "reviewedAt": "2026-12-30",
+      "reviewer": "gentaron (所有者の指示 2026-12-30。条件の読み取りは AI が代行)",
+      "evidence": [
+        "https://github.com/endoflife-date/endoflife.date/blob/master/LICENSE (2026-12-30 確認): MIT。Copyright 2020 endoflife.date contributors。使用・再配布・販売を許し、著作権表示と許諾文の維持を求める"
+      ],
+      "notes": "所有者の指示で許諾。出典 URL を各行に付け、/pass に著作権表示と許諾文を載せる。API 専用の利用規約は見つからない。"
+    },
+    {
+      "id": "osv-dev",
+      "name": "OSV.dev (npm・PyPI の範囲だけ)",
+      "category": "software-facts",
+      "hosts": [
+        "api.osv.dev"
+      ],
+      "usedFor": [
+        "fast-facts"
+      ],
+      "licenseStatus": "cleared",
+      "automatedAccess": "allowed",
+      "commercialUse": "allowed",
+      "redistribution": "allowed",
+      "mcpDistribution": "allowed",
+      "attributionRequired": true,
+      "attribution": "OSV.dev / GitHub Advisory Database・PyPA Advisory Database (CC BY 4.0)・OpenSSF Malicious Packages (Apache 2.0)",
+      "reviewedAt": "2026-12-30",
+      "reviewer": "gentaron (所有者の指示 2026-12-30。条件の読み取りは AI が代行)",
+      "evidence": [
+        "https://google.github.io/osv.dev/data/ (2026-12-30 確認): GitHub Advisory Database CC-BY 4.0 / PyPI Advisory Database CC-BY 4.0 / OpenSSF Malicious Packages Apache 2.0",
+        "https://google.github.io/osv.dev/faq/ (2026-12-30 確認): API に回数制限なし"
+      ],
+      "notes": "所有者の指示で許諾。使うのは ID が GHSA・PYSEC・MAL の記録だけで、ほかは件数だけを伝える。出典 URL と、要約した旨を各行に付ける。API 専用の利用規約は見つからない。"
     }
   ]
 }

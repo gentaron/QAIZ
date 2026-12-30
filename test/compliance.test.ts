@@ -45,8 +45,11 @@ function spyFetch(t: { after: (fn: () => void) => void }) {
   return calls;
 }
 
-/** 所有者が許諾した出所 (2026-12-29)。増やすときは、証拠と一緒にここも直す */
+/** 所有者が許諾した出所 (2026-12-29、MCP の 2 つは 2026-12-30)。増やすときは、証拠と一緒にここも直す */
+const MCP_CLEARED = ["endoflife-date", "osv-dev"];
+const FAST_OPEN = ["/api/fast/eol/", "/api/fast/osv/"];
 const CLEARED = [
+  "endoflife-date",
   "noaa-coops",
   "noaa-ghcn-daily",
   "noaa-gml",
@@ -54,6 +57,7 @@ const CLEARED = [
   "noaa-nws",
   "noaa-swpc",
   "openfda",
+  "osv-dev",
   "usgs-earthquakes",
   "usgs-volcano",
   "usgs-water",
@@ -90,8 +94,8 @@ test("台帳: 出荷時の状態は「確認なしで許諾済み」が 1 件も
   assert.equal(REGISTRY.policy, "deny-by-default");
   // 所有者が許諾を登録したら、この 3 行は更新してよい (それ以外の検査は残す)
   assert.deepEqual(REGISTRY.sources.filter(sourceCleared).map((s) => s.id).sort(), CLEARED);
-  assert.ok(REGISTRY.sources.every((s) => !sourceAllows(s, "mcp")), "MCP 配布はどれも許していない");
-  assert.ok(SURFACES.filter((s) => s.sources.length).every((s) => !decide(s.path).allowed), "許諾で外部データの公開面が開いていない");
+  assert.deepEqual(REGISTRY.sources.filter((s) => sourceAllows(s, "mcp")).map((s) => s.id).sort(), MCP_CLEARED);
+  assert.deepEqual(SURFACES.filter((s) => s.sources.length && decide(s.path).allowed).map((s) => s.path).sort(), FAST_OPEN);
   assert.equal(collectorAllowed("physical"), false, "Worker の収集は動き出さない");
   assert.equal(REGISTRY.features.advisory.status, "blocked");
   assert.equal(REGISTRY.features["ai-generated-text"].status, "blocked");
@@ -153,9 +157,9 @@ test("台帳: 本番のコードはテスト用の差し替え口を呼ばない
 
 /* ---------------- 公開の関門 ---------------- */
 
-test("公開: 出荷時の台帳では、自前の公開面だけが開いていて、それ以外は全部止まっている", () => {
+test("公開: 出荷時の台帳では、自前の公開面と許諾済みの即答だけが開いていて、それ以外は全部止まっている", () => {
   const open = SURFACES.filter((s) => decide(s.path).allowed).map((s) => s.path);
-  assert.deepEqual(open.sort(), OWN_SURFACES.map((s) => s.path).sort());
+  assert.deepEqual(open.sort(), [...OWN_SURFACES.map((s) => s.path), ...FAST_OPEN].sort());
   assert.ok(OWN_SURFACES.every((s) => s.sources.length === 0), "自前の公開面は外部の出所に依存しない");
   assert.equal(decide("/api/does-not-exist").allowed, false, "台帳に無いパスは止める");
   assert.equal(decide("/api/symbol/7203.T").allowed, false);
@@ -277,7 +281,7 @@ async function mcp(method: string, params: Record<string, unknown> = {}) {
 test("MCP: 道具一覧には止まっていない道具しか出ず、止まった公開面は qaiz_api 経由でも読めない", async (t) => {
   const calls = spyFetch(t);
   const names = ((await mcp("tools/list")).tools as { name: string }[]).map((x) => x.name).sort();
-  assert.deepEqual(names, ["fetch", "qaiz_1q_questions", "qaiz_1q_today", "qaiz_almanac", "qaiz_api", "qaiz_calendar", "qaiz_deep", "qaiz_metrics", "qaiz_observations", "qaiz_rights", "qaiz_snapshot", "qaiz_sources", "search"]);
+  assert.deepEqual(names, ["fetch", "qaiz_1q_questions", "qaiz_1q_today", "qaiz_almanac", "qaiz_api", "qaiz_calendar", "qaiz_deep", "qaiz_fast", "qaiz_metrics", "qaiz_observations", "qaiz_rights", "qaiz_risk", "qaiz_snapshot", "qaiz_sources", "search"]);
   for (const name of ["qaiz_overview", "qaiz_screener", "qaiz_symbol", "qaiz_outlook"]) {
     const r = await mcp("tools/call", { name, arguments: { symbol: "AAPL" } });
     assert.equal(r.isError, true, name);
@@ -390,7 +394,7 @@ test("静的: public/ は自前のページだけ。旧ダッシュボードと�
       const p = m[0].replace(/[?.]$/, "");
       const checkedInUi = f === "site.js" && ["/api/reference-rates", "/api/reference-rates/history"].includes(p) &&
         text.includes('if (report?.open !== true)');
-      assert.ok(decide(p).allowed || p === "/api/mcp" || checkedInUi, `${f} が止めた公開面を参照している: ${p}`);
+      assert.ok(decide(p).allowed || p === "/api/mcp" || (f === "pass.js" && p === "/api/pass" && text.includes("open = r.status === 402")) || checkedInUi, `${f} が止めた公開面を参照している: ${p}`);
     }
     const withoutFrames = f === "index.html"
       ? withoutAnchors.replace(/<iframe\b[^>]*\bsrc="(https:\/\/[^"]+)"[^>]*><\/iframe>/gi,

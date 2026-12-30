@@ -1,5 +1,6 @@
 import { OBSERVATION_FEED } from "../public/observation-feed.ts";
-import { activeRegistry, collectableHosts } from "./rights.ts";
+import { CDP, FEATURE } from "../pay/pass.ts";
+import { activeRegistry, collectableHosts, featureCleared } from "./rights.ts";
 import type { RightsRegistry } from "./rights.ts";
 
 /**
@@ -44,7 +45,9 @@ export function guardFetch(inner: typeof fetch, reg: RightsRegistry = activeRegi
     // First-party editorial relay: one public GET, with no forwarded cookies or caller headers.
     const editorial = target === OBSERVATION_FEED && method === "GET";
     const host = hostOf(input);
-    if (!host || (!editorial && !allowed.has(host))) {
+    // 回数券の決済。販売が確認済みのときだけ、この 2 つの URL への POST を通す
+    const payment = method === "POST" && (target === `${CDP}/verify` || target === `${CDP}/settle`) && featureCleared(reg, FEATURE);
+    if (!host || (!editorial && !payment && !allowed.has(host))) {
       const h = host ?? "(不明な URL)";
       BLOCKED_LOG.push({ host: h, at: new Date().toISOString() });
       if (BLOCKED_LOG.length > LOG_MAX) BLOCKED_LOG.splice(0, BLOCKED_LOG.length - LOG_MAX);

@@ -148,6 +148,8 @@ export const OWN_SURFACES: readonly Surface[] = [
 
 export const SURFACES: readonly Surface[] = [
   ...OWN_SURFACES,
+  { path: "/api/fast/eol/", label: "サポート終了日 (MCP だけ)", sources: ["endoflife-date"] },
+  { path: "/api/fast/osv/", label: "登録された不具合 (MCP だけ)", sources: ["osv-dev"] },
   { path: "/api/reference-rates", label: "ECB公表のユーロ参考為替レート", sources: ["ecb-reference-rates"] },
   { path: "/api/reference-rates/history", label: "ECBユーロ参考為替の時系列チャート", sources: ["ecb-reference-rates"] },
   { path: "/api/universe", label: "ユニバース", sources: MARKET },

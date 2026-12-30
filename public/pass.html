@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="AI に、ソフトのサポート終了日と不具合を 1 行で渡す QAIZ の MCP。">
+<meta name="robots" content="noindex">
+<title>MCP 回数券 | QAIZ</title>
+<link rel="icon" type="image/png" sizes="64x64" href="/qaiz-favicon.png?v=2">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/site.css">
+<script src="/site.js" defer></script>
+<script src="/pass.js" type="module"></script>
+</head>
+<body>
+<a class="skip" href="#content">本文へ</a>
+<header class="top">
+  <div class="top-inner">
+    <a class="brand" href="/">QAIZ<small>Research</small></a>
+    <nav class="nav" aria-label="サイト案内">
+      <a href="/">ホーム</a>
+      <a href="/almanac">暦と予定</a>
+      <a href="/methodology">方法論</a>
+      <a href="/philosophy">思考と人生哲学</a>
+      <a href="/rights">権利台帳</a>
+      <a href="/legal/">規約・方針</a>
+    </nav>
+  </div>
+</header>
+<main id="content">
+<h1>AI に、いま正しい事実を</h1>
+<p>AI は学習した時点の知識で答えます。QAIZ をつなぐと、サポート終了日と登録された不具合を、いまの台帳から 1 行で受け取れます。</p>
+<h2>できること</h2>
+<ul class="plain">
+  <li><strong>qaiz_fast</strong> — ソフトのサポート終了日と、npm・PyPI の部品のその版に登録された不具合。1 回で 20 件まで</li>
+  <li><strong>qaiz_deep</strong> — 経済の公表予定と一次資料を、1 回で最大 5 段たどる</li>
+  <li><strong>qaiz_risk</strong> — 損の上限、戻すのに要る上昇、連敗の確率の計算と、心の点検表</li>
+</ul>
+<h2>回数券</h2>
+<p><strong>100 回 1 USDC</strong> (Base)。有効期間は購入から 365 日。道具を 1 回呼ぶごとに 1 回減ります。接続と一覧は数えません。入力の間違いや、取得元の停止で答えが出なかった呼び出しも 1 回に数えます。自動更新はありません。</p>
+<p><label><input type="checkbox" id="pass-agree"> <a href="/legal/terms">利用規約</a>と下の注意を読みました</label></p>
+<p><button id="pass-buy" type="button" disabled>財布で購入する</button></p>
+<p id="pass-status" role="status">状態を確認しています。</p>
+<div id="pass-result" hidden>
+  <p><label for="pass-key">あなた専用の接続先。この URL を知っている人は誰でも使えます。画面を閉じる前に保存してください。</label></p>
+  <p><input id="pass-key" type="text" readonly size="40"> <button id="pass-copy" type="button">コピー</button></p>
+  <p>Claude や ChatGPT のコネクタ設定に、この URL を貼り付けます。</p>
+</div>
+<h2>買う前に</h2>
+<ul class="plain">
+  <li>一般情報と計算の道具です。投資助言・医療の助言ではありません</li>
+  <li>不具合の欄が空でも、安全の保証ではありません。重要な判断では、各行の公式ページを確かめてください</li>
+  <li>権利の確認が済んでいない出所は止まっています。いま使えるものは <a href="/rights">権利台帳</a> にあります</li>
+  <li>暗号資産の送金は取り消せません。届かないとき・払いすぎたときは <a href="/legal/contact">連絡先</a> へ、注文番号を添えて知らせてください</li>
+</ul>
+<h2>出典</h2>
+<p>endoflife.date (MIT)、OSV.dev (GitHub Advisory Database・PyPA Advisory Database は CC BY 4.0、OpenSSF Malicious Packages は Apache 2.0。1 行に要約)。QAIZ は各運営元と提携していません。</p>
+<details><summary>endoflife.date の許諾文 (MIT License)</summary>
+<p>Copyright 2020 endoflife.date contributors</p>
+<p>Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:</p>
+<p>The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.</p>
+<p>THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p>
+</details>
+</main>
+<footer class="foot">
+  <div class="foot-inner">
+    <span>QAIZ — Genesis Vault の研究ノート</span>
+    <a href="/legal/disclaimer">投資助言ではありません</a>
+    <a href="/legal/terms">利用規約</a>
+    <a href="/legal/privacy">プライバシー</a>
+    <a href="/legal/contact">訂正・削除の依頼</a>
+    <a href="/rights">権利台帳</a>
+  </div>
+</footer>
+</body>
+</html>
