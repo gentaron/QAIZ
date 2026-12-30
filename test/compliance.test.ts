@@ -400,7 +400,9 @@ test("静的: public/ は自前のページだけ。旧ダッシュボードと�
       ? withoutAnchors.replace(/<iframe\b[^>]*\bsrc="(https:\/\/[^"]+)"[^>]*><\/iframe>/gi,
         (frame, url) => embeddedCharts.has(url) ? "" : frame)
       : withoutAnchors;
-    assert.doesNotMatch(withoutFrames, /https?:\/\/[a-z0-9.-]+\.[a-z]{2,}/i, `${f} に審査対象外の外部 URL がある`);
+    // 共有カードの og:url / og:image は絶対 URL が要る。自分のサイトを指す meta だけを除いて検査する
+    const withoutOwnCards = withoutFrames.replace(/<meta property="og:(?:url|image)" content="https:\/\/minaeureka\.fyi\/[a-z0-9./-]*">/g, "");
+    assert.doesNotMatch(withoutOwnCards, /https?:\/\/[a-z0-9.-]+\.[a-z]{2,}/i, `${f} に審査対象外の外部 URL がある`);
   }
   for (const f of ["index.html", "legal/terms.html", "legal/privacy.html", "legal/disclaimer.html", "legal/contact.html", "rights.html"]) {
     assert.ok(files.includes(f), f);
