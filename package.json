@@ -16,6 +16,7 @@
     "export:feed": "node scripts/export-feed.ts",
     "lab:test": "cd lab && python -m pytest -q",
     "lab:doctor": "cd lab && python -m qaiz_lab.cli doctor",
+    "export:shell": "node scripts/site-shell.ts",
     "export:csp": "node scripts/update-csp.ts"
   },
   "devDependencies": {

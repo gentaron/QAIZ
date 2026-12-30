@@ -129,6 +129,9 @@ if (root) {
       display(row.breadth), display(row.dispersion), display(row.accelerationZ),
       worldwide ? String(row.divisions) : hasDivisions ? row.divisions + "/13" : "—", row.flags || "—",
     ])));
+    // 狭い画面では表の見出しが見えないので、各マスに名前を持たせる
+    const names = [...table.closest("table").querySelectorAll("thead th")].map((th) => th.textContent);
+    for (const tr of table.rows) [...tr.cells].forEach((td, i) => { td.dataset.label = names[i]; });
     const latestBreakdown = rows.findLast(row => row.components.length >= 11);
     $("#inflation-breakdown-heading").textContent = latestBreakdown
       ? "分類別変化 · " + latestBreakdown.month : "分類別変化 · データなし";
@@ -188,7 +191,6 @@ if (root) {
   period.addEventListener("change", draw);
   if (typeof ResizeObserver === "function") new ResizeObserver(draw).observe(canvas);
   window.addEventListener("resize", draw);
-  document.getElementById("theme-choice")?.addEventListener("change", draw);
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
   showDemo();
 }

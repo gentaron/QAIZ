@@ -2,23 +2,26 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14050a">
+<title>権利台帳 | HRCL</title>
 <meta name="description" content="QAIZのデータ源ごとの利用条件と、各APIの公開状況。">
 <meta name="robots" content="index,follow">
-<title>権利台帳 | QAIZ</title>
+<link rel="preload" href="/fonts/archivo-core.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css?v=6fbcef34ac">
 <link rel="icon" type="image/png" sizes="64x64" href="/hrcl-mark-64.png">
 <link rel="apple-touch-icon" href="/hrcl-mark-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/site.css">
-<link rel="stylesheet" href="/hq.css">
-<script src="/site.js" defer></script>
+<script src="/site.js?v=de6992b5e1" defer></script>
 </head>
 <body>
 <a class="skip" href="#content">本文へ</a>
-<header class="top"><div class="hq"><a class="hq-mark" href="/labs" aria-label="Hyper Red Cloud Labs">HRCL</a><nav aria-label="全体の案内"><a href="/labs">ラボ</a><a href="/">市場</a><a href="/pass">AIにつなぐ</a><a href="/methodology" aria-current="true">資料</a></nav></div><nav class="docnav" aria-label="資料"><a href="/almanac">暦と予定</a><a href="/methodology">方法論</a><a href="/philosophy">考え方</a><a href="/rights" aria-current="page">権利台帳</a><a href="/legal/">規約</a></nav></header>
+<header class="hq"><div class="hq-row"><a class="hq-mark" href="/labs" aria-label="HRCL ラボのトップ">HRCL</a><nav aria-label="全体の案内"><a href="/">市場</a><a href="/almanac">予定</a><a href="/pass">AIにつなぐ</a><a href="/methodology" aria-current="true">資料</a></nav></div></header>
 <main id="content">
 <h1>公開状況・データ利用方針</h1>
-<p><a href="/#observations">世界の観測</a>では、Undercurrentが編集した観測と一次資料へのリンクを公開しています。株価と為替のデータ取得・公開には、対象データと用途ごとの確認が必要です。</p>
+<nav class="docnav" aria-label="資料"><a href="/methodology">方法論</a><a href="/philosophy">考え方</a><a href="/rights" aria-current="page">権利台帳</a><a href="/legal/">規約</a></nav>
+
+<p><a href="/">市場</a>のページでは、Undercurrentが編集した観測と一次資料へのリンクを公開しています。株価と為替のデータ取得・公開には、対象データと用途ごとの確認が必要です。</p>
 <p>一般情報のキュレーション・記述的市場観測のみ。投資助言ではありません。データの許諾に加え、公開面ごとの独立した確認が必要です。許諾済みの表示は法的認証ではありません。</p>
 <p>QAIZ は deny-by-default (許可したもの以外はすべて止める) で運用しています。第三者のデータ源は、所有者が利用規約・契約・書面の許諾を読み、確認者・確認日・証拠を記録して「許諾確認済み」にしたものだけを取得・公開します。AI やプログラムがこの状態を書き換えることはありません。</p>
 <p>確認の結果は 4 つの観点に分けて記録します: 自動取得してよいか / 商用で使ってよいか / 再配布してよいか / MCP (AI のコネクタ) で配ってよいか。すべて「許可」になったものだけが、その用途で使われます。</p>
@@ -26,15 +29,9 @@
 <p class="muted small">確認者の識別情報、契約証拠、内部メモ、通信ログは公開しません。公開状態は法的な保証ではありません。</p>
 <div id="rights" aria-live="polite"><p class="muted">読み込み中…</p></div>
 </main>
-<footer class="foot">
-  <div class="foot-inner">
-    <span>QAIZ — Hyper Red Cloud Labs の研究プロダクト</span>
-    <a href="/legal/disclaimer">投資助言ではありません</a>
-    <a href="/legal/terms">利用規約</a>
-    <a href="/legal/privacy">プライバシー</a>
-    <a href="/legal/contact">訂正・削除の依頼</a>
-    <a href="/rights">権利台帳</a>
-  </div>
-</footer>
+<footer class="foot"><div>
+<nav aria-label="規約と連絡先"><a href="/legal/terms">利用規約</a><a href="/legal/privacy">プライバシー</a><a href="/legal/disclaimer">免責</a><a href="/legal/contact">訂正・削除の依頼</a></nav>
+<p>QAIZは記述的な市場観測で、投資助言ではありません。Hyper Red Cloud Labs</p>
+</div></footer>
 </body>
 </html>

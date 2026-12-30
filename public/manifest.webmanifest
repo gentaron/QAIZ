@@ -1,13 +1,13 @@
 {
   "id": "/",
-  "name": "QAIZ — Hyper Red Cloud Labs",
-  "short_name": "QAIZ",
+  "name": "HRCL — Hyper Red Cloud Labs",
+  "short_name": "HRCL",
   "lang": "ja",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#0f2547",
-  "theme_color": "#0f2547",
+  "background_color": "#14050a",
+  "theme_color": "#14050a",
   "icons": [
     {
       "src": "/hrcl-mark-192.png",
