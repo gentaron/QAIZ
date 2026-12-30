@@ -55,6 +55,7 @@ import { kvGet } from "./storage.ts";
 import { capture as captureWorldField, current as currentWorldField, history as worldFieldHistory } from "./worldfield/archive.ts";
 import { captureFX, fxDesk, parseFXQuery } from "./fx/desk.ts";
 import { handleMcp } from "./mcp.ts";
+import { identify, spend, unauthorized } from "./mcp-access.ts";
 import { buildQuestionDocument } from "./one-question/index.ts";
 import { aiAllowed, blockedResponse, collectorAllowed, compliancePayload, decide } from "./compliance/rights.ts";
 import { installEgressGuard } from "./compliance/egress.ts";
@@ -1052,11 +1053,19 @@ async function route(request: Request, env: Env, ctx: ExecutionContext, use: "pu
 
     // MCP (Claude / ChatGPT のコネクタ)。中身は同じ Worker の GET /api/* を内部で呼ぶだけ (src/mcp.ts)
     if (url.pathname === "/api/mcp") {
+      // 招待制 (src/mcp-access.ts)。鍵が無ければ、中身にも保存領域にも触れずに返す
+      const caller = request.method === "POST" ? await identify(request, env) : null;
+      if (request.method === "POST" && !caller) return unauthorized();
       return handleMcp(
         request,
         (p) => route(new Request(url.origin + p, { method: "GET" }), env, ctx, "mcp"),
         undefined,
         (p) => decide(p, "mcp").allowed,
+        async (calls) => {
+          if (!caller || caller.limit === null) return null;
+          const use = await spend(env, caller, calls);
+          return use.ok ? null : `今月の無料枠 (${use.limit} 回) を使い切りました。毎月 1 日 09:00 (日本時間) に戻ります。`;
+        },
       );
     }
 

@@ -268,9 +268,9 @@ test("取得: cron は、出所の許諾が無い仕事を 1 つも起動しな�
 async function mcp(method: string, params: Record<string, unknown> = {}) {
   const w = await worker();
   const res = await w.fetch(new Request("https://qaiz.test/api/mcp", {
-    method: "POST", headers: { "Content-Type": "application/json", "CF-Connecting-IP": "198.51.100.7" },
+    method: "POST", headers: { "Content-Type": "application/json", "CF-Connecting-IP": "198.51.100.7", Authorization: `Bearer ${"o".repeat(32)}` },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-  }), { UNDERCURRENT_INTELLIGENCE_URL: "" } as unknown as Env, ctx);
+  }), { UNDERCURRENT_INTELLIGENCE_URL: "", MCP_OWNER_KEY: "o".repeat(32) } as unknown as Env, ctx);
   return (await res.json() as { result: any }).result;
 }
 

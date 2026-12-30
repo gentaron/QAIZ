@@ -430,6 +430,9 @@ export async function dispatch(msg: Msg, get: ApiGet, allow: Allow = ALLOW_ALL):
   }
 }
 
+/** 道具を呼ぶ回数を数える。使い切っていれば、相手の AI がそのまま伝えられる文を返す */
+export type Meter = (calls: number) => Promise<string | null>;
+
 function reply(body: unknown, status = 200): Response {
   return new Response(body === null ? null : JSON.stringify(body), {
     status,
@@ -437,7 +440,7 @@ function reply(body: unknown, status = 200): Response {
   });
 }
 
-export async function handleMcp(request: Request, get: ApiGet, limiter: RateLimiter = DEFAULT_LIMITER, allow: Allow = ALLOW_ALL): Promise<Response> {
+export async function handleMcp(request: Request, get: ApiGet, limiter: RateLimiter = DEFAULT_LIMITER, allow: Allow = ALLOW_ALL, meter?: Meter): Promise<Response> {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   if (request.method !== "POST") {
     return new Response("MCP endpoint: POST JSON-RPC here (Streamable HTTP, no SSE).", {
@@ -464,9 +467,21 @@ export async function handleMcp(request: Request, get: ApiGet, limiter: RateLimi
   if (Array.isArray(body)) {
     if (!body.length) return reply(err(null, -32600, "Invalid Request"), 400);
     if (body.length > MAX_BATCH) return reply(err(null, -32600, `Batch too large (max ${MAX_BATCH})`), 413);
-    const out = (await Promise.all(body.map((m) => dispatch(m as Msg, get, allow)))).filter((x) => x !== null);
+  }
+  const isCall = (m: unknown) => (m as Msg | null)?.method === "tools/call";
+  const calls = (Array.isArray(body) ? body : [body]).filter(isCall).length;
+  let refused: string | null = null;
+  if (meter && calls) {
+    // 数えられないなら通さない。数え漏れると上限が無いのと同じになる
+    try { refused = await meter(calls); } catch { refused = "利用回数を確認できないため、いまは使えません。少し待ってください。"; }
+  }
+  const answer = async (m: Msg) => refused && isCall(m)
+    ? ok(m.id ?? null, { content: [{ type: "text", text: refused }], isError: true })
+    : dispatch(m, get, allow);
+  if (Array.isArray(body)) {
+    const out = (await Promise.all(body.map((m) => answer(m as Msg)))).filter((x) => x !== null);
     return out.length ? reply(out) : reply(null, 202);
   }
-  const out = await dispatch(body as Msg, get, allow);
+  const out = await answer(body as Msg);
   return out === null ? reply(null, 202) : reply(out);
 }
