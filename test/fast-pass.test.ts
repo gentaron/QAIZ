@@ -254,3 +254,8 @@ test("券: 購入画面の固定値がサーバーと同じ。違う条件には
   for (const bad of [{ amount: "2000000" }, { payTo: `0x${"e".repeat(40)}` }, { asset: `0x${"e".repeat(40)}` }, { network: "eip155:1" }]) assert.throws(() => page.readOffer(offer(bad)));
   assert.ok(readFileSync(`${import.meta.dirname}/../wrangler.toml`, "utf8").includes(`X402_PAY_TO = "${PAY_TO}"`));
 });
+
+test("公開: public/ の全部のファイルが、審査済みの一覧に載っている (公開の直前ではなく、ここで落とす)", async () => {
+  const { checkPublicBoundary } = await import(new URL("../scripts/public-boundary.mjs", import.meta.url).href);
+  checkPublicBoundary(`${import.meta.dirname}/..`);
+});

@@ -17,6 +17,8 @@ const allowed = new Set([
   "legal/terms.html",
   "manifest.webmanifest",
   "methodology.html",
+  "pass.html",
+  "pass.js",
   "philosophy.html",
   "qaiz-favicon.png",
   "qaiz-icon-192.png",
