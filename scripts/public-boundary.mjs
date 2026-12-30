@@ -3,6 +3,8 @@ import { join } from "node:path";
 const allowed = new Set([
   "_headers",
   "almanac.html",
+  "fonts/archivo-OFL.txt",
+  "fonts/archivo-latin.woff2",
   "fonts/orbitron-OFL.txt",
   "fonts/orbitron-latin.woff2",
   "index.html",
@@ -10,6 +12,9 @@ const allowed = new Set([
   "inflation-model.mjs",
   "inflation-panel.mjs",
   "eureka-maintenance.webp",
+  "labs.css",
+  "labs.html",
+  "labs.js",
   "legal/contact.html",
   "legal/disclaimer.html",
   "legal/index.html",

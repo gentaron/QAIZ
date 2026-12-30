@@ -51,8 +51,8 @@ Cloudflare の Workers & Pages → `qaiz` → Settings → Variables and Secrets
    - 販売者の表示 (日本向けは特定商取引法)・規約・返金
    - Coinbase Developer Platform と Cloudflare の規約
    - 売る中身の許諾 (次の項)
-2. **出所の許諾** — `npm-registry`・`pypi`・`endoflife-date`・`osv-dev` の `notes` に規約の調査結果がある。
-   読んで良ければ、出所と `public-curation:/api/fast/…` を `cleared` にし、用途の 4 項目を `allowed` にする
+2. **出所の許諾** — 済み (2026-12-30)。`endoflife-date` と `osv-dev` だけを開けた。
+   有料提供の可否が規約に明記されていない npm・PyPI の登録所は、所有者の指示で外した
 3. **決済の鍵** — https://portal.cdp.coinbase.com で API キー (Ed25519) を作り、Cloudflare の Secret に
    `CDP_API_KEY_ID` と `CDP_API_KEY_SECRET` として入れる。チャットやコードには貼らない
 
