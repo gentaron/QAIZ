@@ -24,6 +24,12 @@ function cleared(sell = true): RightsRegistry {
   if (sell) Object.assign(reg.features[FEATURE], ok, { status: "cleared" });
   return reg;
 }
+/** 所有者が確認する前の台帳。出荷している台帳の状態に左右されず、関門を検査する */
+function unsold(): RightsRegistry {
+  const reg = structuredClone(REGISTRY);
+  Object.assign(reg.features[FEATURE], { status: "unverified", reviewer: null, reviewedAt: null, evidence: [] });
+  return reg;
+}
 function use(t: TestContext, reg: RightsRegistry) { useRegistryForTesting(reg); t.after(() => useRegistryForTesting(null)); }
 /** 外の世界の代わり */
 function net(t: TestContext, answer: (url: string, init: RequestInit) => Response | Promise<Response>) {
@@ -134,8 +140,9 @@ const ask = (env: Env, header?: string, now = NOW) => handlePass(new Request("ht
 const cdp = (settle: () => Response | Promise<Response> = () => Response.json({ success: true, transaction: TX, network: BASE.network }), verdict: unknown = { isValid: true }) =>
   (u: string) => (u.endsWith("/verify") ? Response.json(verdict) : settle());
 
-test("券: 出荷時は売らない。確認・受取先・決済の鍵のどれが欠けても、条件すら見せない", async (t) => {
+test("券: 所有者の確認・受取先・決済の鍵のどれが欠けても、条件すら見せない", async (t) => {
   const calls = net(t, cdp());
+  use(t, unsold());
   assert.equal((await ask(shop().env, payment())).status, 451);
   use(t, cleared());
   assert.deepEqual(salesBlockers(shop().env), []);
@@ -236,7 +243,7 @@ test("券: CDP への署名が正しく、決済の通信は販売の確認が�
   assert.deepEqual(JSON.parse(Buffer.from(b, "base64url").toString()).uris, ["POST api.cdp.coinbase.com/platform/v2/x402/verify"]);
   let sent = 0;
   const inner = (async () => { sent += 1; return new Response("{}"); }) as typeof fetch;
-  await assert.rejects(guardFetch(inner, REGISTRY)(`${CDP}/settle`, { method: "POST" }));
+  await assert.rejects(guardFetch(inner, unsold())(`${CDP}/settle`, { method: "POST" }));
   const open = guardFetch(inner, cleared());
   await assert.rejects(open(`${CDP}/other`, { method: "POST" }));
   await assert.rejects(open(`${CDP}/settle`));
