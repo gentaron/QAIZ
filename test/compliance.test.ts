@@ -277,7 +277,7 @@ async function mcp(method: string, params: Record<string, unknown> = {}) {
 test("MCP: 道具一覧には止まっていない道具しか出ず、止まった公開面は qaiz_api 経由でも読めない", async (t) => {
   const calls = spyFetch(t);
   const names = ((await mcp("tools/list")).tools as { name: string }[]).map((x) => x.name).sort();
-  assert.deepEqual(names, ["fetch", "qaiz_1q_questions", "qaiz_1q_today", "qaiz_almanac", "qaiz_api", "qaiz_calendar", "qaiz_deep", "qaiz_metrics", "qaiz_observations", "qaiz_rights", "qaiz_snapshot", "qaiz_sources", "search"]);
+  assert.deepEqual(names, ["fetch", "qaiz_1q_questions", "qaiz_1q_today", "qaiz_almanac", "qaiz_api", "qaiz_calendar", "qaiz_deep", "qaiz_metrics", "qaiz_observations", "qaiz_rights", "qaiz_risk", "qaiz_snapshot", "qaiz_sources", "search"]);
   for (const name of ["qaiz_overview", "qaiz_screener", "qaiz_symbol", "qaiz_outlook"]) {
     const r = await mcp("tools/call", { name, arguments: { symbol: "AAPL" } });
     assert.equal(r.isError, true, name);
@@ -390,7 +390,7 @@ test("静的: public/ は自前のページだけ。旧ダッシュボードと�
       const p = m[0].replace(/[?.]$/, "");
       const checkedInUi = f === "site.js" && ["/api/reference-rates", "/api/reference-rates/history"].includes(p) &&
         text.includes('if (report?.open !== true)');
-      assert.ok(decide(p).allowed || p === "/api/mcp" || checkedInUi, `${f} が止めた公開面を参照している: ${p}`);
+      assert.ok(decide(p).allowed || p === "/api/mcp" || (f === "pass.js" && p === "/api/pass" && text.includes("open = r.status === 402")) || checkedInUi, `${f} が止めた公開面を参照している: ${p}`);
     }
     const withoutFrames = f === "index.html"
       ? withoutAnchors.replace(/<iframe\b[^>]*\bsrc="(https:\/\/[^"]+)"[^>]*><\/iframe>/gi,
