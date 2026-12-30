@@ -59,6 +59,7 @@ EU AI Act 第 50 条)。
 |---|---|---|
 | `advisory` | 見通し・ランキング・スクリーナー・プリセット・予測・期待・フィード・概況 | データの許諾に加えて、投資助言規制について専門家の確認 |
 | `ai-generated-text` | Workers AI の要約・センチメント | 入力の許諾 + 透明性表示 (EU AI Act 第 50 条) の実装と確認 |
+| `commerce:methodology` | 独自の方法論・合成データの例の有料提供 | 運営者の資格・登録・税・販売条件の確認。市場データ・ランキング・予測は対象外 |
 
 ---
 
@@ -100,7 +101,7 @@ EU AI Act 第 50 条)。
 | `/api/compliance` | 権利台帳と、公開面・収集ごとの現在の判定 |
 | `/api/almanac` | 天文計算と暦法 |
 | `/api/calendar` | 手で転記した公表予定 (一次資料つき) と天文イベント |
-| `/api/mcp` | 上の 4 つだけを配る (`qaiz_rights`・`qaiz_almanac`・`qaiz_calendar` など) |
+| `/api/mcp` | 招待キーを持つ人にだけ、上の 4 つだけを配る (`qaiz_rights`・`qaiz_almanac`・`qaiz_calendar` など) |
 
 ## 下流への影響 (genesisvault, VAIZ)
 

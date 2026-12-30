@@ -47,7 +47,10 @@ test("mcp: initialize / tools/list / 通知 / GET の基本動作", async () => 
   const names = list.result.tools.map((t: { name: string }) => t.name);
   assert.deepEqual(names, TOOLS.map((t) => t.name));
   assert.ok(names.includes("search") && names.includes("fetch"));
-  assert.ok(list.result.tools.every((t: any) => t.annotations.readOnlyHint === true && t.inputSchema.properties.char_offset));
+  assert.ok(list.result.tools.every((t: any) => t.annotations.readOnlyHint === true));
+  // 続きの読み方は、長い本文を返す道具にだけ書く (一覧は毎回 AI に渡るので短く保つ)
+  const paged = list.result.tools.filter((t: any) => t.inputSchema.properties.char_offset).map((t: any) => t.name);
+  assert.ok(paged.includes("qaiz_api") && paged.includes("qaiz_snapshot") && paged.includes("fetch") && !paged.includes("qaiz_calendar"));
 
   const n = await handleMcp(new Request("https://q.test/api/mcp", {
     method: "POST", body: JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }),

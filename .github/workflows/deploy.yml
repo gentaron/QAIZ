@@ -178,8 +178,9 @@ jobs:
             const local = JSON.parse(readFileSync("configs/data_rights.json", "utf8"));
             const base = process.env.BASE_URL.replace(/\/$/, "");
             const request = path => fetch(base + path, { headers: { "Cache-Control": "no-cache" }, redirect: "error", signal: AbortSignal.timeout(20000) });
-            // A cleared source may feed the lab archive. It must never open a public surface by itself.
-            if (Object.entries(local.features).some(([, v]) => v.status === "cleared"))
+            // 許諾済みの出所は、所有者が確認した台帳と本番で同じ id であることを見る (数は決め打ちしない)。
+            // 公開面が増える変更 (public-curation) は、ここで止めて人が検査内容を見直す
+            if (Object.entries(local.features).some(([k,v]) => k.startsWith("public-curation:") && v.status === "cleared"))
               throw new Error("Maintenance policy changed: review the production smoke-test contract before release");
             const rightsResponse = await request("/api/compliance");
             if (!rightsResponse.ok) throw new Error("Public compliance status unavailable");
@@ -201,6 +202,9 @@ jobs:
               if (r.status !== 451 || body.error !== "unavailable-for-legal-reasons" || !r.headers.get("cache-control")?.includes("no-store"))
                 throw new Error("Expected fail-closed 451 with no-store: " + path + " returned " + r.status);
             }
+            const guest = await fetch(base + "/api/mcp", { method: "POST", headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }), signal: AbortSignal.timeout(20000) });
+            if (guest.status !== 401) throw new Error("MCP must reject callers without an invite key, got " + guest.status);
             const home = await request("/");
             const html = await home.text();
             if (!home.ok || !html.includes("投資助言ではありません") || !html.includes("id=\"timeline-canvas\""))

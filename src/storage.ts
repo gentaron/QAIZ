@@ -42,7 +42,7 @@ const SESSION_KEY = "session:yahoo";
 type MetaSnapshot = Omit<Snapshot, "records" | "outlook">;
 
 interface RpcRequest {
-  op: "get" | "put" | "putIfAbsent" | "delete" | "list" | "keys" | "mget" | "mput" | "deletePrefix";
+  op: "get" | "put" | "putIfAbsent" | "delete" | "list" | "keys" | "mget" | "mput" | "deletePrefix" | "spend";
   key?: string;
   keys?: string[];
   prefix?: string;
@@ -51,6 +51,9 @@ interface RpcRequest {
   entries?: Record<string, unknown>;
   /** mput: 同じ呼び出しの中で消すキー */
   deletes?: string[];
+  /** spend: 足す回数と上限 */
+  cost?: number;
+  limit?: number;
 }
 
 /** DO ストレージのうち AnalyticsStore が使う部分 (テストで差し替える) */
@@ -105,6 +108,14 @@ export class AnalyticsStore {
         if (await this.storage.get(key) !== undefined) return json({ written: false });
         await this.storage.put(key, req.value);
         return json({ written: true });
+      }
+      case "spend": {
+        // 読んでから書くまで他の要求は割り込まない (input gate)。同時に来ても上限を超えない。
+        const used = Number((await this.storage.get(req.key!)) ?? 0);
+        const next = used + (req.cost ?? 1);
+        if (next > (req.limit ?? 0)) return json({ ok: false, used });
+        await this.storage.put(req.key!, next);
+        return json({ ok: true, used: next });
       }
       case "mput": {
         // DO の put/delete は 128 キーまでまとめて渡せる。超える場合は分割する。

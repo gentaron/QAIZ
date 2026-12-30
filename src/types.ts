@@ -40,6 +40,11 @@ export interface Env {
   FMP_KEY?: string;
   /** 公開UNDERCURRENT観測API。閲覧専用で、見通し・銘柄スコアには入力しない。 */
   UNDERCURRENT_INTELLIGENCE_URL?: string;
+  /** MCP の鍵 (wrangler secret)。所有者は無制限、招待は 3 本まで。未設定の鍵では誰も通れない */
+  MCP_OWNER_KEY?: string;
+  MCP_GUEST_1?: string;
+  MCP_GUEST_2?: string;
+  MCP_GUEST_3?: string;
   /**
    * デプロイしたコミットの SHA。GitHub Actions の deploy.yml が `wrangler deploy --var` で入れる。
    * Cloudflare Workers Builds (ダッシュボードの Git 連携) 経由のデプロイでは入らないので、

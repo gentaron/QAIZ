@@ -23,6 +23,13 @@
       "evidence": [],
       "notes": "固定のECB公表系列。EUR基準、観測日、取得時刻、前回公表比、欠損、鮮度、一次資料を表示。公開審査が必要。MCP配布は対象外。"
     },
+    "commerce:methodology": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "独自の研究方法論・統計処理の有料提供。架空または合成データの例だけを対象にし、市場データ・ランキング・予測・助言は含めない。運営者の資格・登録・税・販売条件を所有者が確認するまで、課金の入口を作らない。"
+    },
     "advisory": {
       "status": "blocked",
       "reviewer": null,

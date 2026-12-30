@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import {
-  OWN_SURFACES, REGISTRY, SURFACES, collectableHosts, collectorAllowed, decide, findSurface, compliancePayload,
+  OWN_SURFACES, REGISTRY, SURFACES, collectableHosts, collectorAllowed, decide, featureCleared, findSurface, compliancePayload,
   sourceAllows, sourceCleared, useRegistryForTesting,
 } from "../src/compliance/rights.ts";
 import type { RightsRegistry, SourceRights } from "../src/compliance/rights.ts";
@@ -95,6 +95,18 @@ test("台帳: 出荷時の状態は「確認なしで許諾済み」が 1 件も
   assert.equal(collectorAllowed("physical"), false, "Worker の収集は動き出さない");
   assert.equal(REGISTRY.features.advisory.status, "blocked");
   assert.equal(REGISTRY.features["ai-generated-text"].status, "blocked");
+});
+
+test("販売: 許諾も課金の入口も無い。支払いのパスは台帳に載っていないので 451 で止まる", () => {
+  assert.equal(featureCleared(REGISTRY, "commerce:methodology"), false);
+  for (const path of ["/api/x402", "/api/x402/catalog", "/api/pay", "/api/checkout"]) {
+    assert.equal(decide(path).allowed, false, path);
+    assert.equal(decide(path, "mcp").allowed, false, path);
+  }
+  // cleared と書くだけでは開かない。確認者・確認日・証拠が要る
+  const reg = structuredClone(REGISTRY);
+  reg.features["commerce:methodology"].status = "cleared";
+  assert.equal(featureCleared(reg, "commerce:methodology"), false);
 });
 
 test("台帳: コードが取りに行く外部ホストは、全部台帳に載っている (載っていなければ関門が止めるが、台帳から消えた出所を作らない)", () => {
@@ -256,16 +268,16 @@ test("取得: cron は、出所の許諾が無い仕事を 1 つも起動しな�
 async function mcp(method: string, params: Record<string, unknown> = {}) {
   const w = await worker();
   const res = await w.fetch(new Request("https://qaiz.test/api/mcp", {
-    method: "POST", headers: { "Content-Type": "application/json", "CF-Connecting-IP": "198.51.100.7" },
+    method: "POST", headers: { "Content-Type": "application/json", "CF-Connecting-IP": "198.51.100.7", Authorization: `Bearer ${"o".repeat(32)}` },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-  }), { UNDERCURRENT_INTELLIGENCE_URL: "" } as unknown as Env, ctx);
+  }), { UNDERCURRENT_INTELLIGENCE_URL: "", MCP_OWNER_KEY: "o".repeat(32) } as unknown as Env, ctx);
   return (await res.json() as { result: any }).result;
 }
 
 test("MCP: 道具一覧には止まっていない道具しか出ず、止まった公開面は qaiz_api 経由でも読めない", async (t) => {
   const calls = spyFetch(t);
   const names = ((await mcp("tools/list")).tools as { name: string }[]).map((x) => x.name).sort();
-  assert.deepEqual(names, ["fetch", "qaiz_1q_questions", "qaiz_1q_today", "qaiz_almanac", "qaiz_api", "qaiz_calendar", "qaiz_observations", "qaiz_rights", "qaiz_snapshot", "qaiz_sources", "search"]);
+  assert.deepEqual(names, ["fetch", "qaiz_1q_questions", "qaiz_1q_today", "qaiz_almanac", "qaiz_api", "qaiz_calendar", "qaiz_deep", "qaiz_metrics", "qaiz_observations", "qaiz_rights", "qaiz_snapshot", "qaiz_sources", "search"]);
   for (const name of ["qaiz_overview", "qaiz_screener", "qaiz_symbol", "qaiz_outlook"]) {
     const r = await mcp("tools/call", { name, arguments: { symbol: "AAPL" } });
     assert.equal(r.isError, true, name);
