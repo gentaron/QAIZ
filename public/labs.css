@@ -15,6 +15,11 @@ h1,h2,h3{line-height:1.2;text-wrap:balance;font-weight:900}
 .hero canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
 .hero .mark{position:absolute;left:var(--g);top:28%;font-size:clamp(72px,23vw,330px);color:var(--red)}
 .ready .hero .mark{visibility:hidden}
+.go{display:flex;flex-wrap:wrap;gap:10px;pointer-events:auto}
+.go a,.pane-go,.pass .pass-go{display:inline-block;width:fit-content;min-height:48px;padding:10px 22px;background:var(--paper);color:var(--ink);font-weight:900;text-decoration:none;position:relative;box-shadow:6px 6px 0 rgba(0,0,0,.45)}
+.go a:first-child{background:var(--red);color:#fff}.go a.ghost{background:rgba(20,5,10,.7);color:var(--paper);border:2px solid var(--paper);box-shadow:none}
+.pane-go{margin-top:20px}.p2 .pane-go{background:var(--ink);color:var(--paper)}
+.pass .pass-go{margin-top:18px}
 .hero .copy{position:absolute;left:var(--g);right:var(--g);bottom:8vh;pointer-events:none}
 .hero h1{font-size:clamp(30px,6.6vw,92px);font-stretch:112%}
 .hero p{margin-top:14px;max-width:34em;color:var(--mist)}
@@ -25,7 +30,7 @@ h1,h2,h3{line-height:1.2;text-wrap:balance;font-weight:900}
 .say span.on.r{color:var(--red)}
 .say small{display:block;margin-top:44px;font-size:16px;color:var(--mist);max-width:36em}
 .works{position:relative;height:340vh}
-.pin{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+.pin{position:sticky;top:56px;height:calc(100vh - 56px);height:calc(100svh - 56px);overflow:hidden}
 .rail{display:flex;height:100%;width:300%;will-change:transform}
 .pane{position:relative;flex:0 0 33.3333%;min-width:0;padding:0 var(--g) 9vh;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
 .pane h2{font-size:clamp(38px,9.4vw,150px);position:relative}

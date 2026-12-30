@@ -1,0 +1,13 @@
+/* 全ページ共通の案内。HRCL の赤いしるし + 4つの行き先 */
+@font-face{font-family:"Archivo";src:url("/fonts/archivo-latin.woff2") format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+.hq{display:flex;align-items:stretch;height:56px;background:#0f2547;color:#f2e8d5;font-size:14px;font-weight:800}
+.hq a{color:inherit;text-decoration:none;display:flex;align-items:center;justify-content:center;white-space:nowrap}
+.hq .hq-mark{background:#ff1f3d;color:#fff;padding:0 16px;font:900 20px/1 "Archivo",sans-serif;font-stretch:125%;letter-spacing:-.02em}
+.hq nav{display:flex;flex:1;min-width:0;justify-content:flex-end}
+.hq nav a{padding:0 16px;border-bottom:4px solid transparent;border-top:4px solid transparent}
+.hq nav a:hover{background:rgba(242,232,213,.12)}
+.hq nav a[aria-current]{background:#f2e8d5;color:#0f2547}
+@media(max-width:560px){.hq{font-size:12.5px}.hq .hq-mark{padding:0 10px;font-size:16px}.hq nav a{flex:1;padding:0 4px}}
+/* labs は黒と赤のまま */
+body:has(#cloud) .hq{position:sticky;top:0;z-index:20;background:#14050a;color:#f6f1ee;border-bottom:1px solid rgba(246,241,238,.18)}
+body:has(#cloud) .hq nav a[aria-current]{background:#f6f1ee;color:#1d0b10}

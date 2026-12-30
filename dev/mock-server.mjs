@@ -28,9 +28,9 @@ const staticAssets = new Map([
   ["/", ["index.html", "text/html; charset=utf-8"]],
   ["/index.html", ["index.html", "text/html; charset=utf-8"]],
   ["/manifest.webmanifest", ["manifest.webmanifest", "application/manifest+json"]],
-  ["/qaiz-favicon.png", ["qaiz-favicon.png", "image/png"]],
-  ["/qaiz-icon-192.png", ["qaiz-icon-192.png", "image/png"]],
-  ["/qaiz-icon-512.png", ["qaiz-icon-512.png", "image/png"]],
+  ["/hrcl-icon-64.png", ["hrcl-icon-64.png", "image/png"]],
+  ["/hrcl-icon-192.png", ["hrcl-icon-192.png", "image/png"]],
+  ["/hrcl-icon-512.png", ["hrcl-icon-512.png", "image/png"]],
 ]);
 
 const REGIONS = [

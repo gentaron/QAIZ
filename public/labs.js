@@ -57,7 +57,7 @@ function frame(){
 (document.fonts?document.fonts.load('900 100px Archivo').catch(()=>{}):Promise.resolve()).then(()=>{build();frame()});
 let lw=innerWidth;addEventListener('resize',()=>{if(innerWidth!==lw){lw=innerWidth;build()}});
 // 道具
-$('url').textContent=location.origin+'/api/mcp?key=あなたの招待キー';
+$('url').textContent=location.origin+'/api/mcp?key=あなたの接続キー';
 $('loss').addEventListener('input',e=>{const v=+e.target.value;$('lv').textContent=v;$('out').textContent='+'+((1/(1-v/100)-1)*100).toLocaleString('en-US',{maximumFractionDigits:2})+'%'});
 $('copy').addEventListener('click',e=>{const b=e.currentTarget;navigator.clipboard.writeText($('url').textContent).then(()=>b.textContent='コピーしました').catch(()=>b.textContent='長押しでコピーしてください')});
 })();

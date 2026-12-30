@@ -7,20 +7,23 @@
 <meta name="description" content="Hyper Red Cloud Labs (HRCL)。AIと計算の研究開発ラボ。QAIZ・Genesis Vault・CELINT の紹介と、QAIZ の使い方。">
 <meta property="og:title" content="Hyper Red Cloud Labs">
 <meta property="og:description" content="AIと計算の研究開発ラボ。2026年12月30日設立。">
-<link rel="icon" type="image/png" sizes="64x64" href="/qaiz-favicon.png?v=2">
+<link rel="icon" type="image/png" sizes="64x64" href="/hrcl-icon-64.png">
+<link rel="apple-touch-icon" href="/hrcl-icon-192.png">
 <link rel="stylesheet" href="/labs.css">
+<link rel="stylesheet" href="/hq.css">
 <script src="/labs.js" defer></script>
 </head>
 <body>
 
 <div class="prog" id="prog"></div>
-<header class="bar"><b class="lat">HRCL</b><nav><a href="#works">事業</a><a href="#story">歩み</a><a href="#use">QAIZの使い方</a></nav></header>
+<div class="hq"><a class="hq-mark" href="/labs" aria-label="Hyper Red Cloud Labs">HRCL</a><nav aria-label="全体の案内"><a href="/labs" aria-current="true">ラボ</a><a href="/">市場</a><a href="/pass">AIにつなぐ</a><a href="/methodology">資料</a></nav></div>
 <section class="hero" id="hero">
   <div class="mark lat" aria-hidden="true">HRCL</div>
   <canvas id="cloud" aria-hidden="true"></canvas>
   <div class="copy">
     <h1 class="lat">Hyper Red<br>Cloud Labs</h1>
-    <p>ハイパーレッドクラウドラボズ。AIと計算の研究開発ラボです。2026年12月30日設立。</p>
+    <p>ハイパーレッドクラウドラボス。AIと計算の研究開発ラボです。2026年12月30日設立。</p>
+    <p class="go"><a href="/">QAIZの市場を見る</a><a class="ghost" href="#use">AIにつなぐ</a><a class="ghost" href="#story">歩み</a></p>
   </div>
 </section>
 
@@ -31,8 +34,8 @@
 
 <section class="works" id="works" aria-label="HRCLの事業">
   <div class="pin"><div class="rail" id="rail">
-    <article class="pane p1"><i></i><h2 class="lat">QAIZ</h2><h3>世界の市場と一次資料を読む道具</h3><p>株式の横断分析、為替、経済の公表予定、現実世界の観測。AIからも呼べるMCPを用意しています。投資助言はしません。</p></article>
-    <article class="pane p2"><i></i><h2 class="lat">Genesis<br>Vault</h2><h3>研究を言葉にして出す場所</h3><p>ラボの実験と学びを記事として蓄え、外へ発信するメディアです。</p></article>
+    <article class="pane p1"><i></i><h2 class="lat">QAIZ</h2><h3>世界の市場と一次資料を読む道具</h3><p>株式の横断分析、為替、経済の公表予定、現実世界の観測。AIからも呼べるMCPを用意しています。投資助言はしません。</p><a class="pane-go" href="/">QAIZを開く</a></article>
+    <article class="pane p2"><i></i><h2 class="lat">Genesis<br>Vault</h2><h3>研究を言葉にして出す場所</h3><p>ラボの実験と学びを記事として蓄え、外へ発信するメディアです。</p><a class="pane-go" href="https://note.com/gensnotes" rel="noreferrer">noteで読む（外部サイト）</a></article>
     <article class="pane p3"><i></i><h2 class="lat">CELINT</h2><h3>非公開の先行実験</h3><p>情報収集と分析の実験機です。ラボの中だけで動かしています。</p></article>
   </div></div>
 </section>
@@ -55,22 +58,22 @@
 
 <section class="use" id="use">
   <h2>QAIZを、<br>あなたのAIに<br>つなぐ。</h2>
-  <p class="lead">ClaudeやChatGPTのコネクタに1本のURLを足すと、調べものと計算をQAIZに任せられます。いまは招待キーを持つ人だけが使えます。</p>
+  <p class="lead">ClaudeやChatGPTのコネクタに1本のURLを足すと、調べものと計算をQAIZに任せられます。回数券を買うと、あなた専用の接続URLが出ます。販売はまだ始めていません。</p>
   <div class="cols">
     <div>
       <h3>つなぎ方</h3>
       <ol class="steps">
-        <li>招待キーを受け取る。</li>
-        <li>AIのコネクタ設定に、次のURLを登録する。<code class="code" id="url">minaeureka.fyi/api/mcp?key=あなたの招待キー</code><button id="copy" type="button">URLをコピー</button></li>
+        <li><a href="/pass">回数券</a>を買って、専用の接続URLを受け取る（販売開始前）。</li>
+        <li>そのURLを、AIのコネクタ設定に登録する。形は次のとおり。<code class="code" id="url">minaeureka.fyi/api/mcp?key=あなたの接続キー</code><button id="copy" type="button">URLをコピー</button></li>
         <li>ふだんの言葉で頼む。たとえば「Node.js 20のサポートはいつまで？ QAIZで調べて」「30%の損を戻すには何%必要か、QAIZで計算して」。</li>
       </ol>
     </div>
     <div>
       <h3>できること</h3>
       <ul class="tools">
-        <li><b>qaiz_fast</b><span class="st on">招待制で利用可</span><br>ソフトのサポート終了日と、npm・PyPIの部品に登録された不具合を1行で返す。商用利用を認めるライセンスが明記された出所だけを使います。</li>
-        <li><b>qaiz_deep</b><span class="st on">招待制で利用可</span><br>経済の公表予定や一次資料を、言葉から言葉へ最大5段たどる。</li>
-        <li><b>qaiz_risk</b><span class="st on">招待制で利用可</span><br>損の上限から数量、損を戻すのに要る上昇、連敗の確率、心の点検表。</li>
+        <li><b>qaiz_fast</b><span class="st on">回数券で利用（販売開始前）</span><br>ソフトのサポート終了日と、npm・PyPIの部品に登録された不具合を1行で返す。商用利用を認めるライセンスが明記された出所だけを使います。</li>
+        <li><b>qaiz_deep</b><span class="st on">回数券で利用（販売開始前）</span><br>経済の公表予定や一次資料を、言葉から言葉へ最大5段たどる。</li>
+        <li><b>qaiz_risk</b><span class="st on">回数券で利用（販売開始前）</span><br>損の上限から数量、損を戻すのに要る上昇、連敗の確率、心の点検表。</li>
         
       </ul>
     </div>
@@ -85,14 +88,15 @@
   </div>
 
   <div class="pass">
-    <strong>回数券は販売準備中</strong>
-    <p>まだ購入はできません。状況は <a href="/pass">回数券のページ</a> で確認できます。</p>
+    <strong>100回 1 USDC の回数券</strong>
+    <p>いまは販売準備中で、まだ購入はできません。</p>
+    <a class="pass-go" href="/pass">回数券のページを見る</a>
   </div>
 </section>
 
 <footer class="end">
   <div class="big lat" id="big">HRCL</div>
-  <nav><a href="/">QAIZ本体</a><a href="/rights">権利台帳</a><a href="/legal/">規約と方針</a></nav>
+  <nav><a href="/">QAIZの市場</a><a href="/pass">AIにつなぐ</a><a href="/methodology">方法論</a><a href="/rights">権利台帳</a><a href="/legal/">規約と方針</a></nav>
   <p>HRCLはラボの略称として使う独自のシンボルです。上場銘柄でも暗号資産のトークンでもなく、投資の募集はしていません。Hyper Red Cloud Labsは独立した研究開発ラボで、各サービスの運営元との提携はありません。</p>
 </footer>
 
