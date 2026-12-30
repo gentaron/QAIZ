@@ -25,6 +25,7 @@ const allowed = new Set([
   "pass.html",
   "pass.js",
   "philosophy.html",
+  "favicon.ico",
   "hq.css",
   "hrcl-icon-192.png",
   "hrcl-icon-512.png",
