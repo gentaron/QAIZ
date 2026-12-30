@@ -119,7 +119,7 @@ function fixFor(vuln: any, ecosystem: string, name: string, version: string): st
 
 export async function loadFact(kind: Kind, name: string, version: string | null): Promise<Record<string, unknown>> {
   if (kind === "npm") {
-    const v = await getJson(`https://registry.npmjs.org/${name.replace("/", "%2f")}/latest`);
+    const v = await getJson(`https://registry.npmjs.org/${encodeURIComponent(name)}/latest`);
     return { latest: str(v.version), license: str(v.license), requires: v.engines?.node ? `node ${str(v.engines.node)}` : null, deprecated: v.deprecated ? str(v.deprecated, 120) : null };
   }
   if (kind === "pypi") {

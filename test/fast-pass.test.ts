@@ -59,12 +59,12 @@ test("即答: PyPI は先頭だけ読んでやめる。作者の個人情報を�
   const f = await loadFact("pypi", "torch", null);
   assert.deepEqual([f.latest, f.requires], ["2.16.0", "python >=3.11"]);
   assert.ok(pulled < 10, `読みすぎ: ${pulled}`);
-  assert.ok(!JSON.stringify(f).includes("example.com"));
+  assert.doesNotMatch(JSON.stringify(f), /@|someone/);
 });
 
 test("即答: 不具合は別名をまとめ、撤回を除き、直った版が分からないときは言い切らない", async (t) => {
   let vulns: unknown[] = [];
-  net(t, (u) => Response.json(u.includes("osv.dev") ? { vulns } : { version: "16.5.3", engines: { node: ">=20.9.0" }, license: "MIT" }));
+  net(t, (u) => Response.json(new URL(u).host === "api.osv.dev" ? { vulns } : { version: "16.5.3", engines: { node: ">=20.9.0" }, license: "MIT" }));
   const get = async (p: string) => { const u = new URL(p, "https://x"), s = u.pathname.split("/"); return Response.json(await loadFact(s[3] as "npm", s[3] === "osv" ? `${s[4]}/${s[5]}` : s[4], u.searchParams.get("version"))); };
   vulns = [GHSA("GHSA-a", "HIGH", "15.1.2", { aliases: ["CVE-1"] }), GHSA("GHSA-b", "CRITICAL", "15.2.3"), { id: "PYSEC-1", aliases: ["CVE-1"] }, GHSA("GHSA-w", "HIGH", null, { withdrawn: "2026-01-01" })];
   let s = await fast(["npm:next@15.0.0"], get);
@@ -146,7 +146,7 @@ test("券: 出荷時は売らない。確認・受取先・決済の鍵のどれ
     assert.equal(r.status, 451, JSON.stringify(miss));
     assert.equal(r.headers.get("PAYMENT-REQUIRED"), null);
   }
-  const unreadable = await ask(shop({ CDP_API_KEY_SECRET: "bad" }).env, payment());
+  const unreadable = await ask(shop({ CDP_API_KEY_SECRET: "bad" }).env, payment()); // pragma: allowlist secret (読めない鍵の見本)
   assert.deepEqual([unreadable.status, (await unreadable.json() as any).charged], [503, false]);
   assert.deepEqual(calls, []);
 });
