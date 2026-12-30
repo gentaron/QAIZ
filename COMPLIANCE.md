@@ -101,7 +101,7 @@ EU AI Act 第 50 条)。
 | `/api/compliance` | 権利台帳と、公開面・収集ごとの現在の判定 |
 | `/api/almanac` | 天文計算と暦法 |
 | `/api/calendar` | 手で転記した公表予定 (一次資料つき) と天文イベント |
-| `/api/mcp` | 上の 4 つだけを配る (`qaiz_rights`・`qaiz_almanac`・`qaiz_calendar` など) |
+| `/api/mcp` | 招待キーを持つ人にだけ、上の 4 つだけを配る (`qaiz_rights`・`qaiz_almanac`・`qaiz_calendar` など) |
 
 ## 下流への影響 (genesisvault, VAIZ)
 

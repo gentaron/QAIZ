@@ -29,7 +29,7 @@ QAIZ はキー不要の公開 API から取得したデータを、エッジで�
 | Yahoo / Stooq | 非公式・無保証。応答形式の変更や欠損値を前提に、パース失敗でパイプライン全体を落とさない。取得できなかった値は推定で埋めず `null` のままにする |
 | Workers AI | ニュース見出しを LLM に渡す。プロンプトインジェクションでセンチメント値を操作され得る。スコアは `±1.0` にクランプされる前提を外さないこと |
 | Durable Object | 手動更新 (`POST /api/refresh`・`/api/physical/refresh`) は 16 文字以上の `REFRESH_TOKEN` が必須で、直近 60 秒以内の再実行は 429 (`src/guard.ts`)。トークン未設定なら無効 |
-| MCP (`POST /api/mcp`) | 認証なし・読み取り専用。GET だけを内部で呼び、refresh 系は通さない (`checkPath`)。本文 64 KiB・バッチ 16 件・接続元 IP ごとに毎分 60 要求まで (isolate 単位のベストエフォート)。結果は `<untrusted-data>` で囲み、第三者の文章に書かれた指示に従わないようモデルに伝える (間接プロンプトインジェクション対策) |
+| MCP (`POST /api/mcp`) | 招待キー必須 (`src/mcp-access.ts`。所有者 1 本 + 招待 3 本、未登録なら全部拒否)・招待は月 30 回まで・読み取り専用。GET だけを内部で呼び、refresh 系は通さない (`checkPath`)。本文 64 KiB・バッチ 16 件・接続元 IP ごとに毎分 60 要求まで (isolate 単位のベストエフォート)。結果は `<untrusted-data>` で囲み、第三者の文章に書かれた指示に従わないようモデルに伝える (間接プロンプトインジェクション対策) |
 | エッジキャッシュ | リクエスト時に外部へ取りに行く経路 (`/api/social`・`/api/unified`・`/api/frontier`) は、キャッシュの鍵に生のクエリを使わない。`?x=乱数` の連打を外部への連打にしないため (テストで固定) |
 | 静的ページ | `public/_headers` で CSP (`script-src 'self'`・`style-src 'self'`。インラインのスクリプト・スタイルは 1 つも無い)・`X-Frame-Options: DENY`・HSTS など。API の応答にも `nosniff`・`default-src 'none'` の CSP を付ける。旧ダッシュボードは `legacy/public/` で配信しない |
 | スクリーナー | `POST /api/screener` は任意のドットパスでレコードを射影できる。参照先は Durable Object に入っている公開データのみで、環境変数やシークレットには到達しない |

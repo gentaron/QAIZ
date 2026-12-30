@@ -34,6 +34,7 @@
 <h2>2. 技術的に処理される情報</h2>
 <ul class="plain">
   <li><strong>ホスティング事業者のログ</strong>: 本サイトは Cloudflare, Inc. の Workers 上で動いています。配信のために、IP アドレス、要求したURL、日時、ブラウザの種類 (User-Agent) などが Cloudflare によって処理されます。取り扱いは Cloudflare のプライバシーポリシーに従います。運営者はこれらのログを個人の特定に使いません。</li>
+  <li><strong>MCP の利用回数</strong>: 招待キーごとに、月ごとの呼び出し回数だけを記録します。質問の内容は記録しません。</li>
   <li><strong>濫用対策</strong>: MCP 窓口 (<code>/api/mcp</code>) では、短時間の大量アクセスを防ぐため、接続元の IP アドレスごとの回数をサーバーのメモリ上で一時的に数えます。保存はせず、Worker の再起動で消えます。</li>
   <li><strong>ブラウザの保存領域</strong>: 現在のページは Cookie・localStorage を使いません。</li>
 </ul>
