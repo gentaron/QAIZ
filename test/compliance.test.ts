@@ -277,7 +277,7 @@ async function mcp(method: string, params: Record<string, unknown> = {}) {
 test("MCP: 道具一覧には止まっていない道具しか出ず、止まった公開面は qaiz_api 経由でも読めない", async (t) => {
   const calls = spyFetch(t);
   const names = ((await mcp("tools/list")).tools as { name: string }[]).map((x) => x.name).sort();
-  assert.deepEqual(names, ["fetch", "qaiz_1q_questions", "qaiz_1q_today", "qaiz_almanac", "qaiz_api", "qaiz_calendar", "qaiz_observations", "qaiz_rights", "qaiz_snapshot", "qaiz_sources", "search"]);
+  assert.deepEqual(names, ["fetch", "qaiz_1q_questions", "qaiz_1q_today", "qaiz_almanac", "qaiz_api", "qaiz_calendar", "qaiz_deep", "qaiz_metrics", "qaiz_observations", "qaiz_rights", "qaiz_snapshot", "qaiz_sources", "search"]);
   for (const name of ["qaiz_overview", "qaiz_screener", "qaiz_symbol", "qaiz_outlook"]) {
     const r = await mcp("tools/call", { name, arguments: { symbol: "AAPL" } });
     assert.equal(r.isError, true, name);
