@@ -11,6 +11,7 @@
  * - 外部フェッチを増やさない。内部呼び出しはサブリクエストに数えられない
  */
 
+import { MODERN_METHODS, MODERN_VERSIONS, isModern, originAllowed, refuse, seal } from "./mcp-modern.ts";
 import { publicSourceById, publicSources } from "./public/source-directory.ts";
 
 export const SUPPORTED_PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
@@ -85,7 +86,7 @@ const ALLOW_ALL: Allow = () => true;
 const CORS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Accept, Authorization, Mcp-Session-Id, Mcp-Protocol-Version",
+  "Access-Control-Allow-Headers": "Content-Type, Accept, Authorization, Mcp-Session-Id, Mcp-Protocol-Version, Mcp-Method, Mcp-Name",
   "Access-Control-Expose-Headers": "Mcp-Session-Id",
 };
 
@@ -442,6 +443,7 @@ function reply(body: unknown, status = 200): Response {
 
 export async function handleMcp(request: Request, get: ApiGet, limiter: RateLimiter = DEFAULT_LIMITER, allow: Allow = ALLOW_ALL, meter?: Meter): Promise<Response> {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+  if (!originAllowed(request.headers.get("Origin"))) return reply(err(null, -32600, "Forbidden origin"), 403);
   if (request.method !== "POST") {
     return new Response("MCP endpoint: POST JSON-RPC here (Streamable HTTP, no SSE).", {
       status: 405,
@@ -468,6 +470,17 @@ export async function handleMcp(request: Request, get: ApiGet, limiter: RateLimi
     if (!body.length) return reply(err(null, -32600, "Invalid Request"), 400);
     if (body.length > MAX_BATCH) return reply(err(null, -32600, `Batch too large (max ${MAX_BATCH})`), 413);
   }
+  // 2026-07-28 版。断る要求は、回数を数える前に返す
+  const modern = isModern(body, request.headers);
+  if (modern && "id" in (body as Msg)) {
+    const m = body as Msg;
+    const bad = refuse(m as Record<string, unknown>, request.headers);
+    if (bad) return reply({ jsonrpc: "2.0", id: m.id ?? null, error: { code: bad.code, message: bad.message, ...(bad.data ? { data: bad.data } : {}) } }, bad.status);
+    if (!MODERN_METHODS.has(m.method as string)) return reply(err(m.id, -32601, `Method not found: ${m.method}`), 404);
+    if (m.method === "server/discover") {
+      return reply(ok(m.id, seal(m.method, { supportedVersions: MODERN_VERSIONS, capabilities: { tools: {} }, instructions: INSTRUCTIONS }, SERVER_INFO)));
+    }
+  }
   const isCall = (m: unknown) => (m as Msg | null)?.method === "tools/call";
   const calls = (Array.isArray(body) ? body : [body]).filter(isCall).length;
   let refused: string | null = null;
@@ -483,5 +496,7 @@ export async function handleMcp(request: Request, get: ApiGet, limiter: RateLimi
     return out.length ? reply(out) : reply(null, 202);
   }
   const out = await answer(body as Msg);
-  return out === null ? reply(null, 202) : reply(out);
+  if (out === null) return reply(null, 202);
+  const { result } = out as { result?: Record<string, unknown> };
+  return reply(modern && result ? ok((body as Msg).id, seal((body as Msg).method as string, result, SERVER_INFO)) : out);
 }
