@@ -58,6 +58,7 @@ if (typeof document !== "undefined") {
   fetch("/api/pass").then((r) => {
     open = r.status === 402;
     say(open ? "" : "ただいま販売準備中です。");
+    if (!open) button.textContent = "販売準備中";
     refresh();
   }).catch(() => say("状態を確認できません。時間をおいて開き直してください。"));
   button.addEventListener("click", async () => {

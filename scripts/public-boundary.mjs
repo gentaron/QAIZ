@@ -25,9 +25,10 @@ const allowed = new Set([
   "pass.html",
   "pass.js",
   "philosophy.html",
-  "qaiz-favicon.png",
-  "qaiz-icon-192.png",
-  "qaiz-icon-512.png",
+  "hq.css",
+  "hrcl-icon-192.png",
+  "hrcl-icon-512.png",
+  "hrcl-icon-64.png",
   "rights.html",
   "site.css",
   "site.js"

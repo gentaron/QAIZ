@@ -460,3 +460,39 @@ body {
 }
 
 .inflation-sources { display:grid; gap:.3rem; margin:.45rem 0; padding-inline-start:1.2rem; font-size:.85rem; }
+
+/* HRCL の組み方を、QAIZ の青とベージュで */
+:root,:root[data-theme="light"]{--bg:#f2e8d5;--panel:#fbf6ea;--raised:#fffdf6;--line:#d9ccb0;--text:#0f2547;--muted:#4a5b78;--accent:#1747b8;--radius:4px}
+@media(prefers-color-scheme:dark){:root:not([data-theme]){--bg:#0b1a33;--panel:#12264a;--raised:#19315c;--line:#2f4a78;--text:#f2e8d5;--muted:#bfc8d8;--accent:#9bbdff;--radius:4px}}
+:root[data-theme="dark"]{--bg:#0b1a33;--panel:#12264a;--raised:#19315c;--line:#2f4a78;--text:#f2e8d5;--muted:#bfc8d8;--accent:#9bbdff}
+.market-dashboard{--board:#f2e8d5;--sheet:#fbf6ea;--ink:#0f2547;--detail:#4a5b78;--stroke:#d9ccb0;--soft:#e9ddc4;--brand-blue:#1747b8;--plot-grid:#ddd3bd;--blue-panel:#e4e9f5}
+@media(prefers-color-scheme:dark){:root:not([data-theme]) .market-dashboard{--board:#0b1a33;--sheet:#12264a;--ink:#f2e8d5;--detail:#bfc8d8;--stroke:#2f4a78;--soft:#19315c;--brand-blue:#9bbdff;--plot-grid:#2f4a78;--blue-panel:#19315c}}
+:root[data-theme=dark] .market-dashboard{--board:#0b1a33;--sheet:#12264a;--ink:#f2e8d5;--detail:#bfc8d8;--stroke:#2f4a78;--soft:#19315c;--brand-blue:#9bbdff;--plot-grid:#2f4a78;--blue-panel:#19315c}
+h1,h2,h3,.market-logo{font-family:"Archivo",system-ui,"Hiragino Sans","Noto Sans JP",sans-serif}
+main>h1{font-size:clamp(2rem,8vw,3.6rem);font-weight:900;letter-spacing:-.02em;line-height:1.15;text-wrap:balance}
+main>h2{border-top:6px solid var(--text);padding-top:12px;margin-top:44px;font-weight:900;font-size:1.35rem}
+.top{background:none;border:0}
+.docnav{display:flex;gap:6px;overflow-x:auto;padding:10px 12px;border-bottom:1px solid var(--line);font-size:.86rem;font-weight:700}
+.docnav a{white-space:nowrap;padding:6px 12px;border:2px solid var(--line);color:var(--text);text-decoration:none}
+.docnav a[aria-current]{background:var(--text);border-color:var(--text);color:var(--bg)}
+.card,.market-panel{border-radius:4px}
+.market-panel{border-width:1px 1px 1px 1px;border-top:5px solid var(--ink)}
+.market-heading h1,.market-logo{font-stretch:125%;font-weight:900}
+.market-heading h1{font-size:clamp(2.2rem,10vw,4rem)}
+.market-nav a{border-radius:2px;font-weight:700}
+.market-nav a[aria-current]{background:var(--ink);color:var(--board)}
+.market-dashboard button,.market-theme select,.market-source-form :is(input,select){border-radius:3px}
+.market-dashboard .market-copy-button{font-weight:900;box-shadow:4px 4px 0 var(--ink)}
+.foot{background:#0f2547;color:#f2e8d5;border:0}.foot a{color:#f2e8d5}
+/* 回数券 */
+.ticket{background:#1747b8;color:#f2e8d5;padding:clamp(20px,6vw,40px);margin:12px 0 24px;border-radius:6px;position:relative;box-shadow:8px 8px 0 #0f2547}
+.ticket::before{content:"";display:block;height:6px;margin-bottom:16px;background:#ff1f3d;width:72px}
+.ticket a{color:#fff}.ticket p{margin:10px 0}
+.ticket .price{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;font-weight:900;font-size:1.4rem}
+.ticket .price b{font:900 clamp(4.5rem,24vw,9rem)/.9 "Archivo",sans-serif;font-stretch:125%}
+.ticket .price span{margin-left:auto;font:900 clamp(1.6rem,8vw,2.6rem) "Archivo",sans-serif;font-stretch:112%}
+.ticket input[type=checkbox]{width:20px;height:20px;vertical-align:-4px;accent-color:#ff1f3d}
+.ticket #pass-buy{width:100%;min-height:64px;border:0;border-radius:3px;background:#f2e8d5;color:#0f2547;font:900 1.15rem system-ui,"Hiragino Sans",sans-serif;cursor:pointer;box-shadow:0 6px 0 #0f2547;transition:transform .15s,box-shadow .15s}
+.ticket #pass-buy:hover:enabled{transform:translateY(2px);box-shadow:0 4px 0 #0f2547}
+.ticket #pass-buy:active:enabled{transform:translateY(6px);box-shadow:none}
+.ticket #pass-buy:disabled{background:repeating-linear-gradient(135deg,rgba(242,232,213,.14) 0 10px,transparent 10px 20px);color:#f2e8d5;border:2px dashed #f2e8d5;box-shadow:none;cursor:not-allowed}
