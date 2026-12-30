@@ -27,9 +27,9 @@ const allowed = new Set([
   "philosophy.html",
   "favicon.ico",
   "hq.css",
-  "hrcl-icon-192.png",
-  "hrcl-icon-512.png",
-  "hrcl-icon-64.png",
+  "hrcl-mark-192.png",
+  "hrcl-mark-512.png",
+  "hrcl-mark-64.png",
   "rights.html",
   "site.css",
   "site.js"

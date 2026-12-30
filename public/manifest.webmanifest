@@ -10,12 +10,12 @@
   "theme_color": "#0f2547",
   "icons": [
     {
-      "src": "/hrcl-icon-192.png",
+      "src": "/hrcl-mark-192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "/hrcl-icon-512.png",
+      "src": "/hrcl-mark-512.png",
       "sizes": "512x512",
       "type": "image/png"
     }
