@@ -2,10 +2,11 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14050a">
+<title>回数券 | HRCL</title>
 <meta name="description" content="AI に、ソフトのサポート終了日と不具合を 1 行で渡す QAIZ の MCP。">
 <meta name="robots" content="noindex">
-<title>回数券 | HRCL</title>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Hyper Red Cloud Labs">
 <meta property="og:title" content="HRCL | QAIZ MCP 回数券">
@@ -15,27 +16,20 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="/fonts/archivo-core.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css?v=6fbcef34ac">
 <link rel="icon" type="image/png" sizes="64x64" href="/hrcl-mark-64.png">
 <link rel="apple-touch-icon" href="/hrcl-mark-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/site.css">
-<link rel="stylesheet" href="/hq.css">
-<script src="/site.js" defer></script>
-<script src="/pass.js" type="module"></script>
+<script src="/site.js?v=de6992b5e1" defer></script>
+<script src="/pass.js?v=3a5a6e55df" type="module"></script>
 </head>
 <body>
 <a class="skip" href="#content">本文へ</a>
-<header class="top"><div class="hq"><a class="hq-mark" href="/labs" aria-label="Hyper Red Cloud Labs">HRCL</a><nav aria-label="全体の案内"><a href="/labs">ラボ</a><a href="/">市場</a><a href="/pass" aria-current="true">AIにつなぐ</a><a href="/methodology">資料</a></nav></div></header>
+<header class="hq"><div class="hq-row"><a class="hq-mark" href="/labs" aria-label="HRCL ラボのトップ">HRCL</a><nav aria-label="全体の案内"><a href="/">市場</a><a href="/almanac">予定</a><a href="/pass" aria-current="page">AIにつなぐ</a><a href="/methodology">資料</a></nav></div></header>
 <main id="content">
-<h1>AI に、いま正しい事実を</h1>
-<p>AI は学習した時点の知識で答えます。QAIZ をつなぐと、サポート終了日と登録された不具合を、いまの台帳から 1 行で受け取れます。</p>
-<h2>できること</h2>
-<ul class="plain">
-  <li><strong>qaiz_fast</strong> — ソフトのサポート終了日と、npm・PyPI の部品のその版に登録された不具合。1 回で 20 件まで</li>
-  <li><strong>qaiz_deep</strong> — 経済の公表予定と一次資料を、1 回で最大 5 段たどる</li>
-  <li><strong>qaiz_risk</strong> — 損の上限、戻すのに要る上昇、連敗の確率の計算と、心の点検表</li>
-</ul>
-<h2>回数券</h2>
+<h1>AIに、いま正しい事実を</h1>
+<p class="lead">AIは学習した時点の知識で答えます。QAIZをつなぐと、いまの台帳を見て答えるようになります。ClaudeやChatGPTで使えます。</p>
 <div class="ticket">
 <p class="price"><b>100</b>回<span>1 USDC</span></p>
 <p>Base のネットワークで支払います。有効期間は購入から 365 日。道具を 1 回呼ぶごとに 1 回減ります。接続と一覧は数えません。入力の間違いや、取得元の停止で答えが出なかった呼び出しも 1 回に数えます。自動更新はありません。</p>
@@ -48,6 +42,25 @@
   <p><input id="pass-key" type="text" readonly size="40"> <button id="pass-copy" type="button">コピー</button></p>
   <p>Claude や ChatGPT のコネクタ設定に、この URL を貼り付けます。</p>
 </div>
+<h2>つなぎ方</h2>
+<ol class="steps">
+  <li>回数券を買うと、あなた専用の接続URLが出ます。</li>
+  <li>そのURLを、AIのコネクタ設定に貼り付けます。</li>
+  <li>ふだんの言葉で頼みます。「Node.js 20のサポートはいつまで？ QAIZで調べて」</li>
+</ol>
+<h2>できること</h2>
+<ul class="tools">
+  <li><b>qaiz_fast</b>ソフトのサポート終了日と、npm・PyPIの部品のその版に登録された不具合。1回で20件まで。</li>
+  <li><b>qaiz_deep</b>経済の公表予定と一次資料を、言葉から言葉へ最大5段たどる。</li>
+  <li><b>qaiz_risk</b>損の上限、損を戻すのに要る上昇、連敗の確率、心の点検表。</li>
+</ul>
+<section class="calc sec">
+  <h2>ここで試す：負けは、思ったより重い</h2>
+  <p><label for="loss">元手が <span id="lv">30</span>% 減ったら、元に戻すのに必要な上昇は</label></p>
+  <output id="out" for="loss">+42.86%</output>
+  <input id="loss" type="range" min="1" max="90" value="30">
+  <p class="small">qaiz_riskと同じ式を、この画面の中で計算しています。売買の推奨ではありません。</p>
+</section>
 <h2>買う前に</h2>
 <ul class="plain">
   <li>一般情報と計算の道具です。投資助言・医療の助言ではありません</li>
@@ -64,15 +77,9 @@
 <p>THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p>
 </details>
 </main>
-<footer class="foot">
-  <div class="foot-inner">
-    <span>QAIZ — Hyper Red Cloud Labs の研究プロダクト</span>
-    <a href="/legal/disclaimer">投資助言ではありません</a>
-    <a href="/legal/terms">利用規約</a>
-    <a href="/legal/privacy">プライバシー</a>
-    <a href="/legal/contact">訂正・削除の依頼</a>
-    <a href="/rights">権利台帳</a>
-  </div>
-</footer>
+<footer class="foot"><div>
+<nav aria-label="規約と連絡先"><a href="/legal/terms">利用規約</a><a href="/legal/privacy">プライバシー</a><a href="/legal/disclaimer">免責</a><a href="/legal/contact">訂正・削除の依頼</a></nav>
+<p>QAIZは記述的な市場観測で、投資助言ではありません。Hyper Red Cloud Labs</p>
+</div></footer>
 </body>
 </html>

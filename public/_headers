@@ -13,3 +13,21 @@
   Permissions-Policy: accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=(), interest-cohort=()
   Cross-Origin-Opener-Policy: same-origin
   Strict-Transport-Security: max-age=31536000
+  Speculation-Rules: "/speculation.json"
+
+# 中身のハッシュ付きで参照するファイル (scripts/site-shell.ts) と、名前を変えて差し替えるフォント。
+# 既定の max-age=0 だと、ページを移るたびに CSS を取り直して画面が一瞬ずれる
+/site.css
+  Cache-Control: public, max-age=31536000, immutable
+/site.js
+  Cache-Control: public, max-age=31536000, immutable
+/pass.js
+  Cache-Control: public, max-age=31536000, immutable
+/labs.js
+  Cache-Control: public, max-age=31536000, immutable
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+/hrcl-mark-64.png
+  Cache-Control: public, max-age=604800
+/speculation.json
+  Content-Type: application/speculationrules+json
