@@ -14,13 +14,13 @@ import { BASE, CDP, FEATURE, PASS, handlePass, salesBlockers } from "../src/pay/
 import { AnalyticsStore } from "../src/storage.ts";
 import type { Env } from "../src/types.ts";
 
-const FAST = ["npm-registry", "pypi", "endoflife-date", "osv-dev"];
+const FAST = ["endoflife-date", "osv-dev"];
 const ok = { reviewer: "owner", reviewedAt: "2026-12-30", evidence: ["fixture"] };
 /** 所有者が確認し終えた、という架空の台帳 */
 function cleared(sell = true): RightsRegistry {
   const reg = structuredClone(REGISTRY);
   for (const s of reg.sources) if (FAST.includes(s.id)) Object.assign(s, ok, { licenseStatus: "cleared", automatedAccess: "allowed", commercialUse: "allowed", redistribution: "allowed", mcpDistribution: "allowed" });
-  for (const k of ["npm", "pypi", "eol", "osv"]) Object.assign(reg.features[`public-curation:/api/fast/${k}/`], ok, { status: "cleared" });
+  for (const k of ["eol", "osv"]) Object.assign(reg.features[`public-curation:/api/fast/${k}/`], ok, { status: "cleared" });
   if (sell) Object.assign(reg.features[FEATURE], ok, { status: "cleared" });
   return reg;
 }
@@ -39,7 +39,7 @@ const GHSA = (id: string, severity: string, fixed: string | null, extra = {}) =>
 test("即答: 書き方を推測しない。危ない名前と版は断る", () => {
   assert.deepEqual(parseItem("npm:@types/node@20.1.0"), { kind: "npm", name: "@types/node", version: "20.1.0" });
   assert.deepEqual(parseItem("eol:Node@v20"), { kind: "eol", name: "nodejs", version: "20" });
-  for (const bad of ["next", "npm:", "npm:../x", "npm:a/b/c", "pypi:a b", "npm:x@1?y", "eol:../../a", "gem:x"]) assert.throws(() => parseItem(bad), Error, bad);
+  for (const bad of ["next", "npm:next", "pypi:torch", "npm:", "npm:../x", "npm:a/b/c", "pypi:a b", "npm:x@1?y", "eol:../../a", "gem:x"]) assert.throws(() => parseItem(bad), Error, bad);
 });
 
 test("即答: 版は数字として比べ、読めないものは並べない", () => {
@@ -51,32 +51,29 @@ test("即答: 版は数字として比べ、読めないものは並べない", 
   assert.equal(compareVersions("latest", "1.0.0"), null);
 });
 
-test("即答: PyPI は先頭だけ読んでやめる。作者の個人情報を出さない", async (t) => {
-  const info = { version: "2.16.0", requires_python: ">=3.11", license_expression: "BSD-3-Clause", author_email: "someone@example.com", description: 'quoted ,"last_serial": here', yanked: false };
-  let pulled = 0;
-  const body = new ReadableStream({ pull(c) { pulled += 1; if (pulled === 1) c.enqueue(new TextEncoder().encode(`{"info":${JSON.stringify(info)},"last_serial":1,"releases":{`)); else if (pulled < 500) c.enqueue(new Uint8Array(1000).fill(32)); else c.close(); } });
-  net(t, () => new Response(body));
-  const f = await loadFact("pypi", "torch", null);
-  assert.deepEqual([f.latest, f.requires], ["2.16.0", "python >=3.11"]);
-  assert.ok(pulled < 10, `読みすぎ: ${pulled}`);
-  assert.doesNotMatch(JSON.stringify(f), /@|someone/);
-});
-
 test("即答: 不具合は別名をまとめ、撤回を除き、直った版が分からないときは言い切らない", async (t) => {
   let vulns: unknown[] = [];
-  net(t, (u) => Response.json(new URL(u).host === "api.osv.dev" ? { vulns } : { version: "16.5.3", engines: { node: ">=20.9.0" }, license: "MIT" }));
-  const get = async (p: string) => { const u = new URL(p, "https://x"), s = u.pathname.split("/"); return Response.json(await loadFact(s[3] as "npm", s[3] === "osv" ? `${s[4]}/${s[5]}` : s[4], u.searchParams.get("version"))); };
+  const calls = net(t, () => Response.json({ vulns }));
+  const get = async (p: string) => { const u = new URL(p, "https://x"), s = u.pathname.split("/"); return Response.json(await loadFact("osv", `${s[4]}/${s[5]}`, u.searchParams.get("version"))); };
   vulns = [GHSA("GHSA-a", "HIGH", "15.1.2", { aliases: ["CVE-1"] }), GHSA("GHSA-b", "CRITICAL", "15.2.3"), { id: "PYSEC-1", aliases: ["CVE-1"] }, GHSA("GHSA-w", "HIGH", null, { withdrawn: "2026-01-01" })];
   let s = await fast(["npm:next@15.0.0"], get);
-  assert.match(s, /最新 16\.5\.3 \| 手元 15\.0\.0 は古い \| 不具合 2 件・最高 CRITICAL \(GHSA-b、CVE-1\)・全部直る版 15\.2\.3 \| node >=20\.9\.0/);
+  assert.match(s, /^npm:next@15\.0\.0 \| 不具合 2 件・最高 CRITICAL \(GHSA-b、CVE-1\)・全部直る版 15\.2\.3 \| https:\/\/osv\.dev\/vulnerability\/GHSA-b \| 出典 OSV\.dev/);
   vulns = [GHSA("GHSA-a", "HIGH", "15.1.2"), GHSA("GHSA-c", "LOW", null)];
   assert.match(await fast(["npm:next@15.0.0"], get), /直った版が不明なものあり/);
   vulns = [{ id: "MAL-2026-1" }];
   assert.match(await fast(["npm:next@15.0.0"], get), /危険: 悪意のある版/);
   vulns = [];
   assert.match(await fast(["npm:next@15.0.0"], get), /安全の保証ではない/);
-  s = await fast(["next", "npm:next"], async () => new Response("{}", { status: 451 }));
-  assert.match(s, /^next: 頭に.*\nnpm:next: 停止中/);
+  // 利用条件を確かめていない記録は中身を出さず、「なし」とも言わない
+  vulns = [{ id: "XYZ-1", summary: "secret" }];
+  s = await fast(["npm:next@15.0.0"], get);
+  assert.match(s, /ほかに 1 件/);
+  assert.doesNotMatch(s, /不具合なし|XYZ|secret/);
+  vulns = [GHSA("GHSA-a", "HIGH", "15.1.2"), { id: "XYZ-1" }];
+  assert.doesNotMatch(await fast(["npm:next@15.0.0"], get), /全部直る版/);
+  assert.ok(calls.every((u) => new URL(u).host === "api.osv.dev"));
+  s = await fast(["next", "npm:next@1.0.0"], async () => new Response("{}", { status: 451 }));
+  assert.match(s, /^next: 頭に.*\nnpm:next@1.0.0: 停止中/);
 });
 
 test("即答: サポート期限は細かい版から系列を探し、無いものは無いと言う", () => {
@@ -86,14 +83,15 @@ test("即答: サポート期限は細かい版から系列を探し、無いも
   assert.match(eolLine(parseItem("eol:node@99"), fact), /載っていない/);
 });
 
-test("即答: 出荷時は 4 つとも止まっている。許諾後も MCP だけで、素の URL では配らない", async (t) => {
-  const paths = ["npm/next", "pypi/torch", "eol/nodejs", "osv/npm/next"].map((p) => `/api/fast/${p}`);
-  for (const p of paths) assert.equal(decide(p, "mcp").allowed, false, p);
-  use(t, cleared(false));
+test("即答: 出荷時に開いているのは 2 つだけ。MCP だけで配り、素の URL は 403。npm と PyPI の登録所は無い", async (t) => {
+  const open = ["eol/nodejs", "osv/npm/next"].map((p) => `/api/fast/${p}`);
+  for (const p of open) assert.equal(decide(p, "mcp").allowed, true, p);
+  for (const p of ["/api/fast/npm/next", "/api/fast/pypi/torch"]) assert.equal(decide(p, "mcp").allowed, false, p);
+  assert.ok(!REGISTRY.sources.some((s) => s.hosts.some((h) => ["registry.npmjs.org", "pypi.org"].includes(h))));
+  assert.deepEqual(Object.keys(REGISTRY.features).filter((k) => k.startsWith("public-curation:") && REGISTRY.features[k].status === "cleared").sort(), ["public-curation:/api/fast/eol/", "public-curation:/api/fast/osv/"]);
   const calls = net(t, () => Response.json({}));
-  for (const p of paths) assert.equal(decide(p, "mcp").allowed, true, p);
   const { env } = shop();
-  for (const p of paths) assert.equal((await worker.fetch(new Request(`https://q.test${p}`), env, ctx)).status, 403);
+  for (const p of open) assert.equal((await worker.fetch(new Request(`https://q.test${p}`), env, ctx)).status, 403);
   assert.deepEqual(calls, []);
 });
 

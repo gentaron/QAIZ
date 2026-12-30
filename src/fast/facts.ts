@@ -1,23 +1,24 @@
 /**
- * 古くなる事実を 1 行で返す (qaiz_fast)。最新版・対応環境・サポート終了日・既知の不具合。
+ * 古くなる事実を 1 行で返す (qaiz_fast)。サポート終了日と、登録された不具合。
  *
- * AI は学習した時点の版番号を答えてしまう。検索すると古い記事が混ざる。だから公式の登録所にだけ聞き、
- * 答えを 1 行に縮める。記事の本文・作者名・メールアドレスは取り出さない (事実だけを扱う)。
+ * AI は学習した時点の知識で答えてしまう。検索すると古い記事が混ざる。だから元の台帳にだけ聞き、1 行に縮める。
  *
- * - 出所ごとに公開面 (/api/fast/npm/ など) を分け、権利台帳で 1 つずつ開け閉めする
- * - npm の安全情報は、npm の規約が他人への提供を禁じているので使わない。不具合は OSV.dev から取る
+ * - 使うのは、商用利用と再配布を許すライセンスが明記された出所だけ (2026-12-30 の所有者の指示)。
+ *   endoflife.date は MIT、OSV.dev の npm・PyPI の範囲は CC BY 4.0 と Apache 2.0。
+ *   npm と PyPI の登録所は、有料提供の可否が規約に明記されていないので外した。最新版は答えない
+ * - 出所ごとに公開面 (/api/fast/eol/ など) を分け、権利台帳で 1 つずつ開け閉めする
  * - 分からないことは書かない。取れなかった・載っていないを「問題なし」と読ませない
  */
 
 export const FAST_PREFIX = "/api/fast/";
 export const MAX_ITEMS = 20;
 const TIMEOUT_MS = 2_500;
-/** 外の応答の上限。PyPI は版が多いと 1 MB 近くになる */
+/** 外の応答の上限 */
 const MAX_BYTES = 6_000_000;
 
-export type Kind = "npm" | "pypi" | "eol" | "osv";
-/** エッジに置く秒数。版は 10 分、サポート期限と不具合は 1 時間 */
-export const FAST_TTL: Record<Kind, number> = { npm: 600, pypi: 600, eol: 3_600, osv: 3_600 };
+export type Kind = "eol" | "osv";
+/** エッジに置く秒数 */
+export const FAST_TTL: Record<Kind, number> = { eol: 3_600, osv: 3_600 };
 
 const NAME: Record<"npm" | "pypi" | "eol", RegExp> = {
   npm: /^(?:@[a-z0-9~-][a-z0-9._~-]*\/)?[a-z0-9~-][a-z0-9._~-]*$/i,
@@ -31,7 +32,7 @@ export interface Item { kind: "npm" | "pypi" | "eol"; name: string; version: str
 /** よく聞かれる呼び名。サポート期限の台帳での名前に直す */
 const EOL_ALIAS: Record<string, string> = { node: "nodejs", "node.js": "nodejs", postgres: "postgresql", k8s: "kubernetes", golang: "go", mac: "macos", win: "windows" };
 
-/** "npm:next@15.0.0" "pypi:torch" "eol:nodejs@20"。頭が無いものは推測せずに断る */
+/** "npm:next@15.0.0" "pypi:torch@2.0.0" "eol:nodejs@20"。頭が無いものは推測せずに断る */
 export function parseItem(raw: unknown): Item {
   const m = /^(npm|pypi|eol):(.+)$/i.exec(String(raw ?? "").trim());
   if (!m) throw new Error("頭に npm: pypi: eol: のどれかを付ける (例 npm:next@15.0.0)");
@@ -42,6 +43,7 @@ export function parseItem(raw: unknown): Item {
   if (kind === "eol") name = EOL_ALIAS[name.toLowerCase()] ?? name.toLowerCase();
   if (name.length > 214 || !NAME[kind].test(name)) throw new Error("名前の形が違う");
   if (version !== null && !VERSION.test(version)) throw new Error("版の形が違う");
+  if (kind !== "eol" && version === null) throw new Error(`版を付ける (例 ${kind}:${name}@1.0.0)。最新版は扱っていない`);
   return { kind, name, version };
 }
 
@@ -79,27 +81,11 @@ async function open(url: string, init: RequestInit = {}): Promise<Response> {
 }
 const getJson = async (url: string, init?: RequestInit): Promise<any> => (await open(url, init)).json();
 
-/**
- * PyPI の応答は全部の版の一覧まで付いて 1 MB 近くになる。要るのは先頭の info だけなので、そこで読むのをやめる。
- * 目印は、文字列の中では引用符が \\" になるので、本文の説明文と取り違えない。
- */
-async function pypiInfo(url: string): Promise<any> {
-  const res = await open(url);
-  const reader = res.body!.getReader();
-  const decoder = new TextDecoder();
-  let text = "";
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (value) text += decoder.decode(value, { stream: true });
-    const end = text.indexOf(',"last_serial":');
-    if (end > 0) { reader.cancel().catch(() => {}); return JSON.parse(`${text.slice(0, end)}}`).info; }
-    if (done) return JSON.parse(text).info;
-    if (text.length > MAX_BYTES) throw new Error("応答が大きすぎる");
-  }
-}
 const str = (v: unknown, n = 60) => (typeof v === "string" && v.trim() ? v.replace(/[\s|]+/g, " ").trim().slice(0, n) : null);
 
 const ECOSYSTEM: Record<string, string> = { npm: "npm", pypi: "PyPI" };
+/** 商用利用と再配布の条件を確かめた記録だけを使う: GitHub・PyPA は CC BY 4.0、OpenSSF の悪意ある版は Apache 2.0 */
+const LICENSED = /^(?:GHSA|PYSEC|MAL)-/;
 const RANK = ["LOW", "MODERATE", "HIGH", "CRITICAL"];
 
 /** その版に効いている範囲の「直った版」のうち、一番近いもの */
@@ -118,19 +104,12 @@ function fixFor(vuln: any, ecosystem: string, name: string, version: string): st
 }
 
 export async function loadFact(kind: Kind, name: string, version: string | null): Promise<Record<string, unknown>> {
-  if (kind === "npm") {
-    const v = await getJson(`https://registry.npmjs.org/${encodeURIComponent(name)}/latest`);
-    return { latest: str(v.version), license: str(v.license), requires: v.engines?.node ? `node ${str(v.engines.node)}` : null, deprecated: v.deprecated ? str(v.deprecated, 120) : null };
-  }
-  if (kind === "pypi") {
-    const v = await pypiInfo(`https://pypi.org/pypi/${name}/json`);
-    return { latest: str(v.version), license: str(v.license_expression) ?? str(v.license, 40), requires: v.requires_python ? `python ${str(v.requires_python)}` : null, deprecated: v.yanked ? "取り下げられた版" : null };
-  }
   if (kind === "eol") {
     const v = (await getJson(`https://endoflife.date/api/v1/products/${name}/`)).result;
     return { label: str(v.label), releases: v.releases.map((r: any) => ({ name: str(r.name, 30), lts: r.isLts === true, eol: r.isEol === true, eolFrom: str(r.eolFrom, 10), maintained: r.isMaintained === true, latest: str(r.latest?.name, 30) })) };
   }
   // OSV は "npm/next" の形で受ける
+  if (kind !== "osv") throw new NotFound("扱っていない出所");
   const slash = name.indexOf("/");
   const ecosystem = ECOSYSTEM[name.slice(0, slash)], pkg = name.slice(slash + 1);
   if (!ecosystem || !version) throw new NotFound("版が要る");
@@ -145,35 +124,35 @@ export async function loadFact(kind: Kind, name: string, version: string | null)
   }
   // 同じ不具合が GHSA と PYSEC の両方で届くので、別名でまとめる。撤回されたものは数えない
   const seen = new Set<string>();
-  const rows = vulns.filter((v) => !v.withdrawn).sort((a, b) => Number(b.id.startsWith("GHSA")) - Number(a.id.startsWith("GHSA"))).filter((v) => {
+  const live = vulns.filter((v) => !v.withdrawn), usable = live.filter((v) => LICENSED.test(v.id));
+  const rows = usable.sort((a, b) => Number(b.id.startsWith("GHSA")) - Number(a.id.startsWith("GHSA"))).filter((v) => {
     const ids = [v.id, ...(v.aliases ?? [])];
     const dup = ids.some((i) => seen.has(i));
     for (const i of ids) seen.add(i);
     return !dup;
   }).map((v) => ({ id: str(v.id, 40), cve: str((v.aliases ?? []).find((a: string) => a.startsWith("CVE-")), 30), severity: RANK.includes(v.database_specific?.severity) ? v.database_specific.severity : null, malicious: v.id.startsWith("MAL-"), fixed: fixFor(v, ecosystem, pkg, version) }));
-  return { vulns: rows, more };
+  return { vulns: rows, more, omitted: live.length - usable.length };
 }
 
 /* ---------- 1 行にする ---------- */
 
 const join = (...xs: (string | null | false | undefined)[]) => xs.filter(Boolean).join(" | ");
 
-function vulnText(v: { vulns: any[]; more: boolean }): string {
-  if (!v.vulns.length) return "登録された不具合なし (OSV.dev。安全の保証ではない)";
-  if (v.vulns.some((x) => x.malicious)) return `危険: 悪意のある版として登録 (${v.vulns.find((x) => x.malicious).id})`;
+const SOURCE = "出典 OSV.dev (要約)";
+export function vulnLine(item: Item, v: { vulns: any[]; more: boolean; omitted: number }): string {
+  const head = `${item.kind}:${item.name}@${item.version}`;
+  const list = `https://osv.dev/list?q=${encodeURIComponent(item.name)}&ecosystem=${ECOSYSTEM[item.kind]}`;
+  const rest = v.omitted ? `ほかに ${v.omitted} 件 (利用条件を確かめていない記録。中身は出典で)` : null;
+  if (!v.vulns.length) return join(head, rest ?? "登録された不具合なし (安全の保証ではない)", list, SOURCE);
+  const bad = v.vulns.find((x) => x.malicious);
+  if (bad) return join(head, `危険: 悪意のある版として登録 (${bad.id})`, `https://osv.dev/vulnerability/${bad.id}`, SOURCE);
   const worst = [...v.vulns].sort((a, b) => RANK.indexOf(b.severity) - RANK.indexOf(a.severity));
   const fixes = v.vulns.map((x) => x.fixed);
   // 1 件でも直った版が分からなければ「全部直る版」とは言わない
-  let all: string | null = fixes[0];
+  let all: string | null = v.omitted || v.more ? null : fixes[0];
   for (const f of fixes) { const d: number | null = f && all ? compareVersions(f, all) : null; if (d === null) { all = null; break; } if (d > 0) all = f; }
-  return `不具合 ${v.vulns.length}${v.more ? "+" : ""} 件${worst[0].severity ? `・最高 ${worst[0].severity}` : ""} (${worst.slice(0, 3).map((x) => x.cve ?? x.id).join("、")})${all ? `・全部直る版 ${all}` : "・直った版が不明なものあり"}`;
-}
-
-export function packageLine(item: Item, fact: Record<string, any>, vulns: string | null): string {
-  const page = item.kind === "npm" ? `https://www.npmjs.com/package/${item.name}` : `https://pypi.org/project/${item.name}/`;
-  const order = item.version && fact.latest ? compareVersions(item.version, fact.latest) : null;
-  const mine = item.version && `手元 ${item.version}${order === null ? "" : order < 0 ? " は古い" : order === 0 ? " は最新" : " は最新の安定版より先"}`;
-  return join(`${item.kind}:${item.name} 最新 ${fact.latest ?? "不明"}`, mine, vulns, fact.deprecated && `非推奨: ${fact.deprecated}`, fact.requires, fact.license, page);
+  return join(head, `不具合 ${v.vulns.length}${v.more ? "+" : ""} 件${worst[0].severity ? `・最高 ${worst[0].severity}` : ""} (${worst.slice(0, 3).map((x) => x.cve ?? x.id).join("、")})${all ? `・全部直る版 ${all}` : "・直った版が不明なものあり"}`,
+    rest, `https://osv.dev/vulnerability/${worst[0].id}`, SOURCE);
 }
 
 export function eolLine(item: Item, fact: Record<string, any>): string {
@@ -209,11 +188,7 @@ export async function fast(items: unknown, get: (path: string) => Promise<Respon
       const item = parseItem(raw);
       const id = encodeURIComponent(item.name);
       if (item.kind === "eol") return eolLine(item, await load(`eol/${id}`));
-      const [fact, vulns] = await Promise.all([
-        load(`${item.kind}/${id}`),
-        item.version ? load(`osv/${item.kind}/${id}?version=${encodeURIComponent(item.version)}`).then(vulnText, (e) => `不具合は確認できていない (${why(e)})`) : null,
-      ]);
-      return packageLine(item, fact, vulns);
+      return vulnLine(item, await load(`osv/${item.kind}/${id}?version=${encodeURIComponent(item.version!)}`));
     } catch (e) { return `${String(raw).replace(/[\s<>]+/g, " ").slice(0, 80)}: ${why(e)}`; }
   }));
   return lines.join("\n");

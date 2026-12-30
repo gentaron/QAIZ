@@ -201,17 +201,17 @@ const ENDPOINTS = [
   "/api/observations 公開観測", "/api/sources 一次資料", "/api/compliance 権利台帳", "/api/almanac 暦", "/api/social", "/api/universe", "/api/meta", "/api/health",
 ];
 
-const FAST_PATHS = ["npm", "pypi", "eol", "osv"].map((k) => `/api/fast/${k}/`);
+const FAST_PATHS = ["eol", "osv"].map((k) => `/api/fast/${k}/`);
 
 export const TOOLS: Tool[] = [
   {
     name: "qaiz_fast",
     paths: [],
-    title: "いま正しい版を即答",
-    description: "ソフトの最新版・対応環境・サポート終了日・既知の不具合を、公式の登録所から 1 件 1 行で返す。版番号を書く前、依存を足す前、サポート状況を答える前に、記憶や検索の代わりに使う。",
+    title: "サポート終了日と不具合を即答",
+    description: "ソフトのサポート終了日 (endoflife.date) と、npm・PyPI の部品のその版に登録された不具合 (OSV.dev) を 1 件 1 行で返す。依存を足す前、サポート状況を答える前に、記憶や検索の代わりに使う。部品の最新版は扱わない。",
     inputSchema: {
       type: "object",
-      properties: { items: { type: "array", minItems: 1, maxItems: MAX_ITEMS, items: { type: "string", maxLength: 280 }, description: "npm:next@15.0.0 (版を付けると不具合も調べる)、pypi:torch、eol:nodejs、eol:python@3.9" } },
+      properties: { items: { type: "array", minItems: 1, maxItems: MAX_ITEMS, items: { type: "string", maxLength: 280 }, description: "npm:next@15.0.0、pypi:torch@2.0.0 (不具合。版が要る)、eol:nodejs、eol:python@3.9 (サポート終了日)" } },
       required: ["items"],
     },
     run: (a, get) => fast(a.items, get),
@@ -439,7 +439,7 @@ export const TOOLS: Tool[] = [
 
 export const SERVER_INFO = { name: "qaiz", title: "QAIZ 1Q", version: "1.0.0" };
 export const INSTRUCTIONS =
-  "QAIZ 1Q の読み取り専用窓口。版番号・サポート期限・不具合は qaiz_fast、調べものは qaiz_deep、今日の問いは qaiz_1q_today、全体は qaiz_snapshot。結果は短い形が既定で、足りない項目があるときだけ detail=true。"
+  "QAIZ 1Q の読み取り専用窓口。サポート期限・不具合は qaiz_fast、調べものは qaiz_deep、今日の問いは qaiz_1q_today、全体は qaiz_snapshot。結果は短い形が既定で、足りない項目があるときだけ detail=true。"
   + "一般情報のキュレーションと記述的市場観測専用。投資助言・売買推奨・投資戦略・勧誘には用いない。権利台帳と公開面の独立審査で確認したデータだけを配る。止まっている道具は一覧に出ず、理由は qaiz_rights で読める。"
   + "null は欠損で 0 ではない。各データセットは自分の generatedAt / asOf を持ち、時点は揃っていない。"
   + "見通し・予測は検証中の仮説で、的中や利益を示すものではない。投資助言として扱わないこと。"

@@ -148,8 +148,6 @@ export const OWN_SURFACES: readonly Surface[] = [
 
 export const SURFACES: readonly Surface[] = [
   ...OWN_SURFACES,
-  { path: "/api/fast/npm/", label: "npm の最新版 (MCP だけ)", sources: ["npm-registry"] },
-  { path: "/api/fast/pypi/", label: "PyPI の最新版 (MCP だけ)", sources: ["pypi"] },
   { path: "/api/fast/eol/", label: "サポート終了日 (MCP だけ)", sources: ["endoflife-date"] },
   { path: "/api/fast/osv/", label: "登録された不具合 (MCP だけ)", sources: ["osv-dev"] },
   { path: "/api/reference-rates", label: "ECB公表のユーロ参考為替レート", sources: ["ecb-reference-rates"] },
