@@ -15,7 +15,14 @@ Cloudflare の Workers & Pages → `qaiz` → Settings → Variables and Secrets
 - 接続先: `https://minaeureka.fyi/api/mcp?key=<鍵>` (`Authorization: Bearer <鍵>` でもよい)
 - 止めるとき: その鍵を消すか、別の値に変える。ほかの人には影響しない
 - 鍵は URL に入るので、相手のアプリの履歴に残る。漏れたら変える
+- 規格は MCP 2026-07-28。古い版 (2024-11-05 〜 2025-11-25) の相手も、同じ URL で使える
 - 数えるのは道具の呼び出しだけ。接続と一覧は数えない。月は UTC で切り替わる
+
+## 使い方 (トークンを減らす)
+
+- 調べものは `qaiz_deep` を 1 回。何段たどっても、招待キーの回数は 1 回と数える
+- 一覧系は短い形が既定。足りない項目があるときだけ `detail: true`
+- どれだけ減ったかは `qaiz_metrics` で測れる
 
 ## 損益分岐
 

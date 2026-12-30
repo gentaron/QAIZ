@@ -11,6 +11,8 @@
  * - 外部フェッチを増やさない。内部呼び出しはサブリクエストに数えられない
  */
 
+import { MODERN_METHODS, MODERN_VERSIONS, isModern, originAllowed, refuse, seal } from "./mcp-modern.ts";
+import { deep, hasLean, leanText, metrics } from "./mcp-lean.ts";
 import { publicSourceById, publicSources } from "./public/source-directory.ts";
 
 export const SUPPORTED_PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
@@ -75,6 +77,8 @@ interface Tool {
   inputSchema: { type: "object"; properties: Record<string, unknown>; required?: string[] };
   /** 依存する公開面。1 つでも止まっていれば道具一覧から外す (空なら中で個別に判定する) */
   paths: string[];
+  /** 長い本文を返す道具。一覧に続きの読み方 (char_offset) を出す。引数自体はどの道具でも効く */
+  long?: boolean;
   run: (args: Args, get: ApiGet, allow: Allow) => Promise<unknown>;
 }
 
@@ -85,7 +89,7 @@ const ALLOW_ALL: Allow = () => true;
 const CORS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Accept, Authorization, Mcp-Session-Id, Mcp-Protocol-Version",
+  "Access-Control-Allow-Headers": "Content-Type, Accept, Authorization, Mcp-Session-Id, Mcp-Protocol-Version, Mcp-Method, Mcp-Name",
   "Access-Control-Expose-Headers": "Mcp-Session-Id",
 };
 
@@ -149,9 +153,14 @@ async function read(get: ApiGet, path: string, params: Args = {}): Promise<strin
 
 const simple = (name: string, title: string, path: string, description: string, props: Record<string, unknown> = {}): Tool => ({
   name, title, description, paths: [path],
-  inputSchema: { type: "object", properties: props },
-  run: (a, get) => read(get, path, pick(a, Object.keys(props))),
+  long: !hasLean(path),
+  inputSchema: { type: "object", properties: hasLean(path) ? { ...props, detail: DETAIL } : props },
+  run: async (a, get) => {
+    const text = await read(get, path, pick(a, Object.keys(props)));
+    return a.detail === true ? text : leanText(path, text);
+  },
 });
+const DETAIL = { type: "boolean", description: "全項目 (長い)" };
 
 function pick(a: Args, keys: string[]): Args {
   return Object.fromEntries(keys.filter((k) => a[k] !== undefined).map((k) => [k, a[k]]));
@@ -175,6 +184,7 @@ const SNAPSHOT_SECTIONS: [string, string][] = [
   ["/api/unified", "統合観測"],
 ];
 
+const API_HELP = "QAIZ の読み取り API を直接呼ぶ (全項目)。書き込み系は呼べない。いま読めるもの: ";
 const ENDPOINTS = [
   "/api/overview 概況一式", "/api/sectors?region= 地域×セクター集計", "/api/screener?... スクリーニング",
   "/api/presets プリセット", "/api/symbol/{symbol} 個別銘柄", "/api/compare?symbols=a,b 横並び",
@@ -186,10 +196,34 @@ const ENDPOINTS = [
   "/api/physical 現実世界", "/api/physical/sources", "/api/physical/status", "/api/physical/series/{id}",
   "/api/physical/fluctuations", "/api/worldfield", "/api/worldfield/history?days=", "/api/calendar?days=",
   "/api/1q/today 今日の問い", "/api/1q/questions 問いの候補と根拠",
-  "/api/almanac", "/api/social", "/api/universe", "/api/meta", "/api/health",
+  "/api/observations 公開観測", "/api/sources 一次資料", "/api/compliance 権利台帳", "/api/almanac 暦", "/api/social", "/api/universe", "/api/meta", "/api/health",
 ];
 
 export const TOOLS: Tool[] = [
+  {
+    name: "qaiz_deep",
+    paths: [],
+    title: "何段も掘る",
+    description: "調べものはこれを先に使う。問い・観測・予定・一次資料・暦を、出てきた語から次の語へ 1 回で何段もたどり、短く返す。公開が許された面だけを読み、外へは検索しない。",
+    inputSchema: {
+      type: "object",
+      properties: {
+        query: { type: "string", maxLength: 120, description: "例: 物価、半導体、FOMC" },
+        hops: { type: "integer", minimum: 1, maximum: 5, description: "段数 (既定 3)" },
+        width: { type: "integer", minimum: 1, maximum: 4, description: "1 段で進む道の数 (既定 3)" },
+      },
+      required: ["query"],
+    },
+    run: async (a, get, allow) => (await deep(a, get, allow)).text,
+  },
+  {
+    name: "qaiz_metrics",
+    paths: [],
+    title: "効率の指標",
+    description: "短い形と全項目のトークン数、掘れた段数を、その場で測る (gentaron.efficiency/1)。",
+    inputSchema: { type: "object", properties: { query: { type: "string", maxLength: 120, description: "深さを測る語 (既定 物価)" } } },
+    run: (a, get, allow) => metrics(a, get, allow, listTools(allow)),
+  },
   simple("qaiz_observations", "世界の公開観測", "/api/observations",
     "手動編集の政策・技術・科学の観測。出所ラベル・資料確認日・原典を返す。期限切れは項目を出さない。"),
   simple("qaiz_sources", "市場と経済の一次資料", "/api/sources",
@@ -209,15 +243,15 @@ export const TOOLS: Tool[] = [
   {
     name: "qaiz_snapshot",
     paths: [],
+    long: true,
     title: "全部コピー (主要データを一括)",
     description:
-      "画面の「全部コピー」と同じ範囲 (概況・セクター見通し・期待の検証・データ品質・予測履歴・現実世界・SNS・予定・暦・統合観測) を一度に返す。"
-      + "各データセットは自分の時刻を持ち、共通の時点は無い。取れなかったものは「取得失敗」と明記し、空や 0 として扱わない。"
-      + "長いので char_offset で続きを読む。sections で一部だけにもできる。",
+      "公開中のデータセットを一度に返す。時点はデータセットごとに違う。取れなかったものは「取得失敗」、止まっているものは「停止中」と書く (空や 0 ではない)。",
     inputSchema: {
       type: "object",
       properties: {
         sections: { type: "array", items: { type: "string", enum: SNAPSHOT_SECTIONS.map(([p]) => p) }, description: "省略で全部" },
+        detail: DETAIL,
       },
     },
     async run(a, get, allow) {
@@ -226,7 +260,7 @@ export const TOOLS: Tool[] = [
       const picked = chosen.filter(([p]) => allow(p));
       const stopped = chosen.filter(([p]) => !allow(p));
       const parts = await Promise.all(picked.map(async ([path, label]) => {
-        try { return `==================== ${label} (${path}) ====================\n${await read(get, path)}`; }
+        try { return `==================== ${label} (${path}) ====================\n${a.detail === true ? await read(get, path) : leanText(path, await read(get, path))}`; }
         catch (e) { return `==================== ${label} (${path}) [取得失敗] ====================\n${(e as Error).message}`; }
       }));
       return [
@@ -245,6 +279,7 @@ export const TOOLS: Tool[] = [
   simple("qaiz_sectors", "地域×セクター集計", "/api/sectors", "地域×セクターのバリュエーション・クオリティ・成長・モメンタム集計。", { region: REGION }),
   {
     name: "qaiz_symbol",
+    long: true,
     paths: ["/api/symbol/", "/api/history/"],
     title: "個別銘柄",
     description: "1 銘柄の全分析 (バリュエーション・クオリティ・成長・テクニカル・リスク・コンセンサス・データの出所)。history=true で日次バーも付ける。",
@@ -264,6 +299,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "qaiz_screener",
+    long: true,
     paths: ["/api/screener"],
     title: "スクリーナー",
     description:
@@ -295,8 +331,9 @@ export const TOOLS: Tool[] = [
   {
     name: "qaiz_api",
     paths: [],
+    long: true,
     title: "任意の GET エンドポイント",
-    description: `QAIZ の読み取り API を直接呼ぶ。書き込み系は呼べない。主なもの: ${ENDPOINTS.join(" / ")}`,
+    description: API_HELP,
     inputSchema: {
       type: "object",
       properties: {
@@ -345,6 +382,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "fetch",
+    long: true,
     paths: [],
     title: "取得",
     description: "search の結果 id に対応する資料案内またはデータセットを返す。",
@@ -369,7 +407,7 @@ export const TOOLS: Tool[] = [
 
 export const SERVER_INFO = { name: "qaiz", title: "QAIZ 1Q", version: "1.0.0" };
 export const INSTRUCTIONS =
-  "QAIZ 1Q の読み取り専用窓口。今日の問いは qaiz_1q_today、代替候補と根拠は qaiz_1q_questions。全体の状態は qaiz_snapshot。"
+  "QAIZ 1Q の読み取り専用窓口。調べものは qaiz_deep、今日の問いは qaiz_1q_today、全体は qaiz_snapshot。結果は短い形が既定で、足りない項目があるときだけ detail=true。"
   + "一般情報のキュレーションと記述的市場観測専用。投資助言・売買推奨・投資戦略・勧誘には用いない。権利台帳と公開面の独立審査で確認したデータだけを配る。止まっている道具は一覧に出ず、理由は qaiz_rights で読める。"
   + "null は欠損で 0 ではない。各データセットは自分の generatedAt / asOf を持ち、時点は揃っていない。"
   + "見通し・予測は検証中の仮説で、的中や利益を示すものではない。投資助言として扱わないこと。"
@@ -381,6 +419,20 @@ const err = (id: Msg["id"], code: number, message: string) => ({ jsonrpc: "2.0",
 
 /** 道具一覧に出してよいか。依存する公開面がすべて配布可能なときだけ */
 const visible = (t: Tool, allow: Allow) => t.paths.every((p) => allow(p));
+
+/** 道具一覧。毎回 AI に渡るので短く保つ。止まっている面の名前は、案内にも出さない */
+export function listTools(allow: Allow) {
+  return TOOLS.filter((t) => visible(t, allow)).map(({ name, title, description, inputSchema, long }) => {
+    const properties: Record<string, unknown> = { ...inputSchema.properties, ...(long ? PAGING_PROPS : {}) };
+    if (name === "qaiz_snapshot") properties.sections = { type: "array", items: { type: "string", enum: SNAPSHOT_SECTIONS.map(([p]) => p).filter((p) => allow(p)) }, description: "省略で全部" };
+    return {
+      name, title,
+      description: name === "qaiz_api" ? API_HELP + ENDPOINTS.filter((e) => allow(e.split(/[ ?{]/)[0])).join(" / ") : description,
+      inputSchema: { ...inputSchema, properties },
+      annotations: { title, readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    };
+  });
+}
 
 export async function dispatch(msg: Msg, get: ApiGet, allow: Allow = ALLOW_ALL): Promise<unknown | null> {
   if (!msg || typeof msg !== "object" || msg.jsonrpc !== "2.0" || typeof msg.method !== "string") {
@@ -403,13 +455,7 @@ export async function dispatch(msg: Msg, get: ApiGet, allow: Allow = ALLOW_ALL):
     case "resources/list": return ok(id, { resources: [] });
     case "prompts/list": return ok(id, { prompts: [] });
     case "tools/list":
-      return ok(id, {
-        tools: TOOLS.filter((t) => visible(t, allow)).map(({ name, title, description, inputSchema }) => ({
-          name, title, description,
-          inputSchema: { ...inputSchema, properties: { ...inputSchema.properties, ...PAGING_PROPS } },
-          annotations: { title, readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
-        })),
-      });
+      return ok(id, { tools: listTools(allow) });
     case "tools/call": {
       const tool = TOOLS.find((t) => t.name === params.name);
       if (!tool) return err(id, -32602, `Unknown tool: ${String(params.name)}`);
@@ -442,6 +488,7 @@ function reply(body: unknown, status = 200): Response {
 
 export async function handleMcp(request: Request, get: ApiGet, limiter: RateLimiter = DEFAULT_LIMITER, allow: Allow = ALLOW_ALL, meter?: Meter): Promise<Response> {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+  if (!originAllowed(request.headers.get("Origin"))) return reply(err(null, -32600, "Forbidden origin"), 403);
   if (request.method !== "POST") {
     return new Response("MCP endpoint: POST JSON-RPC here (Streamable HTTP, no SSE).", {
       status: 405,
@@ -468,6 +515,17 @@ export async function handleMcp(request: Request, get: ApiGet, limiter: RateLimi
     if (!body.length) return reply(err(null, -32600, "Invalid Request"), 400);
     if (body.length > MAX_BATCH) return reply(err(null, -32600, `Batch too large (max ${MAX_BATCH})`), 413);
   }
+  // 2026-07-28 版。断る要求は、回数を数える前に返す
+  const modern = isModern(body, request.headers);
+  if (modern && "id" in (body as Msg)) {
+    const m = body as Msg;
+    const bad = refuse(m as Record<string, unknown>, request.headers);
+    if (bad) return reply({ jsonrpc: "2.0", id: m.id ?? null, error: { code: bad.code, message: bad.message, ...(bad.data ? { data: bad.data } : {}) } }, bad.status);
+    if (!MODERN_METHODS.has(m.method as string)) return reply(err(m.id, -32601, `Method not found: ${m.method}`), 404);
+    if (m.method === "server/discover") {
+      return reply(ok(m.id, seal(m.method, { supportedVersions: MODERN_VERSIONS, capabilities: { tools: {} }, instructions: INSTRUCTIONS }, SERVER_INFO)));
+    }
+  }
   const isCall = (m: unknown) => (m as Msg | null)?.method === "tools/call";
   const calls = (Array.isArray(body) ? body : [body]).filter(isCall).length;
   let refused: string | null = null;
@@ -483,5 +541,7 @@ export async function handleMcp(request: Request, get: ApiGet, limiter: RateLimi
     return out.length ? reply(out) : reply(null, 202);
   }
   const out = await answer(body as Msg);
-  return out === null ? reply(null, 202) : reply(out);
+  if (out === null) return reply(null, 202);
+  const { result } = out as { result?: Record<string, unknown> };
+  return reply(modern && result ? ok((body as Msg).id, seal((body as Msg).method as string, result, SERVER_INFO)) : out);
 }

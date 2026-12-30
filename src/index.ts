@@ -1040,7 +1040,8 @@ const REFRESH_COLLECTORS: Record<string, "pipeline" | "physical"> = {
 async function route(request: Request, env: Env, ctx: ExecutionContext, use: "publish" | "mcp" = "publish"): Promise<Response> {
     const url = new URL(request.url);
 
-    if (request.method === "OPTIONS") {
+    // MCP は許すヘッダーが違うので、下の専用の窓口が答える
+    if (request.method === "OPTIONS" && url.pathname !== "/api/mcp") {
       return new Response(null, {
         status: 204,
         headers: {
