@@ -60,6 +60,9 @@ new_sqlite_classes = ["AnalyticsStore"]
 crons = ["*/15 * * * *", "23 */3 * * *"]
 
 [vars]
+# 回数券の受取先 (Base の USDC)。公開アドレスで秘密ではない。CDP_API_KEY_ID / CDP_API_KEY_SECRET は secret に入れる
+X402_PAY_TO = "0xC985000861C0cC9EfC0D81c7bE24232CC5B8Def1"
+
 # センチメント分析に使うモデル (Workers AI / Meta Llama)
 SENTIMENT_MODEL = "@cf/meta/llama-3.1-8b-instruct"
 

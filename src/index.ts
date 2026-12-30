@@ -54,8 +54,11 @@ import { kvGet } from "./storage.ts";
 
 import { capture as captureWorldField, current as currentWorldField, history as worldFieldHistory } from "./worldfield/archive.ts";
 import { captureFX, fxDesk, parseFXQuery } from "./fx/desk.ts";
-import { handleMcp } from "./mcp.ts";
+import { RateLimiter, handleMcp } from "./mcp.ts";
 import { identify, spend, unauthorized } from "./mcp-access.ts";
+import { drawPass, handlePass } from "./pay/pass.ts";
+import { FAST_PREFIX, FAST_TTL, NotFound, loadFact, parseItem } from "./fast/facts.ts";
+import type { Kind } from "./fast/facts.ts";
 import { buildQuestionDocument } from "./one-question/index.ts";
 import { aiAllowed, blockedResponse, collectorAllowed, compliancePayload, decide } from "./compliance/rights.ts";
 import { installEgressGuard } from "./compliance/egress.ts";
@@ -261,6 +264,30 @@ async function handleApi(
   url: URL
 ): Promise<Response> {
   const path = url.pathname;
+
+  if (path.startsWith(FAST_PREFIX)) {
+    if (request.method !== "GET") return json({ error: "GET only" }, 405);
+    let kind: Kind, name: string, version: string | null = null;
+    try {
+      const [head, ...rest] = path.slice(FAST_PREFIX.length).split("/");
+      kind = head as Kind;
+      if (kind === "osv") {
+        const item = parseItem(`${rest[0]}:${decodeURIComponent(rest[1] ?? "")}@${url.searchParams.get("version") ?? ""}`);
+        if (item.kind === "eol") throw new Error("osv は npm か pypi");
+        [name, version] = [`${item.kind}/${item.name}`, item.version];
+      } else {
+        const item = parseItem(`${kind}:${decodeURIComponent(rest.join("/"))}`);
+        if (item.version) throw new Error("版は付けない");
+        name = item.name;
+      }
+    } catch (e) { return json({ error: (e as Error).message }, 400); }
+    // 鍵は読み取った値だけから作る。余計なクエリを付けても、外部への取得は増えない
+    const key = new Request(`${url.origin}${FAST_PREFIX}${kind}/${encodeURIComponent(name)}${version ? `?version=${encodeURIComponent(version)}` : ""}`);
+    return cached(key, ctx, FAST_TTL[kind], async () => {
+      try { return json(await loadFact(kind, name, version), 200, FAST_TTL[kind]); }
+      catch (e) { return e instanceof NotFound ? json({ error: "not found" }, 404) : json({ error: "source unavailable" }, 502); }
+    });
+  }
 
   if (path === "/api/observations") {
     if (request.method !== "GET") return json({ error: "GET only" }, 405);
@@ -1031,6 +1058,9 @@ function guardEnv(env: Env): Env {
   return { ...env, AI: blockedAi };
 }
 
+/** 券の窓口: 接続元ごとに瞬間 10 回、以後 10 秒に 1 回 */
+const PASS_LIMITER = new RateLimiter(10, 0.1);
+
 /** 手動更新の窓口と、その窓口が動かす収集の仕事 */
 const REFRESH_COLLECTORS: Record<string, "pipeline" | "physical"> = {
   "/api/refresh": "pipeline",
@@ -1041,6 +1071,10 @@ async function route(request: Request, env: Env, ctx: ExecutionContext, use: "pu
     const url = new URL(request.url);
 
     // MCP は許すヘッダーが違うので、下の専用の窓口が答える
+    if (url.pathname === "/api/pass") {
+      if (!PASS_LIMITER.take(request.headers.get("CF-Connecting-IP") ?? "unknown")) return json({ error: "too many requests", charged: false }, 429);
+      return handlePass(request, env);
+    }
     if (request.method === "OPTIONS" && url.pathname !== "/api/mcp") {
       return new Response(null, {
         status: 204,
@@ -1063,9 +1097,13 @@ async function route(request: Request, env: Env, ctx: ExecutionContext, use: "pu
         undefined,
         (p) => decide(p, "mcp").allowed,
         async (calls) => {
+          if (caller?.id === "pass") {
+            const d = await drawPass(env, caller.key!, calls);
+            return d.ok ? null : `回数券${d.reason === "expired" ? "の期限が切れています" : `の残り (${d.left} 回) が足りません`}。新しい券は ${url.origin}/pass`;
+          }
           if (!caller || caller.limit === null) return null;
           const use = await spend(env, caller, calls);
-          return use.ok ? null : `今月の無料枠 (${use.limit} 回) を使い切りました。毎月 1 日 09:00 (日本時間) に戻ります。`;
+          return use.ok ? null : `今月の無料枠 (${use.limit} 回) を使い切りました。毎月 1 日 09:00 (日本時間) に戻ります。続けて使うなら回数券: ${url.origin}/pass`;
         },
       );
     }
@@ -1087,6 +1125,8 @@ async function route(request: Request, env: Env, ctx: ExecutionContext, use: "pu
       } else {
         const d = decide(url.pathname, use);
         if (!d.allowed) return blockedResponse(d);
+        // 事実の 1 行回答は MCP の利用者向け。素の URL では配らない
+        if (use === "publish" && url.pathname.startsWith(FAST_PREFIX)) return json({ error: "MCP の qaiz_fast から使う", start: "/pass" }, 403);
       }
       try {
         const res = await handleApi(request, env, ctx, url);

@@ -1,7 +1,7 @@
 {
   "schema": "qaiz.data-rights/1",
   "policy": "deny-by-default",
-  "updatedAt": "2026-12-29",
+  "updatedAt": "2026-12-30",
   "howToClear": "所有者 (人間) が規約・契約・書面の許諾を読み、licenseStatus を cleared にし、reviewer・reviewedAt・evidence (規約の URL と確認日、契約番号など) を埋める。AI やスクリプトが cleared にしてはならない。automatedAccess / commercialUse / redistribution / mcpDistribution はそれぞれ allowed にしたものだけが有効になる。",
   "statuses": {
     "cleared": "所有者が許諾を確認済み",
@@ -302,6 +302,41 @@
       "reviewedAt": null,
       "evidence": [],
       "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/fast/npm/": {
+      "status": "unverified",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "npm の最新版を 1 行の事実と出典 URL で返す。MCP だけで配る。本文・個人情報は含めない。所有者の審査待ち。"
+    },
+    "public-curation:/api/fast/pypi/": {
+      "status": "unverified",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "PyPI の最新版を 1 行の事実と出典 URL で返す。MCP だけで配る。本文・個人情報は含めない。所有者の審査待ち。"
+    },
+    "public-curation:/api/fast/eol/": {
+      "status": "unverified",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "サポート終了日を 1 行の事実と出典 URL で返す。MCP だけで配る。本文・個人情報は含めない。所有者の審査待ち。"
+    },
+    "public-curation:/api/fast/osv/": {
+      "status": "unverified",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "登録された不具合を 1 行の事実と出典 URL で返す。MCP だけで配る。本文・個人情報は含めない。所有者の審査待ち。"
+    },
+    "commerce:mcp-passes": {
+      "status": "unverified",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "MCP の回数券 (100 回 1 USDC、Base の x402)。所有者が次を確かめて cleared にするまで売らない: 就労資格と雇用契約の上で副収入を得てよいこと / 事業登録と税 / 暗号資産での代金受け取りの規制 / 販売者の表示・規約・返金 / 決済事業者と置き場所の規約 / 売る中身の出所の許諾。"
     }
   },
   "sources": [
@@ -1069,8 +1104,13 @@
       "id": "ecb-reference-rates",
       "name": "ECB euro foreign exchange reference rates",
       "category": "fx-reference",
-      "hosts": ["data-api.ecb.europa.eu"],
-      "usedFor": ["reference-rates", "reference-rates-history"],
+      "hosts": [
+        "data-api.ecb.europa.eu"
+      ],
+      "usedFor": [
+        "reference-rates",
+        "reference-rates-history"
+      ],
       "licenseStatus": "unverified",
       "automatedAccess": "unknown",
       "commercialUse": "unknown",
@@ -1082,6 +1122,94 @@
       "reviewer": null,
       "evidence": [],
       "notes": "候補: EXRのEUR基準5通貨のみ。ECBの出典表示・正確な転載・第三者データ例外・有料頒布条件と、API利用、15分キャッシュ、変化率の計算、再配布を所有者が確認するまで取得停止。"
+    },
+    {
+      "id": "npm-registry",
+      "name": "npm Public Registry",
+      "category": "software-facts",
+      "hosts": [
+        "registry.npmjs.org"
+      ],
+      "usedFor": [
+        "fast-facts"
+      ],
+      "licenseStatus": "unverified",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": false,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "調査 2026-12-30 (https://docs.npmjs.com/policies/open-source-terms): 公開 API での取得・複製と、事業目的の利用を認める記述あり。月 500 万回は過大とされる。安全情報 (audit) を他人に提供することは禁止なので使わない。版番号などの再配布・有料提供を直接書いた条項は見つからない。使うのは版・ライセンス名・engines・非推奨の文だけ。作者名やメールは取り出さない。所有者の確認待ち。"
+    },
+    {
+      "id": "pypi",
+      "name": "Python Package Index (JSON API)",
+      "category": "software-facts",
+      "hosts": [
+        "pypi.org"
+      ],
+      "usedFor": [
+        "fast-facts"
+      ],
+      "licenseStatus": "unverified",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": false,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "調査 2026-12-30 (https://policies.python.org/pypi.org/Terms-of-Service/): API の過大な利用と、利用者の個人情報の販売を禁止。版などの事実の商用利用・再配布は、直接の記述が見つからない。使うのは版・requires-python・ライセンス名だけ。作者名やメールは取り出さない。所有者の確認待ち。"
+    },
+    {
+      "id": "endoflife-date",
+      "name": "endoflife.date API v1",
+      "category": "software-facts",
+      "hosts": [
+        "endoflife.date"
+      ],
+      "usedFor": [
+        "fast-facts"
+      ],
+      "licenseStatus": "unverified",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": "endoflife.date contributors (MIT)",
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "調査 2026-12-30: リポジトリの LICENSE は MIT (使用・再配布・販売を許す)。著作権表示の維持が条件なので出典 URL を各行に付け、/pass に表示する。所有者の確認待ち。"
+    },
+    {
+      "id": "osv-dev",
+      "name": "OSV.dev (npm・PyPI の範囲だけ)",
+      "category": "software-facts",
+      "hosts": [
+        "api.osv.dev"
+      ],
+      "usedFor": [
+        "fast-facts"
+      ],
+      "licenseStatus": "unverified",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": "OSV.dev / GitHub Advisory Database・PyPA Advisory Database (CC BY 4.0)・OpenSSF Malicious Packages (Apache 2.0)",
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "調査 2026-12-30 (https://google.github.io/osv.dev/data/ と /faq/): npm と PyPI の元データは CC BY 4.0 と Apache 2.0。商用可、出典表示が条件。回数制限なしと記載。Ubuntu (CC BY-SA) や Chainguard (NC-ND) など条件の違う元データは使わない。所有者の確認待ち。"
     }
   ]
 }

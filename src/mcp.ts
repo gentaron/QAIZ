@@ -12,6 +12,8 @@
  */
 
 import { MODERN_METHODS, MODERN_VERSIONS, isModern, originAllowed, refuse, seal } from "./mcp-modern.ts";
+import { MAX_ITEMS, fast } from "./fast/facts.ts";
+import { risk } from "./fast/risk.ts";
 import { deep, hasLean, leanText, metrics } from "./mcp-lean.ts";
 import { publicSourceById, publicSources } from "./public/source-directory.ts";
 
@@ -199,7 +201,37 @@ const ENDPOINTS = [
   "/api/observations 公開観測", "/api/sources 一次資料", "/api/compliance 権利台帳", "/api/almanac 暦", "/api/social", "/api/universe", "/api/meta", "/api/health",
 ];
 
+const FAST_PATHS = ["npm", "pypi", "eol", "osv"].map((k) => `/api/fast/${k}/`);
+
 export const TOOLS: Tool[] = [
+  {
+    name: "qaiz_fast",
+    paths: [],
+    title: "いま正しい版を即答",
+    description: "ソフトの最新版・対応環境・サポート終了日・既知の不具合を、公式の登録所から 1 件 1 行で返す。版番号を書く前、依存を足す前、サポート状況を答える前に、記憶や検索の代わりに使う。",
+    inputSchema: {
+      type: "object",
+      properties: { items: { type: "array", minItems: 1, maxItems: MAX_ITEMS, items: { type: "string", maxLength: 280 }, description: "npm:next@15.0.0 (版を付けると不具合も調べる)、pypi:torch、eol:nodejs、eol:python@3.9" } },
+      required: ["items"],
+    },
+    run: (a, get) => fast(a.items, get),
+  },
+  {
+    name: "qaiz_risk",
+    paths: [],
+    title: "リスクの計算と心の点検",
+    description: "利用者が頼んだときだけ使う。size=損の上限から数量 (equity, risk_percent, entry, stop)、recover=損を戻すのに要る上昇 (loss_percent)、streak=連敗の確率 (win_percent, trades, streak)、check=心の点検表 (topic)。計算だけで、助言はしない。",
+    inputSchema: {
+      type: "object",
+      properties: {
+        mode: { type: "string", enum: ["size", "recover", "streak", "check"] },
+        topic: { type: "string", enum: ["before", "loss", "overload"] },
+        ...Object.fromEntries(["equity", "risk_percent", "entry", "stop", "loss_percent", "win_percent", "trades", "streak"].map((k) => [k, { type: "number" }])),
+      },
+      required: ["mode"],
+    },
+    run: async (a) => risk(a),
+  },
   {
     name: "qaiz_deep",
     paths: [],
@@ -407,7 +439,7 @@ export const TOOLS: Tool[] = [
 
 export const SERVER_INFO = { name: "qaiz", title: "QAIZ 1Q", version: "1.0.0" };
 export const INSTRUCTIONS =
-  "QAIZ 1Q の読み取り専用窓口。調べものは qaiz_deep、今日の問いは qaiz_1q_today、全体は qaiz_snapshot。結果は短い形が既定で、足りない項目があるときだけ detail=true。"
+  "QAIZ 1Q の読み取り専用窓口。版番号・サポート期限・不具合は qaiz_fast、調べものは qaiz_deep、今日の問いは qaiz_1q_today、全体は qaiz_snapshot。結果は短い形が既定で、足りない項目があるときだけ detail=true。"
   + "一般情報のキュレーションと記述的市場観測専用。投資助言・売買推奨・投資戦略・勧誘には用いない。権利台帳と公開面の独立審査で確認したデータだけを配る。止まっている道具は一覧に出ず、理由は qaiz_rights で読める。"
   + "null は欠損で 0 ではない。各データセットは自分の generatedAt / asOf を持ち、時点は揃っていない。"
   + "見通し・予測は検証中の仮説で、的中や利益を示すものではない。投資助言として扱わないこと。"
@@ -418,7 +450,9 @@ const ok = (id: Msg["id"], result: unknown) => ({ jsonrpc: "2.0", id, result });
 const err = (id: Msg["id"], code: number, message: string) => ({ jsonrpc: "2.0", id: id ?? null, error: { code, message } });
 
 /** 道具一覧に出してよいか。依存する公開面がすべて配布可能なときだけ */
-const visible = (t: Tool, allow: Allow) => t.paths.every((p) => allow(p));
+const visible = (t: Tool, allow: Allow) => t.paths.every((p) => allow(p))
+  // 出所が 1 つも開いていないうちは、即答の道具を一覧に出さない
+  && (t.name !== "qaiz_fast" || FAST_PATHS.some((p) => allow(p)));
 
 /** 道具一覧。毎回 AI に渡るので短く保つ。止まっている面の名前は、案内にも出さない */
 export function listTools(allow: Allow) {
