@@ -12,7 +12,8 @@
   --g:max(18px,env(safe-area-inset-left),env(safe-area-inset-right));
 }
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0b1a33;--sheet:#12264a;--ink:#f2e8d5;--sub:#b9c4d6;--line:#2f4a78;--blue:#9bbdff;--tint:#19315c;--plot-future:#5975b3;--plot-grid:#2f4a78}}
-:root:has(.lab){color-scheme:dark;--bg:#14050a;--sheet:#210a12;--ink:#f6f1ee;--sub:#c9b0b5;--line:#4a2430;--blue:#ff8b9b;--tint:#2b0d17}
+:root:has(.lab){--bg:#faf6f1;--sheet:#fff;--ink:#24090f;--sub:#6b4a51;--line:#e2d3cd;--blue:#b3112a;--red:#cf1631}
+@media(prefers-color-scheme:dark){:root:has(.lab){--bg:#1a070c;--sheet:#260c13;--ink:#f8efe9;--sub:#cdb3b4;--line:#4a2430;--blue:#ff9aa6;--red:#ff4a5f}}
 
 /* ページ移動: 上の帯は動かさず、中身だけを短く入れ替える */
 @view-transition{navigation:auto}
@@ -35,12 +36,12 @@ img,canvas,iframe{max-width:100%}
 .hq{position:sticky;top:0;z-index:20;view-transition-name:hq;background:var(--bar);color:var(--on-bar);padding-top:env(safe-area-inset-top)}
 .hq-row{display:flex;height:56px;max-width:1080px;margin:0 auto}
 .hq a{display:flex;align-items:center;justify-content:center;color:inherit;text-decoration:none;white-space:nowrap}
-.hq-mark{flex:0 0 84px;background:var(--red);font:900 20px/1 var(--lat);font-stretch:112%;letter-spacing:-.01em}
+.hq-mark{flex:0 0 84px;background:#ff1f3d;font:900 20px/1 var(--lat);font-stretch:112%;letter-spacing:-.01em}
 .hq .hq-mark{color:#fff}
 .hq nav{display:flex;flex:1;min-width:0}
 .hq nav a{position:relative;flex:1 1 auto;padding:0 4px;font-size:13px;font-weight:700;opacity:.78}
 .hq nav a[aria-current]{opacity:1}
-.hq nav a[aria-current]::after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:4px;background:var(--red);view-transition-name:here}
+.hq nav a[aria-current]::after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:4px;background:#ff1f3d;view-transition-name:here}
 .hq a:focus-visible{outline-color:#fff;outline-offset:-5px}
 @media(min-width:720px){.hq nav{justify-content:flex-end}.hq nav a{flex:0 0 116px;font-size:15px}}
 @media(hover:hover){.hq nav a:hover{opacity:1}}
@@ -204,32 +205,30 @@ dialog textarea{width:100%;margin:10px 0;font:16px/1.6 var(--jp)}
 .synthesis,.closing{margin-top:56px}
 .closing-line{font-size:1.25rem;font-weight:900;line-height:1.7}
 
-/* ラボ */
-.lab main{max-width:none;padding:0}
-.wrap{max-width:1080px;margin:0 auto;padding:0 var(--g)}
-.lab-hero{position:relative;height:calc(100vh - 56px);height:calc(100svh - 56px);min-height:520px;max-height:860px;overflow:hidden;background:radial-gradient(120% 80% at 70% 25%,#3a0713 0%,#14050a 62%)}
-.lab-hero canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
-.lab-hero .copy{position:absolute;inset:auto 0 9%;pointer-events:none}
-.lab-hero h1{font:900 clamp(2.3rem,10.5vw,5.6rem)/1 var(--lat);font-stretch:112%;letter-spacing:-.02em}
-.lab-hero p{max-width:34em;margin:16px 0 0;color:var(--sub)}
-.say{padding-block:96px}
-.say p{margin:0;font-size:clamp(1.7rem,7vw,3.4rem);font-weight:900;line-height:1.5;text-wrap:pretty;word-break:auto-phrase}
-.say em{font-style:normal;color:var(--red)}
-.say small{display:block;max-width:38em;margin-top:28px;font-size:1rem;color:var(--sub)}
-.project{padding-block:64px}
-.project h2{font:900 clamp(3rem,15vw,7.5rem)/.95 var(--lat);font-stretch:112%;letter-spacing:-.03em}
-.project h3{margin-top:18px;font-size:1.3rem}
-.project p{max-width:36em}
-.project a{display:inline-flex;align-items:center;min-height:50px;margin-top:8px;padding:0 22px;font-weight:900;text-decoration:none}
-.project.red{background:var(--red);color:#1d0208}.project.red a{background:#1d0208;color:#fff}
-.project.paper{background:#f6f1ee;color:#1d0b10}.project.paper a{background:#1d0b10;color:#fff}
-.project.dark{background:#000}
-.themes{padding-block:96px 0}.themes ul{list-style:none;margin:20px 0 0;padding:0}
-.themes li{padding:14px 0;border-top:1px solid var(--line);font-size:clamp(1.25rem,5vw,2.2rem);font-weight:900;line-height:1.4}
-.years{padding-block:96px}.years article{padding:26px 0;border-top:1px solid var(--line)}
-.years h3{font-size:1.3rem}.years p{max-width:36em;margin:6px 0 0;color:var(--sub)}
-.years .num{display:block;margin-bottom:10px;font-size:clamp(4rem,21vw,8rem);color:var(--red)}
-@media(min-width:720px){.years article{display:grid;grid-template-columns:320px 1fr;align-items:end}}
+/* ラボ: 強い色は建物だけ。下は紙の上で静かに読ませる */
+.lab main{max-width:none;padding:0 0 72px}
+.wrap{max-width:1000px;margin:0 auto;padding:0 var(--g)}
+.lab-hero{height:58vh;height:58svh;min-height:380px;max-height:640px;overflow:hidden;background:#3a0710}
+.lab-hero canvas{display:block;width:100%;height:100%;touch-action:pan-y}
+.intro{padding:40px 0 8px}
+.intro h1{font:900 clamp(1.7rem,7.6vw,3.6rem)/1.05 var(--lat);font-stretch:104%;letter-spacing:-.025em}
+.intro .claim{margin:20px 0 0;max-width:24em;font-size:clamp(1.2rem,4.9vw,1.6rem);font-weight:700;line-height:1.65;text-wrap:pretty;word-break:auto-phrase}
+.intro p:last-child{max-width:38em;margin:16px 0 0;color:var(--sub)}
+.wrap section+section{margin-top:56px}
+.wrap h2{font-size:1.05rem;padding-bottom:12px;border-bottom:3px solid var(--red)}
+.work{padding:22px 0;border-bottom:1px solid var(--line)}
+.work h3{font:900 1.7rem/1.2 var(--lat);letter-spacing:-.02em}
+.work p{margin:8px 0 0;max-width:36em}
+.work .go{display:flex;flex-wrap:wrap;gap:0 24px;margin-top:4px}
+.work .go a{display:inline-flex;align-items:center;min-height:46px;font-weight:700}
+.themes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:0 40px;margin:8px 0 0;padding:0;list-style:none}
+.themes li{padding:11px 0;border-bottom:1px solid var(--line)}
+.years{display:grid;grid-template-columns:4.2rem minmax(0,1fr);margin:0}
+.years dt,.years dd{margin:0;padding:18px 0;border-bottom:1px solid var(--line)}
+.years dt{font:900 1.35rem/1.3 var(--lat);color:var(--red);font-variant-numeric:tabular-nums}
+.years dd b{display:block}
+.fine{margin-top:40px;max-width:48em}
+@media(min-width:720px){.intro{padding-top:64px}.wrap section+section{margin-top:80px}.work{display:grid;grid-template-columns:300px 1fr;gap:0 40px;padding:30px 0}.work p:first-child{margin-top:4px}.years{grid-template-columns:340px 1fr}}
 
 /* 下の帯も全ページ共通 */
 .foot{background:var(--bar);color:#c9b0b5;font-size:.86rem;padding-bottom:env(safe-area-inset-bottom)}
