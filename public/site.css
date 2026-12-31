@@ -189,6 +189,20 @@ dialog textarea{width:100%;margin:10px 0;font:16px/1.6 var(--jp)}
 #wallet-close{width:100%}
 .on-desk{display:none!important}
 @media(hover:hover) and (pointer:fine){.on-desk{display:flex!important}p.on-desk{display:block!important}.on-phone{display:none!important}}
+.jump a{display:inline-flex;align-items:center;min-height:54px;padding:0 24px;background:#1747b8;color:#fff;font-weight:900;text-decoration:none}
+.why{margin-top:48px}.why h2{font-size:clamp(2rem,8.6vw,3.4rem);line-height:1.2;letter-spacing:-.02em}
+.big{max-width:28em!important;font-size:clamp(1.2rem,4.9vw,1.5rem);font-weight:700;line-height:1.7;text-wrap:pretty}.why>p{max-width:42em}
+.proof{display:grid;gap:12px;margin:28px 0 8px}
+.ask{justify-self:end;max-width:22em;margin:0;padding:12px 18px;background:var(--ink);color:var(--bg);font-weight:700;border-radius:18px 18px 3px 18px}
+.ans{padding:18px 20px}.ans h3{font-size:1rem}.ans p{margin:8px 0 0}
+.ans.old{border:2px dashed var(--sub);color:var(--sub)}
+.ans.new{background:#1747b8;color:#fff}.ans .fact{font-size:1.15rem;font-weight:700}.ans .num{display:block;margin:10px 0 12px;font-size:clamp(5rem,25vw,8rem)}
+.why .q{margin-top:44px;font-size:1.5rem}
+.diff{list-style:none;margin:12px 0 0;padding:0}.diff li{max-width:44em;padding:14px 0;border-top:1px solid var(--line)}.diff b{display:block;font-size:1.1rem}
+.can{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:32px 40px;margin-top:20px}.can h3{font-size:1.35rem}.can p{margin:8px 0}
+.can .say1{padding:10px 14px;background:var(--tint);font-weight:700;font-size:.95rem}
+.fit{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:8px 40px;margin:12px 0 0}
+@media(min-width:720px){.proof{grid-template-columns:1fr 1fr}.ask{grid-column:1/-1}}
 .guide{list-style:none;margin:8px 0 0;padding:0;counter-reset:g;max-width:none!important}
 .guide>li{position:relative;padding:26px 0 26px 58px;border-bottom:1px solid var(--line);counter-increment:g}
 .guide>li::before{content:counter(g);position:absolute;left:0;top:22px;width:40px;height:40px;display:grid;place-items:center;background:var(--blue);color:var(--bg);font:900 1.3rem/1 var(--lat)}
@@ -200,8 +214,6 @@ dialog textarea{width:100%;margin:10px 0;font:16px/1.6 var(--jp)}
 .guide .say{list-style:none;margin:12px 0;padding:0}.guide .say li{max-width:36em;margin:8px 0;padding:10px 14px;background:var(--tint);font-weight:700}
 .help{margin-top:8px}.help li b{display:block}
 @media(max-width:719px){.guide>li{padding-left:0}.guide>li::before{position:static;margin-bottom:12px}}
-.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:24px;margin:16px 0 0;padding:0;list-style:none;max-width:none!important}
-.tools b{display:block;font:900 1.3rem/1.4 var(--lat);color:var(--blue)}
 .calc output{display:block;min-height:1em;margin:8px 0;font:900 clamp(3.4rem,18vw,7rem)/1 var(--lat);font-stretch:88%;font-variant-numeric:tabular-nums}
 .calc input{width:100%;max-width:520px;height:46px;accent-color:var(--red)}
 .calc label{font-size:1rem;color:inherit;font-weight:700}
