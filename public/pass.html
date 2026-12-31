@@ -17,7 +17,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="/fonts/archivo-core.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/site.css?v=bd49dbb765">
+<link rel="stylesheet" href="/site.css?v=8059c9e821">
 <link rel="icon" type="image/png" sizes="64x64" href="/hrcl-mark-64.png">
 <link rel="apple-touch-icon" href="/hrcl-mark-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -40,7 +40,7 @@
 <div id="pass-result" hidden>
   <p><label for="pass-key">あなた専用の接続先。この URL を知っている人は誰でも使えます。画面を閉じる前に保存してください。</label></p>
   <p><input id="pass-key" type="text" readonly size="40"> <button id="pass-copy" type="button">コピー</button></p>
-  <p>Claude や ChatGPT のコネクタ設定に、この URL を貼り付けます。</p>
+  <p>次は<a href="#connect">つなぎ方</a>の2へ。この URL を AI に貼ります。</p>
 </div>
 <dialog id="wallet-sheet" class="sheet" aria-labelledby="wallet-title">
   <h2 id="wallet-title">どの財布で払いますか</h2>
@@ -54,12 +54,61 @@
   </div>
   <button id="wallet-close" type="button">閉じる</button>
 </dialog>
-<h2>つなぎ方</h2>
-<ol class="steps">
-  <li>回数券を買うと、あなた専用の接続URLが出ます。</li>
-  <li>そのURLを、AIのコネクタ設定に貼り付けます。</li>
-  <li>ふだんの言葉で頼みます。「Node.js 20のサポートはいつまで？ QAIZで調べて」</li>
+<h2 id="connect">つなぎ方</h2>
+<p>やることは3つ。買う、URLを貼る、話しかける。プログラミングは要りません。</p>
+<ol class="guide">
+<li>
+  <h3>買って、URLをコピーする</h3>
+  <p>支払いが終わると、このページに<b>あなた専用のURL</b>が出ます。「コピー」を押して、パスワード管理アプリやメモに貼って保存してください。</p>
+  <p>https から始まる、こんな形のURLです。</p>
+  <p class="shape">minaeureka.fyi/api/mcp?key=<i>あなた専用の文字</i></p>
+  <p class="small">このURLが利用券の代わりです。人に見せると、その人もあなたの回数を使えます。</p>
+</li>
+<li>
+  <h3>URLを、使っているAIに貼る</h3>
+  <p>最初の1回だけです。画面が大きいパソコンのブラウザが、いちばん迷いません。</p>
+  <div class="ais">
+    <section>
+      <h4>Claudeの場合</h4>
+      <ol>
+        <li><a href="https://claude.ai/customize/connectors" rel="noreferrer">Claudeのコネクタ画面</a>を開く<small>メニューからは Customize（カスタマイズ）→ Connectors（コネクタ）</small></li>
+        <li>「+ Add」（追加）を押し、「Add custom connector」（カスタムコネクタを追加）を選ぶ</li>
+        <li>URLの欄に、コピーしたURLを貼って「Continue」（続ける）を押す</li>
+        <li>名前を「QAIZ」にして、追加を終える</li>
+      </ol>
+      <p class="small">無料プランで追加できるカスタムコネクタは1つまでです。</p>
+    </section>
+    <section>
+      <h4>ChatGPTの場合</h4>
+      <ol>
+        <li>ブラウザで<a href="https://chatgpt.com/plugins" rel="noreferrer">ChatGPTのプラグイン画面</a>を開く</li>
+        <li>「+」を押し、「Add custom MCP server」を選ぶ</li>
+        <li>名前に「QAIZ」、Server URLの欄に、コピーしたURLを貼る</li>
+        <li>認証（Authentication）は「No authentication」（認証なし）を選ぶ</li>
+        <li>注意書きを読んで同意し、「Create as a plugin」を押す</li>
+      </ol>
+      <p class="small">プランや職場の設定によっては、この項目が出ません。</p>
+    </section>
+  </div>
+</li>
+<li>
+  <h3>ふだんの言葉で話しかける</h3>
+  <p>新しい会話を開いて、「QAIZで」と付けて頼みます。たとえば、</p>
+  <ul class="say">
+    <li>QAIZで、Node.js 20のサポートがいつまでか調べて</li>
+    <li>QAIZで、npmのlodash 4.17.20に登録されている不具合を調べて</li>
+    <li>QAIZで、来週の経済指標の発表予定を教えて</li>
+  </ul>
+  <p>使っていいか確認が出たら、許可してください。日付や不具合の番号が出典つきで返ってきたら、つながっています。</p>
+</li>
 </ol>
+<details class="help"><summary>うまくいかないとき</summary>
+<ul class="plain">
+  <li><b>URLが違うと言われる</b> 先頭の https から最後の文字まで、全部貼れているか確かめてください。<code>?key=</code> から後ろが欠けていることがよくあります。</li>
+  <li><b>AIがQAIZを使ってくれない</b> 会話の入力欄にあるメニューで、QAIZがオンになっているか見てください。頼むときに「QAIZを使って」と書くと確実です。</li>
+  <li><b>URLをなくした</b> 画面を閉じたあとに、もう一度表示することはできません。買ったらすぐ保存してください。</li>
+  <li><b>MetaMaskの中で買った</b> URLをコピーしてから、いつものブラウザに移って貼ってください。</li>
+</ul></details>
 <h2>できること</h2>
 <ul class="tools">
   <li><b>qaiz_fast</b>ソフトのサポート終了日と、npm・PyPIの部品のその版に登録された不具合。1回で20件まで。</li>

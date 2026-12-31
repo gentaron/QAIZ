@@ -189,7 +189,17 @@ dialog textarea{width:100%;margin:10px 0;font:16px/1.6 var(--jp)}
 #wallet-close{width:100%}
 .on-desk{display:none!important}
 @media(hover:hover) and (pointer:fine){.on-desk{display:flex!important}p.on-desk{display:block!important}.on-phone{display:none!important}}
-.steps{padding-left:1.4em;max-width:44em}.steps li{margin:12px 0;padding-left:4px}.steps li::marker{font:900 1.1em var(--lat);color:var(--red)}
+.guide{list-style:none;margin:8px 0 0;padding:0;counter-reset:g;max-width:none!important}
+.guide>li{position:relative;padding:26px 0 26px 58px;border-bottom:1px solid var(--line);counter-increment:g}
+.guide>li::before{content:counter(g);position:absolute;left:0;top:22px;width:40px;height:40px;display:grid;place-items:center;background:var(--blue);color:var(--bg);font:900 1.3rem/1 var(--lat)}
+.guide h3{font-size:1.25rem}.guide p{max-width:40em;margin:8px 0}
+.shape{padding:10px 12px;background:var(--sheet);border:1px solid var(--line);font:500 .84rem/1.6 ui-monospace,Menlo,Consolas,monospace}.shape i{font-style:normal;color:var(--red)}
+.ais{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px 32px;margin-top:16px}
+.ais section{padding:16px 18px;background:var(--sheet);border-top:4px solid var(--blue)}
+.ais h4{margin:0;font-size:1.1rem}.ais ol{margin:8px 0;padding-left:1.4em}.ais li{margin:10px 0}.ais li::marker{font-weight:900}.ais small{display:block;color:var(--sub)}
+.guide .say{list-style:none;margin:12px 0;padding:0}.guide .say li{max-width:36em;margin:8px 0;padding:10px 14px;background:var(--tint);font-weight:700}
+.help{margin-top:8px}.help li b{display:block}
+@media(max-width:719px){.guide>li{padding-left:0}.guide>li::before{position:static;margin-bottom:12px}}
 .tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:24px;margin:16px 0 0;padding:0;list-style:none;max-width:none!important}
 .tools b{display:block;font:900 1.3rem/1.4 var(--lat);color:var(--blue)}
 .calc output{display:block;min-height:1em;margin:8px 0;font:900 clamp(3.4rem,18vw,7rem)/1 var(--lat);font-stretch:88%;font-variant-numeric:tabular-nums}
