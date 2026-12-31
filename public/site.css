@@ -177,6 +177,17 @@ dialog textarea{width:100%;margin:10px 0;font:16px/1.6 var(--jp)}
 #pass-buy:disabled{opacity:1;background:transparent;border:2px solid rgba(255,255,255,.6);color:#fff}
 #pass-status{min-height:1.75em;margin-bottom:0}
 #pass-result{margin-top:24px;padding:18px 20px;border:3px solid var(--red)}#pass-key{width:100%;min-height:46px;margin-bottom:8px;padding:8px;font:14px ui-monospace,Menlo,monospace}
+.sheet{position:fixed;inset:auto 0 0;width:100%;max-width:560px;margin:0 auto;padding:24px 20px calc(20px + env(safe-area-inset-bottom));border:0;border-top:6px solid var(--red);animation:sheet .28s cubic-bezier(.2,.8,.2,1)}
+.sheet::backdrop{background:rgba(10,2,5,.6)}
+@keyframes sheet{from{transform:translateY(100%)}}
+@media(min-width:720px){.sheet{inset:0;margin:auto;height:fit-content}}
+.wallets{display:grid;gap:10px;margin:16px 0}.wallets:empty{display:none}
+.wallets :is(a,button){display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 16px;border:2px solid var(--ink);border-radius:3px;background:var(--bg);color:var(--ink);font:900 1.1rem var(--jp);text-align:left;text-decoration:none}
+.wallets small{margin-left:auto;white-space:nowrap;font-size:.82rem;font-weight:400;color:var(--sub)}
+.wallets img{width:36px;height:36px}.wallets p{margin:4px 0 0}
+#wallet-close{width:100%}
+.on-desk{display:none!important}
+@media(hover:hover) and (pointer:fine){.on-desk{display:flex!important}p.on-desk{display:block!important}.on-phone{display:none!important}}
 .steps{padding-left:1.4em;max-width:44em}.steps li{margin:12px 0;padding-left:4px}.steps li::marker{font:900 1.1em var(--lat);color:var(--red)}
 .tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:24px;margin:16px 0 0;padding:0;list-style:none;max-width:none!important}
 .tools b{display:block;font:900 1.3rem/1.4 var(--lat);color:var(--blue)}

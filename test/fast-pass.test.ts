@@ -24,6 +24,16 @@ function cleared(sell = true): RightsRegistry {
   if (sell) Object.assign(reg.features[FEATURE], ok, { status: "cleared" });
   return reg;
 }
+test("購入画面: 財布が無いときの行き先は、財布アプリでこの購入ページを開く正式な形だけ", () => {
+  const html = readFileSync(`${import.meta.dirname}/../public/pass.html`, "utf8");
+  const sheet = html.match(/<dialog id="wallet-sheet"[\s\S]*?<\/dialog>/)![0];
+  assert.deepEqual([...sheet.matchAll(/href="([^"]+)"/g)].map((m) => m[1]), [
+    "https://link.metamask.io/dapp/minaeureka.fyi/pass",
+    `https://go.cb-w.com/dapp?cb_url=${encodeURIComponent("https://minaeureka.fyi/pass")}`,
+    "https://metamask.io/download/",
+  ]);
+});
+
 /** 所有者が確認する前の台帳。出荷している台帳の状態に左右されず、関門を検査する */
 function unsold(): RightsRegistry {
   const reg = structuredClone(REGISTRY);
