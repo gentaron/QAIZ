@@ -53,7 +53,17 @@ if (typeof document !== "undefined") {
   const store = { get: () => { try { return sessionStorage.getItem("qaiz-pass"); } catch { return null; } }, set: (v) => { try { v ? sessionStorage.setItem("qaiz-pass", v) : sessionStorage.removeItem("qaiz-pass"); } catch { /* 使えない環境では覚えない */ } } };
   const button = $("pass-buy"), agree = $("pass-agree");
   let open = false;
-  const refresh = () => { button.disabled = !(open && agree.checked); };
+  // 財布は自分から名乗り出る (EIP-6963)。アプリ内ブラウザは window.ethereum だけのこともある
+  const found = new Map();
+  const wallets = () => found.size ? [...found.values()] : window.ethereum ? [{ info: { name: "財布" }, provider: window.ethereum }] : [];
+  // 財布が無い画面では、まずアプリへ案内する。同意は、実際に支払う画面で確かめる
+  const refresh = () => { button.disabled = !(open && (agree.checked || !wallets().length)); };
+  addEventListener("eip6963:announceProvider", ({ detail }) => { if (detail?.info?.uuid && detail.provider) { found.set(detail.info.uuid, detail); refresh(); } });
+  dispatchEvent(new Event("eip6963:requestProvider"));
+  addEventListener("ethereum#initialized", refresh, { once: true });
+  const sheet = $("wallet-sheet");
+  $("wallet-close").addEventListener("click", () => sheet.close());
+  sheet.addEventListener("click", (e) => { if (e.target === sheet) sheet.close(); });
   agree.addEventListener("change", refresh);
   fetch("/api/pass").then((r) => {
     open = r.status === 402;
@@ -61,12 +71,26 @@ if (typeof document !== "undefined") {
     if (!open) button.textContent = "販売準備中";
     refresh();
   }).catch(() => say("状態を確認できません。時間をおいて開き直してください。"));
-  button.addEventListener("click", async () => {
-    if (!window.ethereum) { say("財布が見つかりません。MetaMask などのアプリ内ブラウザで開いてください。"); return; }
+  button.addEventListener("click", () => {
+    const list = wallets();
+    if (list.length && !agree.checked) { refresh(); return; }
+    if (list.length === 1) { pay(list[0].provider); return; }
+    $("wallet-apps").hidden = list.length > 0;
+    $("wallet-found").replaceChildren(...list.map(({ info, provider }) => {
+      const row = document.createElement("button");
+      row.type = "button";
+      if (String(info.icon).startsWith("data:image/")) row.append(Object.assign(new Image(), { src: info.icon, alt: "" }));
+      row.append(info.name);
+      row.addEventListener("click", () => { sheet.close(); pay(provider); });
+      return row;
+    }));
+    sheet.showModal();
+  });
+  async function pay(wallet) {
     button.disabled = true;
     say("財布の画面を確認してください。");
     try {
-      const { status, body } = await buy(window.ethereum, (...a) => fetch(...a), store.get(), store.set);
+      const { status, body } = await buy(wallet, (...a) => fetch(...a), store.get(), store.set);
       if (status === 200) {
         store.set(null);
         $("pass-key").value = body.mcp;
@@ -78,6 +102,6 @@ if (typeof document !== "undefined") {
       say(body.charged === false ? `支払われていません (${body.error})。` : `確認が必要です。もう一度払わず、注文番号 ${body.order} を添えて連絡してください。同じボタンで、同じ支払いの受け取りをやり直せます。`);
     } catch (e) { say(e?.code === 4001 ? "取り消しました。支払われていません。" : `止まりました: ${e?.message ?? "不明"}`); }
     refresh();
-  });
+  }
   $("pass-copy").addEventListener("click", async () => { $("pass-key").select(); try { await navigator.clipboard.writeText($("pass-key").value); say("コピーしました。"); } catch { say("選択した URL をコピーしてください。"); } });
 }

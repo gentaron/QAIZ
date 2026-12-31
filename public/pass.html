@@ -17,12 +17,12 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="/fonts/archivo-core.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/site.css?v=6fbcef34ac">
+<link rel="stylesheet" href="/site.css?v=c3cee0aa31">
 <link rel="icon" type="image/png" sizes="64x64" href="/hrcl-mark-64.png">
 <link rel="apple-touch-icon" href="/hrcl-mark-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <script src="/site.js?v=de6992b5e1" defer></script>
-<script src="/pass.js?v=3a5a6e55df" type="module"></script>
+<script src="/pass.js?v=57c6cc1846" type="module"></script>
 </head>
 <body>
 <a class="skip" href="#content">本文へ</a>
@@ -42,6 +42,18 @@
   <p><input id="pass-key" type="text" readonly size="40"> <button id="pass-copy" type="button">コピー</button></p>
   <p>Claude や ChatGPT のコネクタ設定に、この URL を貼り付けます。</p>
 </div>
+<dialog id="wallet-sheet" class="sheet" aria-labelledby="wallet-title">
+  <h2 id="wallet-title">どの財布で払いますか</h2>
+  <div id="wallet-found" class="wallets"></div>
+  <div id="wallet-apps" class="wallets">
+    <a class="on-phone" href="https://link.metamask.io/dapp/minaeureka.fyi/pass">MetaMask<small>アプリを開く</small></a>
+    <a class="on-phone" href="https://go.cb-w.com/dapp?cb_url=https%3A%2F%2Fminaeureka.fyi%2Fpass">Base<small>旧 Coinbase Wallet・アプリを開く</small></a>
+    <a class="on-desk" href="https://metamask.io/download/" rel="noreferrer">MetaMask<small>拡張機能を入れる</small></a>
+    <p class="small on-phone">アプリの中にこのページが出るので、そこで「財布で購入する」を押すと支払えます。アプリがない場合は、入手ページが開きます。</p>
+    <p class="small on-desk">拡張機能を入れたら、このページを読み直してください。スマホなら、財布のアプリで支払えます。</p>
+  </div>
+  <button id="wallet-close" type="button">閉じる</button>
+</dialog>
 <h2>つなぎ方</h2>
 <ol class="steps">
   <li>回数券を買うと、あなた専用の接続URLが出ます。</li>
