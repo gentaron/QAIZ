@@ -28,6 +28,7 @@ const allowed = new Set([
   "hrcl-mark-512.png",
   "hrcl-mark-64.png",
   "hrcl-og.png",
+  "hrcl-app-512.png",
   "rights.html",
   "site.css",
   "site.js"
