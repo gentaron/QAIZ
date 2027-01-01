@@ -103,6 +103,8 @@ test("決算: 累計の数字を四半期と取り違えず、売上はその期
   const q = buildPeriod("quarter", INCOME, [OLD_SALES, SALES], EPS)!;
   assert.deepEqual([q.end, q.income, q.revenue], ["2026-06-27", 29789000000, null]);
   assert.equal(buildPeriod("annual", [], [SALES], EPS), null);
+  // 四半期の届出にある「直近 12 か月」は通期ではない
+  assert.equal(buildPeriod("annual", [f("2025-07-01", "2026-06-30", 1, "2026-07-31", "10-Q")], [], []), null);
   assert.equal(change(5, -3), null);
   assert.equal(dollars(478834000000), "4,788億ドル"); assert.equal(dollars(-5_200_000), "-520万ドル"); assert.equal(dollars(null), "不明");
 });
@@ -133,6 +135,21 @@ test("決算: 株主総会の書類を決算と書かず、古い期を最新と
   assert.match(line, /最近の届出は取れなかった/);
   const old = await loadCompany("AAPL", new Date("2029-01-01"));
   assert.deepEqual([old.annual, old.quarter], [null, null]);
+});
+
+test("決算: 項目名が違う会社は、別の項目をもう 1 回だけ聞く", async (t) => {
+  const keep = INCOME.splice(0);
+  t.after(() => { INCOME.push(...keep); });
+  const calls = world(t, []);
+  const real = globalThis.fetch;
+  globalThis.fetch = (async (u: string, i: RequestInit) => {
+    if (String(u).endsWith("ProfitLoss.json")) { await real(u, i); return Response.json({ units: { USD: keep } }); }
+    return real(u, i);
+  }) as typeof fetch;
+  const c = await loadCompany("AAPL");
+  assert.equal(c.annual!.income, 132175000000); assert.equal(c.annual!.incomeAll, true);
+  assert.match(stockLine(c), /純利益\(非支配持分を含む\) 1,322億ドル/);
+  assert.equal(calls.length, 7);
 });
 
 test("決算: 取得の失敗を「売上なし」と読ませない", async (t) => {

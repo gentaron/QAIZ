@@ -523,10 +523,10 @@
           const p = c.quarter ?? c.annual, name = COMPANY[c.ticker] ?? c.name;
           const g = grow(p?.revenue, p?.revenueBefore), i = grow(p?.income, p?.incomeBefore);
           return el("details", {},
-            el("summary", {}, el("span", { class: "who" }, name, el("small", {}, c.ticker)), el("span", { class: "sales" }, oku(p?.revenue), el("small", {}, g === null ? "1年前と比べられない" : plus(g, 1, "%")))),
+            el("summary", {}, el("span", { class: "who" }, name, el("small", {}, c.ticker)), el("span", { class: "sales" }, oku(p?.revenue), el("small", {}, p ? `${c.quarter ? "3か月" : "1年"}・${g === null ? "比較なし" : plus(g, 1, "%")}` : ""))),
             p ? el("dl", {},
               el("dt", {}, "期間"), el("dd", {}, `${ymd(p.start)}〜${ymd(p.end)}${c.quarter ? "（3か月）" : "（1年）"}`),
-              el("dt", {}, "純利益"), el("dd", {}, oku(p.income) + (i === null ? "" : `（${plus(i, 1, "%")}）`)),
+              el("dt", {}, p.incomeAll ? "純利益（非支配持分を含む）" : "純利益"), el("dd", {}, oku(p.income) + (i === null ? "" : `（${plus(i, 1, "%")}）`)),
               p.eps === null ? null : [el("dt", {}, "1株あたり利益"), el("dd", {}, fix(p.eps, 2, "ドル"))],
               el("dt", {}, "届出"), el("dd", {}, safeLink(c.url, `${p.form}（${ymd(p.filed)}）`))) : el("p", { class: "sub" }, "新しい決算の数字を取れていません。"));
         }));

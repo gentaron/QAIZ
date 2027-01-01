@@ -139,7 +139,7 @@ export const TICKER = /^[A-Z][A-Z0-9]{0,5}(?:-[A-Z]{1,2})?$/;
 export const SHOWN = ["AAPL", "AMZN", "AVGO", "COST", "GOOGL", "JPM", "KO", "META", "MSFT", "NFLX", "NVDA", "TSLA", "V", "WMT"] as const;
 
 interface Fact { start?: string; end: string; val: number; form: string; filed: string; accn: string }
-export interface Period { start: string; end: string; form: string; filed: string; revenue: number | null; revenueBefore: number | null; income: number; incomeBefore: number | null; eps: number | null; epsBefore: number | null }
+export interface Period { start: string; end: string; form: string; filed: string; revenue: number | null; revenueBefore: number | null; income: number; /** 非支配持分を含む純利益しか届け出ていない会社 */ incomeAll?: true; incomeBefore: number | null; eps: number | null; epsBefore: number | null }
 export interface Company { ticker: string; cik: string; name: string; annual: Period | null; quarter: Period | null; filings: { form: string; filed: string }[] | null; url: string; retrievedAt: string }
 
 const days = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
@@ -152,7 +152,8 @@ const yearBack = (d: string) => `${Number(d.slice(0, 4)) - 1}${d.slice(4) === "-
 
 export function buildPeriod(kind: "annual" | "quarter", income: Fact[], revenue: Fact[][], eps: Fact[]): Period | null {
   const [lo, hi] = kind === "annual" ? [350, 380] : [80, 100];
-  const fits = income.filter((f) => f.start && days(f.start, f.end) >= lo && days(f.start, f.end) <= hi);
+  // 四半期の届出には「直近 12 か月」を載せる会社がある。通期は年次の届出からだけ採る
+  const fits = income.filter((f) => f.start && (kind === "quarter" || !f.form.startsWith("10-Q")) && days(f.start, f.end) >= lo && days(f.start, f.end) <= hi);
   const last = fits.sort((a, b) => b.end.localeCompare(a.end) || b.filed.localeCompare(a.filed))[0];
   if (!last?.start) return null;
   const { start, end } = last;
@@ -182,8 +183,8 @@ export function findCompany(list: string, ticker: string): { cik: string; name: 
   const title = /^"ticker":"[^"]+","title":"((?:[^"\\]|\\.)*)"/.exec(list.slice(at, at + 300));
   return { cik: m[1].padStart(10, "0"), name: title ? JSON.parse(`"${title[1]}"`) : ticker };
 }
-/** SEC は毎秒 10 回まで。1 社 6 回なので、次の会社まで 0.7 秒あける */
-const SEC_GAP_MS = 700;
+/** SEC は毎秒 10 回まで。1 社 6〜8 回なので、次の会社まで 0.9 秒あける */
+const SEC_GAP_MS = 900;
 let secFree = 0;
 async function secTurn(): Promise<void> {
   const at = Math.max(Date.now(), secFree);
@@ -207,8 +208,14 @@ export async function loadCompany(ticker: string, now = new Date()): Promise<Com
     concept(cik, "EarningsPerShareDiluted", "USD/shares"),
   ]);
   const fresh = (p: Period | null) => (p && days(p.end, now.toISOString().slice(0, 10)) <= MAX_AGE_DAYS ? p : null);
-  const annual = fresh(buildPeriod("annual", income, [total, contract], eps));
-  let quarter = fresh(buildPeriod("quarter", income, [total, contract], eps));
+  const sales = [total, contract];
+  const build = (facts: Fact[]) => [fresh(buildPeriod("annual", facts, sales, eps)), fresh(buildPeriod("quarter", facts, sales, eps))];
+  let used = income, all = false;
+  let [annual, quarter] = build(used);
+  // 項目名が違う会社だけ、もう 1 回ずつ聞く
+  if (!annual && !quarter) { used = await concept(cik, "ProfitLoss", "USD"); all = true; [annual, quarter] = build(used); }
+  if ([annual, quarter].some((p) => p && p.revenue === null)) { sales.push(await concept(cik, "RevenuesNetOfInterestExpense", "USD")); [annual, quarter] = build(used); }
+  if (all) for (const p of [annual, quarter]) if (p) p.incomeAll = true;
   // 通期のほうが新しければ、古い四半期は出さない
   if (annual && quarter && quarter.end <= annual.end) quarter = null;
   const r = head?.filings?.recent ?? {};
@@ -287,7 +294,7 @@ const diff = (a: number | null, b: number | null) => (a === null || b === null ?
 /** 利益の前年比。前年が赤字だと率に意味が無いので、赤字と書く */
 const yoy = (now: number | null, before: number | null) => before !== null && before <= 0 ? "(前年は赤字)" : now === null || before === null ? "" : `(前年比 ${signed(change(now, before), 1, "%")})`;
 
-const periodText = (label: string, p: Period) => `${label} ${p.end}まで (${p.form}、${p.filed} 提出): 売上 ${p.revenue === null ? "標準の項目に無い" : dollars(p.revenue) + yoy(p.revenue, p.revenueBefore)}、純利益 ${dollars(p.income)}${yoy(p.income, p.incomeBefore)}${p.eps === null ? "" : `、希薄化後EPS ${fixed(p.eps, 2)}ドル`}`;
+const periodText = (label: string, p: Period) => `${label} ${p.end}まで (${p.form}、${p.filed} 提出): 売上 ${p.revenue === null ? "標準の項目に無い" : dollars(p.revenue) + yoy(p.revenue, p.revenueBefore)}、純利益${p.incomeAll ? "(非支配持分を含む)" : ""} ${dollars(p.income)}${yoy(p.income, p.incomeBefore)}${p.eps === null ? "" : `、希薄化後EPS ${fixed(p.eps, 2)}ドル`}`;
 export function stockLine(c: Company): string {
   return join(`stock:${c.ticker} ${c.name}`, c.quarter && periodText("四半期", c.quarter), c.annual ? periodText("通期", c.annual) : !c.quarter && "新しい決算の数字は取れない (米国基準の 10-K・10-Q だけを読む)",
     c.filings ? c.filings.length > 0 && `最近の届出 ${c.filings.map((f) => `${f.form} ${f.filed}`).join("、")}` : "最近の届出は取れなかった", c.url, `${CREDIT.sec}。前年比は計算。株価は扱わない`);

@@ -394,12 +394,6 @@ test("静的: public/ は自前のページだけ。旧ダッシュボードと�
         "https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/eurofxref-graph-jpy.en.html",
         "https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/eurofxref-graph-usd.en.html",
         "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&amp;s=WCESTUS1&amp;f=W",
-        "https://www.bls.gov/news.release/archives/empsit_12042026.htm",
-        "https://www.federalreserve.gov/newsevents/2026-december.htm",
-        "https://www.bls.gov/schedule/news_release/cpi.htm",
-        "https://www.boj.or.jp/en/mopo/mpmsche_minu/m_ref/mref250731a.pdf",
-        "https://www.federalreserve.gov/releases/h10/current/",
-        "https://www.eia.gov/petroleum/supply/weekly/archive/2026/2026_12_02/wpsr_2026_12_02.php",
       ]) verifiedLinks.add(url);
     }
     const withoutAnchors = text.replace(/<a\b[^>]*?\bhref="(https:\/\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/gi,
@@ -474,22 +468,16 @@ test("curation-only: source and legacy feature clearance alone cannot reopen pub
   for (const surface of OWN_SURFACES) assert.equal(decide(surface.path, "publish", reg).allowed, true);
 });
 
-test("market landing prioritizes dated market analysis and preserves observations without a stop banner", () => {
-  const html = read("public/index.html");
-  for (const value of ["観測タイムライン", "timeline-canvas", "株式市場", "ECBの公式レート", "データ利用状況", "投資助言ではありません"]) {
-    assert.ok(html.includes(value), value);
-  }
-  const analysis = html.match(/<section id="market-analysis"[\s\S]*?<\/section>/)?.[0];
-  assert.ok(analysis, "market analysis must be visible before JS loads");
-  assert.ok(html.indexOf(analysis) < html.indexOf('id="timeline-canvas"'), "analysis precedes the timeline");
-  for (const value of ["米国株・米金利", "ドル円・日本株", "原油・インフレ", "見直す条件", "https://www.federalreserve.gov/", "https://www.bls.gov/", "https://www.boj.or.jp/", "https://www.eia.gov/"]) {
-    assert.ok(analysis.includes(value), value);
-  }
-  assert.match(analysis, /<time[^>]+datetime="\d{4}-\d{2}-\d{2}"/);
-  assert.doesNotMatch(html, /一時停止中|利用条件の確認中|情報取得停止/);
-  assert.equal(decide("/api/reference-rates").allowed, false);
-  assert.ok(html.includes('id="reference-history-canvas"'));
-  assert.equal(decide("/api/reference-rates/history").allowed, false);
+test("市場: 株と経済の数字が先に来て、いつの・誰の数字かを添え、予想や推奨を書かない", () => {
+  const html = read("public/index.html"), js = read("public/site.js");
+  const order = ['id="now"', 'id="companies"', 'id="countries"', 'id="next-event"', 'id="reference-history"', 'id="timeline-canvas"', 'id="source-directory"'].map((x) => html.indexOf(x));
+  assert.ok(order.every((x, i) => x > (order[i - 1] ?? 0)), order.join());
+  for (const value of ["順位ではありません", "データ利用状況", "投資助言ではありません"]) assert.ok(html.includes(value), value);
+  // 発行元が求める表示
+  for (const value of ["FRB H.15", "BLS.gov cannot vouch for the data", "で無料で見られます。Source: ECB statistics.", "SEC EDGAR", "CC BY 4.0", "株価は載せていません"]) assert.ok(js.includes(value), value);
+  assert.doesNotMatch(html, /一時停止中|利用条件の確認中|情報取得停止|割安|買い時|売り時/);
+  // 日付の入った見立てを手で書かない (古いまま残るため)
+  assert.doesNotMatch(html, /時点<\/time>の見立て/);
 });
 
 
