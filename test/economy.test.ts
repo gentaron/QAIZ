@@ -204,7 +204,7 @@ test("関門: 閉じた部品は cron でも 1 本も取りに行かず、公開
   useRegistryForTesting(reg); t.after(() => useRegistryForTesting(null));
   const calls = world(t), env = shop();
   const report = await captureEconomy(env);
-  assert.ok(!("us-labor" in report)); assert.ok(!calls.some((c) => c.startsWith("api.bls.gov")));
+  assert.ok(!("us-labor" in report)); assert.ok(!calls.some((c) => c.startsWith("api.bls.gov/")));
   const ctx = { waitUntil() {}, passThroughOnException() {} } as unknown as ExecutionContext;
   const count = calls.length, ask = (p: string) => worker.fetch(new Request(`https://q.test${p}`), env, ctx);
   assert.equal((await ask("/api/economy/us-rates")).status, 200);
