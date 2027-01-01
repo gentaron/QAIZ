@@ -1,3 +1,4 @@
+import { sealedPage } from "./sealed.ts";
 import { discovery } from "./discovery.ts";
 import { fetchObservationFeed } from "./public/observation-feed.ts";
 import { publicSources } from "./public/source-directory.ts";
@@ -1174,7 +1175,8 @@ async function route(request: Request, env: Env, ctx: ExecutionContext, use: "pu
       }
     }
 
-    return env.ASSETS.fetch(request);
+    // URL そのものが鍵のページ。合言葉が違えば、ふつうの 404 と見分けがつかない
+    return (await sealedPage(request, env.ASSETS)) ?? env.ASSETS.fetch(request);
 }
 
 async function runScheduled(c: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
