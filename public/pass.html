@@ -17,12 +17,12 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="/fonts/archivo-core.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/site.css?v=33a57592c0">
+<link rel="stylesheet" href="/site.css?v=5751acce8d">
 <link rel="icon" type="image/png" sizes="64x64" href="/hrcl-mark-64.png">
 <link rel="apple-touch-icon" href="/hrcl-mark-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="ai-catalog" href="/.well-known/ai-catalog.json" type="application/ai-catalog+json">
-<script src="/site.js?v=36645e5910" defer></script>
+<script src="/site.js?v=de35d765ed" defer></script>
 <script src="/pass.js?v=88296eee6a" type="module"></script>
 </head>
 <body>
@@ -33,47 +33,45 @@
 <p class="lead">QAIZは、いつものClaudeやChatGPTに足す道具です。株の決算、金利、物価、為替、ソフトの期限。AIが思い出して答える代わりに、発表元の数字を見て、出典と日付を付けて答えるようになります。</p>
 <p class="jump"><a href="#buy">100回分を1 USDCで買う</a></p>
 
-<section class="why" aria-labelledby="why">
-  <h2 id="why">AIだけで、よくない？</h2>
-  <p class="big">ふつうの会話なら、AIだけで十分です。困るのは、<b>答えが変わり続けること</b>を聞いたときです。</p>
-  <p>AIの知識は、学習した日で止まっています。その後に変わったことは知らないまま、自信のある口調で答えることがあります。</p>
-
-  <div class="proof">
+<section class="reel" aria-label="AIだけのときと、QAIZを足したとき">
+  <div class="turn blue"><div>
+    <p class="ask">NVIDIAの直近の決算、どうだった？</p>
+    <p class="fact num" data-live="nvda">1,158億ドル</p>
+    <p class="from" data-live="nvda-note">2026/10/25までの3か月の売上。1年前から +103.2%。会社がSECに出した書類から。</p>
+    <p class="off">AIだけだと、学習した日までの決算しか知りません。</p>
+  </div></div>
+  <div class="turn navy"><div>
+    <p class="ask">いまの米国の金利は？</p>
+    <p class="fact num" data-live="ten">5.06%</p>
+    <p class="from" data-live="ten-note">10年国債、2026/12/30。FRB H.15から。</p>
+    <p class="off">物価、雇用、ドル円、8か国の成長率も、いつの数字かを付けて答えます。</p>
+  </div></div>
+  <div class="turn red"><div>
     <p class="ask">Node.js 20って、まだ使って大丈夫？</p>
-    <div class="ans old"><h3>AIだけ</h3><p>学習した時点でサポート中だったら、「大丈夫」と答えるかもしれません。答えを見ても、古いかどうかは分かりません。</p></div>
-    <div class="ans new"><h3>AI ＋ QAIZ</h3><p class="fact"><span class="num">4/30</span>2026年4月30日に、サポートは終わっています。</p><p>台帳に載っている終了日を、出典のURLと一緒に返します。</p></div>
-  </div>
-  <p class="small">終了日は endoflife.date で2026年12月31日に確認。「AIだけ」の答えは、起こりうる例です。</p>
-
-  <h3 class="q">検索できるAIなら、同じじゃない？</h3>
-  <p>調べることはできます。違うのは、ここです。</p>
-  <ul class="diff">
-    <li><b>見る場所が決まっている</b>検索は、どのページを読むかが毎回AI次第です。古い記事が混ざることもあります。QAIZは、決まった台帳だけを見ます。</li>
-    <li><b>まとめて1回で済む</b>使っている部品を20個並べても、呼び出しは1回。1つずつ検索して回る必要がありません。</li>
-    <li><b>答えが短い</b>長いページを読ませる代わりに、1件を1行で渡します。AIが読む量が減ります。</li>
-    <li><b>分からないときは、分からないと返す</b>載っていないものを「問題なし」とは書きません。</li>
-  </ul>
+    <p class="fact num">4/30</p>
+    <p class="from">2026年4月30日に、サポートは終わっています。endoflife.dateで確認。</p>
+    <p class="off">AIだけだと、古い知識のまま「大丈夫」と答えることがあります。</p>
+  </div></div>
+  <div class="turn paper"><div>
+    <h2>聞き方は、いつもどおり。</h2>
+    <p class="from">答えには、出典と日付が付きます。載っていないことは「分からない」と返します。</p>
+  </div></div>
 </section>
 
 <section class="sec" aria-labelledby="can">
-  <h2 id="can">QAIZで、できること</h2>
+  <h2 id="can">ほかにも、こう聞けます</h2>
   <div class="can">
-    <article><h3>その会社、もうかってる？</h3><p>米国に上場している会社の売上、純利益、1株あたり利益と、1年前からの伸びを返します。元は、会社が国に出した書類です。一度に5社まで。</p><p class="say1">QAIZで、NVIDIAとテスラの直近の決算を比べて</p></article>
-    <article><h3>いまの経済、どうなってる？</h3><p>米国の金利、物価、雇用、ドル円などの参考値、8か国の成長率や失業率を、いつの数字かを付けて返します。</p><p class="say1">QAIZで、米国の物価と雇用、いまのドル円を教えて</p></article>
-    <article><h3>その部品、危なくない？</h3><p>npmやPyPIの部品の名前と版を渡すと、登録されている不具合と、直った版を返します。AIにコードを書かせている人は、入れる前に確かめられます。</p><p class="say1">QAIZで、package.jsonの部品に不具合がないか調べて</p></article>
-    <article><h3>いつまで使える？</h3><p>Node.js、Python、Windows、データベースなどのサポート終了日が分かります。入れ替えの時期を決めるときに使えます。</p><p class="say1">QAIZで、Python 3.10のサポートがいつまでか調べて</p></article>
-    <article><h3>次に何が発表される？</h3><p>物価や雇用など、経済の公表予定と、発表元の資料にたどり着けます。数字を、まとめ記事ではなく本人のサイトで見られます。</p><p class="say1">QAIZで、次の米国の物価の発表がいつか教えて</p></article>
-    <article><h3>その損、戻せる？</h3><p>AIは暗算を間違えることがあります。損を戻すのに要る上昇や、連敗の確率を、決まった式で計算します。売買の助言はしません。</p><p class="say1">QAIZで、勝率50%で100回やって6連敗する確率を計算して</p></article>
+    <article><h3>その部品、危なくない？</h3><p>npmやPyPIの部品に登録された不具合と、直った版を返します。</p><p class="say1">QAIZで、package.jsonの部品に不具合がないか調べて</p></article>
+    <article><h3>次に何が発表される？</h3><p>物価や雇用の公表日と、発表元の資料が分かります。</p><p class="say1">QAIZで、次の米国の物価の発表がいつか教えて</p></article>
+    <article><h3>会社どうしを比べたい</h3><p>米国に上場している会社を、一度に5社まで。売上、利益、1年前からの伸びが並びます。</p><p class="say1">QAIZで、アップルとマイクロソフトの決算を比べて</p></article>
+    <article><h3>その損、戻せる？</h3><p>損を戻すのに要る上昇や、連敗の確率を計算します。売買の助言はしません。</p><p class="say1">QAIZで、勝率50%で100回やって6連敗する確率を計算して</p></article>
   </div>
 </section>
 
 <section class="sec" aria-labelledby="worth">
-  <h2 id="worth">1 USDCの価値はある？</h2>
-  <p class="big">1回あたり0.01 USDC。1回で、経済の数字や部品を20件まで、会社なら5社まで聞けます。</p>
-  <div class="fit">
-    <div><h3>向いている使い方</h3><ul class="plain"><li>AIにコードを書かせていて、部品の不具合が気になる</li><li>サーバーやソフトの入れ替え時期を管理している</li><li>会社の決算や経済の数字を、出典つきで知りたい</li></ul></div>
-    <div><h3>買わなくていい場合</h3><ul class="plain"><li>文章の作成や翻訳、雑談が中心</li><li>たまに1つ調べるだけ。元の数字は、SEC・FRB・BLS・ECB・世界銀行・endoflife.date・OSV.devのサイトで、誰でも無料で見られます</li><li>リアルタイムの株価がほしい。株価は扱っていません</li></ul></div>
-  </div>
+  <h2 id="worth">検索できるAIなら、同じじゃない？</h2>
+  <p>検索は、読むページが毎回変わります。QAIZは、決まった発表元だけを見ます。1回で20件まで（会社なら5社まで）まとめて聞けて、1件が1行で返るので、AIが読む量も減ります。</p>
+  <p><b>買わなくていい人もいます。</b>文章の作成や雑談が中心なら、AIだけで十分です。たまに1つ調べるだけなら、SEC、FRB、BLS、ECB、世界銀行、endoflife.date、OSV.devのサイトで、誰でも無料で見られます。リアルタイムの株価は扱っていません。</p>
 </section>
 
 <div class="ticket" id="buy">

@@ -12,8 +12,7 @@
   --g:max(18px,env(safe-area-inset-left),env(safe-area-inset-right));
 }
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0b1a33;--sheet:#12264a;--ink:#f2e8d5;--sub:#b9c4d6;--line:#2f4a78;--blue:#9bbdff;--tint:#19315c;--plot-future:#5975b3;--plot-grid:#2f4a78}}
-:root:has(.lab){--bg:#faf6f1;--sheet:#fff;--ink:#24090f;--sub:#6b4a51;--line:#e2d3cd;--blue:#b3112a;--red:#cf1631}
-@media(prefers-color-scheme:dark){:root:has(.lab){--bg:#1a070c;--sheet:#260c13;--ink:#f8efe9;--sub:#cdb3b4;--line:#4a2430;--blue:#ff9aa6;--red:#ff4a5f}}
+:root:has(.lab){color-scheme:dark;--bg:#14050a;--sheet:#260c13;--ink:#fbf3ea;--sub:#dcc6c2;--line:#4a2430;--blue:#ff9aa6;--red:#ff3b52}
 
 /* ページ移動: 上の帯は動かさず、中身だけを短く入れ替える */
 @view-transition{navigation:auto}
@@ -200,19 +199,8 @@ dialog textarea{width:100%;margin:10px 0;font:16px/1.6 var(--jp)}
 .on-desk{display:none!important}
 @media(hover:hover) and (pointer:fine){.on-desk{display:flex!important}p.on-desk{display:block!important}.on-phone{display:none!important}}
 .jump a{display:inline-flex;align-items:center;min-height:54px;padding:0 24px;background:#1747b8;color:#fff;font-weight:900;text-decoration:none}
-.why{margin-top:48px}.why h2{font-size:clamp(2rem,8.6vw,3.4rem);line-height:1.2;letter-spacing:-.02em}
-.big{max-width:28em!important;font-size:clamp(1.2rem,4.9vw,1.5rem);font-weight:700;line-height:1.7;text-wrap:pretty}.why>p{max-width:42em}
-.proof{display:grid;gap:12px;margin:28px 0 8px}
-.ask{justify-self:end;max-width:22em;margin:0;padding:12px 18px;background:var(--ink);color:var(--bg);font-weight:700;border-radius:18px 18px 3px 18px}
-.ans{padding:18px 20px}.ans h3{font-size:1rem}.ans p{margin:8px 0 0}
-.ans.old{border:2px dashed var(--sub);color:var(--sub)}
-.ans.new{background:#1747b8;color:#fff}.ans .fact{font-size:1.15rem;font-weight:700}.ans .num{display:block;margin:10px 0 12px;font-size:clamp(5rem,25vw,8rem)}
-.why .q{margin-top:44px;font-size:1.5rem}
-.diff{list-style:none;margin:12px 0 0;padding:0}.diff li{max-width:44em;padding:14px 0;border-top:1px solid var(--line)}.diff b{display:block;font-size:1.1rem}
 .can{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:32px 40px;margin-top:20px}.can h3{font-size:1.35rem}.can p{margin:8px 0}
 .can .say1{padding:10px 14px;background:var(--tint);font-weight:700;font-size:.95rem}
-.fit{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:8px 40px;margin:12px 0 0}
-@media(min-width:720px){.proof{grid-template-columns:1fr 1fr}.ask{grid-column:1/-1}}
 .guide{list-style:none;margin:8px 0 0;padding:0;counter-reset:g;max-width:none!important}
 .guide>li{position:relative;padding:26px 0 26px 58px;border-bottom:1px solid var(--line);counter-increment:g}
 .guide>li::before{content:counter(g);position:absolute;left:0;top:22px;width:40px;height:40px;display:grid;place-items:center;background:var(--blue);color:var(--bg);font:900 1.3rem/1 var(--lat)}
@@ -240,30 +228,76 @@ dialog textarea{width:100%;margin:10px 0;font:16px/1.6 var(--jp)}
 .synthesis,.closing{margin-top:56px}
 .closing-line{font-size:1.25rem;font-weight:900;line-height:1.7}
 
-/* ラボ: 強い色は建物だけ。下は紙の上で静かに読ませる */
-.lab main{max-width:none;padding:0 0 72px}
-.wrap{max-width:1000px;margin:0 auto;padding:0 var(--g)}
-.lab-hero{height:58vh;height:58svh;min-height:380px;max-height:640px;overflow:hidden;background:#3a0710}
-.lab-hero canvas{display:block;width:100%;height:100%;touch-action:pan-y}
-.intro{padding:40px 0 8px}
-.intro h1{font:900 clamp(1.7rem,7.6vw,3.6rem)/1.05 var(--lat);font-stretch:104%;letter-spacing:-.025em}
-.intro .claim{margin:20px 0 0;max-width:24em;font-size:clamp(1.2rem,4.9vw,1.6rem);font-weight:700;line-height:1.65;text-wrap:pretty;word-break:auto-phrase}
-.intro p:last-child{max-width:38em;margin:16px 0 0;color:var(--sub)}
-.wrap section+section{margin-top:56px}
-.wrap h2{font-size:1.05rem;padding-bottom:12px;border-bottom:3px solid var(--red)}
-.work{padding:22px 0;border-bottom:1px solid var(--line)}
-.work h3{font:900 1.7rem/1.2 var(--lat);letter-spacing:-.02em}
-.work p{margin:8px 0 0;max-width:36em}
-.work .go{display:flex;flex-wrap:wrap;gap:0 24px;margin-top:4px}
-.work .go a{display:inline-flex;align-items:center;min-height:46px;font-weight:700}
-.themes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:0 40px;margin:8px 0 0;padding:0;list-style:none}
-.themes li{padding:11px 0;border-bottom:1px solid var(--line)}
-.years{display:grid;grid-template-columns:4.2rem minmax(0,1fr);margin:0}
-.years dt,.years dd{margin:0;padding:18px 0;border-bottom:1px solid var(--line)}
-.years dt{font:900 1.35rem/1.3 var(--lat);color:var(--red);font-variant-numeric:tabular-nums}
-.years dd b{display:block}
-.fine{margin-top:40px;max-width:48em}
-@media(min-width:720px){.intro{padding-top:64px}.wrap section+section{margin-top:80px}.work{display:grid;grid-template-columns:300px 1fr;gap:0 40px;padding:30px 0}.work p:first-child{margin-top:4px}.years{grid-template-columns:340px 1fr}}
+/* ✦✧ 見出しと箇条書きの印。文字なので画像を読まない。読み上げには出さない */
+main>h2::after,.sec>h2::after,.head-row h2::after{content:" ✦" / "";color:var(--red);font-weight:400}
+.can h3::before{content:"✧ " / "";color:var(--red);font-weight:400}
+ul.plain li::marker{content:"✧ ";color:var(--red)}
+.stars{margin:0;color:var(--red);font-size:1.6rem;letter-spacing:.3em}
+
+/* 質問と答えを 1 画面に 1 つ。答えは大きく、いつ・誰の数字かを小さく */
+.ask{width:fit-content;max-width:20em;margin:0 0 clamp(20px,5svh,44px);padding:13px 20px;border-radius:20px 20px 20px 3px;background:#fbf3ea;color:#24090f;font-weight:700;font-size:1.05rem}
+.fact{margin:0;font-size:clamp(3rem,14.4vw,10rem);line-height:1;overflow-wrap:anywhere}
+.from{max-width:30em;margin:18px 0 0;line-height:1.7}
+/* 色の面が下から 1 枚ずつ重なる。位置は固定の仕組みだけで動かすので、古いブラウザでも崩れない */
+.reel{margin-top:52px;box-shadow:0 0 0 100vmax var(--bg);clip-path:inset(0 -100vmax)}
+.turn{position:sticky;top:56px;display:grid;align-content:center;min-height:calc(100vh - 56px);min-height:calc(100svh - 56px);padding:36px 0;background:var(--at);color:#fff;box-shadow:0 0 0 100vmax var(--at);clip-path:inset(0 -100vmax)}
+.turn::before{content:"✦" / "";position:absolute;right:-.06em;bottom:-.02em;font-size:clamp(13rem,62vw,34rem);line-height:.8;opacity:.13;pointer-events:none}
+.turn:nth-child(even)::before{content:"✧" / ""}
+.turn>div{position:relative}
+.blue{--at:#1747b8}.navy{--at:#0b1a33}.red{--at:#a30f27}.paper{--at:var(--sheet);color:var(--ink)}
+.paper h2{font-size:clamp(2.2rem,10vw,5rem);line-height:1.2}
+.off{max-width:30em;margin:22px 0 0;padding-top:14px;border-top:1px solid currentColor;font-size:.95rem}
+
+/* ラボ: 赤い建物が画面の奥に立ち続け、読み進めるとカメラと時刻が動く (labs.js) */
+.lab main{position:relative;max-width:none;padding:0}
+.sky{position:fixed;inset:0;height:100vh;height:100lvh;background:#3a0710}
+.sky canvas{display:block;width:100%;height:100%}
+.lab main>section,.lab .foot{position:relative}
+.scene{display:grid;align-content:center;min-height:92vh;min-height:92svh;padding:72px max(22px,8vw)}
+.scene>div,.says,.themes-run{text-shadow:0 0 14px #14050a,0 0 30px #14050a}.doors,.scene .ask{text-shadow:none}
+.scene>div{width:100%;max-width:1080px;margin:0 auto}
+.first{align-content:end;min-height:calc(100svh - 56px);padding-bottom:30px;background:linear-gradient(#14050a00 62%,#14050acc 84%)}
+.first h1{font:900 clamp(1.85rem,8.4vw,4.6rem)/1 var(--lat);font-stretch:104%;letter-spacing:-.03em}
+.first p{text-wrap:balance;word-break:auto-phrase;margin:12px 0 0;font-size:clamp(1rem,4.2vw,1.35rem);font-weight:700}
+.first h1::after{content:" ✦" / "";color:var(--red)}
+.says{padding:34svh max(22px,8vw) 20svh}
+.says p{max-width:14em;margin:0 auto 30svh;font-size:clamp(2rem,9.4vw,5.2rem);font-weight:900;line-height:1.32;letter-spacing:-.02em;text-wrap:balance;word-break:auto-phrase}
+.says p:last-child{margin-bottom:0}.says p::before{content:"✧" / "";display:block;color:var(--red);font-size:.6em;line-height:1.6}
+.says p:nth-child(even)::before{content:"✦✧" / ""}
+.name{font:900 clamp(3.7rem,18.5vw,12rem)/.9 var(--lat);font-stretch:96%;letter-spacing:-.045em}
+.name::before{content:"✦" / "";display:block;margin-bottom:.35em;color:var(--red);font-size:.28em;line-height:1;letter-spacing:0}
+.what{max-width:17em;margin:24px 0 0;font-size:clamp(1.3rem,5.7vw,2.3rem);font-weight:700;line-height:1.55;text-wrap:balance;word-break:auto-phrase}
+.doors{display:flex;flex-wrap:wrap;gap:12px;margin:34px 0 0}
+.doors a{display:inline-flex;align-items:center;min-height:58px;padding:0 26px;background:#fbf3ea;color:#24090f;font-weight:900;text-decoration:none}
+.doors a::before{content:"✦" / "";margin-right:10px;color:#cf1631}
+.doors a+a{background:#cf1631;color:#fff}.doors a+a::before{content:"✧" / "";color:#fff}
+@media(hover:hover){.doors a:hover{outline:2px solid #fbf3ea;outline-offset:3px}}
+.themes-run{padding:24svh max(22px,8vw)}
+.themes-run h2{max-width:1080px;margin:0 auto 34px;font-size:1.05rem;color:var(--sub)}
+.themes-run ul{max-width:1080px;margin:0 auto;padding:0;list-style:none}
+.themes-run li{padding:.3em 0;font-size:clamp(1.3rem,6.5vw,4.2rem);font-weight:900;line-height:1.35;letter-spacing:-.02em;word-break:auto-phrase}
+.themes-run li::before{content:"✦ " / "";color:var(--red);font-weight:400}.themes-run li:nth-child(even)::before{content:"✧ " / ""}
+.year{min-height:78svh}.year .fact{font-size:clamp(6rem,34vw,19rem);line-height:.84}
+.last{align-content:start;min-height:130svh;padding-top:22svh;padding-bottom:70svh}.last .stars{font-size:2.4rem}.lab .fine{position:relative;max-width:none;margin:0;padding:20px max(18px,calc(50vw - 540px));background:#14050ae6;font-size:.85rem;color:var(--sub)}
+.lab .foot{background:#14050ae6}
+
+/* 画面に入るときに現れ、出るときに去る。対応していないブラウザでは最初から見えている */
+@supports(animation-timeline:view()){@media(prefers-reduced-motion:no-preference){
+  .scene:not(.first,.last)>div{animation:pass linear both;animation-timeline:view()}
+  .last>div{animation:come linear both;animation-timeline:view();animation-range:entry 20% entry 70%}
+  .first>div{animation:leave linear both;animation-timeline:view();animation-range:exit 0% exit 60%}
+  .says p{animation:light linear both;animation-timeline:view()}
+  .themes-run li{animation:near linear both;animation-timeline:view()}
+  .turn>div{animation:come linear both;animation-timeline:view();animation-range:entry 20% entry 95%}
+  .turn::before{animation:spin linear both;animation-timeline:view();animation-range:entry 0% entry 100%}
+}}
+@keyframes pass{0%,10%{opacity:0;transform:translateY(90px) scale(.95)}34%,64%{opacity:1;transform:none}90%,100%{opacity:0;transform:translateY(-70px) scale(1.04)}}
+@keyframes come{from{opacity:0;transform:translateY(70px)}to{opacity:1;transform:none}}
+@keyframes leave{to{opacity:0;transform:translateY(-40px)}}
+@keyframes light{0%,15%{opacity:.08}38%,66%{opacity:1}90%,100%{opacity:.08}}
+@keyframes near{0%,24%{opacity:.16;transform:translateX(0)}48%,54%{opacity:1;transform:translateX(.35em)}78%,100%{opacity:.16;transform:translateX(0)}}
+@keyframes spin{from{transform:rotate(-70deg) scale(.5)}to{transform:none}}
+
 
 /* 下の帯も全ページ共通 */
 .foot{background:var(--bar);color:#c9b0b5;font-size:.86rem;padding-bottom:env(safe-area-inset-bottom)}
