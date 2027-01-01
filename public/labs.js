@@ -1,4 +1,4 @@
-// 赤い建築。HRCL が建物として立ち、陽がゆっくり動いて影が流れる。触れた側へ、また下へ読み進むと、陽が動く。
+// 赤い建築。HRCL が建物として立ち、読み進めるとカメラが星空 (✦✧) へ上がり、最後に夜明けの建物へ降りてくる。
 // WebGL2 だけで描く (外部ライブラリなし)。見えていないとき・動きを減らす設定のときは描き続けない
 (() => {
   const canvas = document.getElementById("cloud"), hero = document.getElementById("hero");
@@ -22,10 +22,20 @@ void main(){
   const FS = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2DShadow;
 in vec3 pos; in vec4 lit; in vec3 local; flat in vec4 k; flat in vec3 dim; flat in int side;
-uniform vec3 eye, sun; uniform float power, t; uniform vec2 res; uniform sampler2DShadow shadow;
+uniform vec3 eye, sun; uniform float power, t, veil, stars, fly; uniform vec2 res; uniform sampler2DShadow shadow;
 out vec4 color;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
+// ✦ と ✧。|x|^.5 + |y|^.5 の等高線が、そのまま四つの角の星になる
+vec3 star(vec2 px, float cell, float seed){
+  vec2 g = px / cell, i = floor(g); float h = hash(i + seed); if (h > .30) return vec3(0);
+  vec2 q = fract(g) - .5 - (vec2(hash(i + seed + 3.1), hash(i + seed + 7.7)) - .5) * .5;
+  float blink = .5 + .5 * sin(t * (.5 + h * 5.) + h * 90.), size = (.10 + h * .5) * (.72 + .28 * blink);
+  float d = pow(sqrt(abs(q.x)) + sqrt(abs(q.y)), 2.) / size, soft = 2.2 / (cell * size);
+  float full = 1. - smoothstep(1. - soft, 1., d);
+  if (h > .17) full -= 1. - smoothstep(.52 - soft, .52, d);
+  return mix(vec3(1., .93, .84), vec3(1., .36, .40), step(.24, h)) * full * (.35 + .65 * blink);
+}
 vec3 sky(vec2 s){ return mix(vec3(.040, .005, .014), vec3(.26, .018, .036), smoothstep(1.1, .0, distance(s, vec2(.5 + sun.x * .55, .72)))); }
 void main(){
   vec2 s = gl_FragCoord.xy / res;
@@ -56,13 +66,15 @@ void main(){
   float far = smoothstep(6., 46., -pos.z);
   col = mix(col, sky(s) * 1.1, far * .92);
   col = col / (1. + col * .22);
-  color = vec4(pow(col, vec3(.88)) + (hash(gl_FragCoord.xy + fract(t)) - .5) * .012, 1);
+  color = vec4(pow(col, vec3(.88)) * veil + (hash(gl_FragCoord.xy + fract(t)) - .5) * .012, 1);
 }`;
   const SKY = `#version 300 es
 void main(){ gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2. - 1., .99999, 1); }`;
   const SKYF = FS.slice(0, FS.indexOf("void main")).replace("in vec3 pos; in vec4 lit; in vec3 local; flat in vec4 k; flat in vec3 dim; flat in int side;", "") + `
 void main(){ vec2 s = gl_FragCoord.xy / res; float haze = noise(s * vec2(2.2, 5.) + vec2(t * .015, 0.)) * .6 + noise(s * vec2(5., 11.) - t * .01) * .4;
-  color = vec4(pow(sky(s) * (.72 + .5 * haze) * mix(.4, 1., power), vec3(.88)) + (hash(gl_FragCoord.xy + fract(t)) - .5) * .014, 1); }`;
+  float u = res.y / 900.; vec2 px = gl_FragCoord.xy / u;
+  vec3 dots = star(px + vec2(0., t * 1.2 - fly * 190.), 74., 1.) + star(px + vec2(0., t * 2.6 - fly * 420.), 150., 21.) + star(px - vec2(0., fly * 70.), 38., 47.) * .55;
+  color = vec4(pow(sky(s) * (.72 + .5 * haze) * mix(.4, 1., power), vec3(.88)) * mix(veil, 1., stars * .5) + dots * stars + (hash(gl_FragCoord.xy + fract(t)) - .5) * .014, 1); }`;
   const program = (vs, fs) => {
     const p = gl.createProgram();
     for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(p, s); }
@@ -128,13 +140,13 @@ void main(){ vec2 s = gl_FragCoord.xy / res; float haze = noise(s * vec2(2.2, 5.
     const col = (X, Y, Z, W) => [A * X, B * Y - (persp ? S * Z : 0), C * Z + D * W, persp ? -Z : W];
     return [...col(x[0], y[0], z[0], 0), ...col(x[1], y[1], z[1], 0), ...col(x[2], y[2], z[2], 0), ...col(T[0], T[1], T[2], 1)];
   }
-  let W = 0, H = 0, lens = null, t = 0, last = 0, seen = true, running = false, power = 1, pull = 0, goal = 0, held = 0;
+  let W = 0, H = 0, lens = null, t = 0, last = 0, seen = true, running = false, power = 1, pull = 0, goal = 0, held = 0, at = 0, near = 0, seenAt = 0;
   // 夜が明ける演出は、その回に初めて開いたときだけ
   try { if (!still && !sessionStorage.getItem("hrcl-seen")) { power = 0; sessionStorage.setItem("hrcl-seen", "1"); } } catch { /* 覚えられない環境では演出なし */ }
 
   function resize() {
     W = hero.clientWidth; H = hero.clientHeight;
-    const d = Math.min(devicePixelRatio || 1, 2), a = W / H, tower = a < 0.9;
+    const d = Math.min(devicePixelRatio || 1, W < 700 ? 1.6 : 1.4), a = W / H, tower = a < 0.9;
     canvas.width = Math.round(W * d); canvas.height = Math.round(H * d);
     const f = 1 / Math.tan((tower ? 34 : 30) * Math.PI / 360), high = tower ? 11.5 : 8.6;
     const share = tower ? 0.87 : Math.min(0.6, 1.25 / a);
@@ -144,11 +156,15 @@ void main(){ vec2 s = gl_FragCoord.xy / res; float haze = noise(s * vec2(2.2, 5.
   }
   function draw() {
     const { f, a, r, high, shift } = lens, dawn = 1 - Math.pow(1 - power, 3);
-    const turn = Math.sin(t * 0.075 - 0.9) * 0.92 * (1 - held) + goal * held + Math.min(1, scrollY / H) * 1.3;
+    const ease = (from, to, v) => { const x = Math.min(1, Math.max(0, (v - from) / (to - from))); return x * x * (3 - 2 * x); };
+    const way = Math.max(0, scrollY) / Math.max(1, document.documentElement.scrollHeight - innerHeight), screens = scrollY / H;
+    at += (way - at) * (still ? 1 : 0.09); seenAt += (screens - seenAt) * (still ? 1 : 0.12); near = ease(0, 1.4, seenAt);
+    const home = ease(0.9, 0.995, at), rise = ease(0.3, 1.25, seenAt) * (1 - home), night = rise;
+    const turn = Math.sin(t * 0.075 - 0.9) * 0.92 * (1 - held) + goal * held + (near * 1.1 + at * 0.9) * (1 - home) - home * 0.25;
     pull += (turn - pull) * 0.06; const az = still || t < 0.1 ? (pull = -0.72) : pull;
     const el = 0.2 + dawn * 0.36 + Math.cos(t * 0.11) * 0.06, sun = [Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)];
-    const yaw = 0.2 + Math.sin(t * 0.06) * 0.1, up = 0.17, mid = [0, high * 0.5, 0];
-    const eye = [Math.sin(yaw) * Math.cos(up) * r, Math.sin(up) * r + mid[1], Math.cos(yaw) * Math.cos(up) * r];
+    const yaw = 0.2 + Math.sin(t * 0.06) * 0.1 + (at * 0.55 - near * 0.5) * (1 - home) - home * 0.35, up = 0.17 + near * 0.1 - rise * 0.2, mid = [0, high * (0.5 - home * 0.75) + rise * r * 0.62, 0];
+    const far = r * (1 - near * 0.3 * (1 - home) + rise * 0.3), eye = [Math.sin(yaw) * Math.cos(up) * far, Math.sin(up) * far + high * 0.5, Math.cos(yaw) * Math.cos(up) * far];
     const n = 4, q = 400, view = look(eye, mid, [f / a, f, (q + n) / (n - q), 2 * q * n / (n - q), shift, true]);
     const R = 34, c = [0, 0, 1], sunView = look(sun.map((v, i) => v * 80 + c[i]), c, [1 / R, 1 / R, -2 / 160, -1, 0, false]);
 
@@ -160,24 +176,28 @@ void main(){ vec2 s = gl_FragCoord.xy / res; float haze = noise(s * vec2(2.2, 5.
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); gl.polygonOffset(0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     for (const { p, u } of [main, back]) {
       gl.useProgram(p);
-      gl.uniform3fv(u.sun ?? null, sun); gl.uniform1f(u.power ?? null, dawn); gl.uniform1f(u.t ?? null, t); gl.uniform2f(u.res ?? null, canvas.width, canvas.height);
+      gl.uniform3fv(u.sun ?? null, sun); gl.uniform1f(u.power ?? null, dawn * (1 - night * 0.82)); gl.uniform1f(u.veil ?? null, 1 - near * 0.5 * (1 - home * 0.9)); gl.uniform1f(u.stars ?? null, dawn * (0.45 + night * 0.5)); gl.uniform1f(u.fly ?? null, seenAt); gl.uniform1f(u.t ?? null, t); gl.uniform2f(u.res ?? null, canvas.width, canvas.height);
       if (p === main.p) {
         gl.uniformMatrix4fv(u.view, false, view); gl.uniformMatrix4fv(u.sunView, false, sunView); gl.uniform3fv(u.eye, eye); gl.uniform1i(u.shadow, 0);
         gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, count);
       } else { gl.bindVertexArray(none); gl.drawArrays(gl.TRIANGLES, 0, 3); }
     }
   }
-  let touch = false;
+  let touch = false, was = 0;
   function frame(now) {
     if (!seen || document.hidden) { running = false; return; }
+    // 読んでいる間 (スクロールが止まっているとき) は、こま数を落として電池を使わない
+    if (near > 0.5 && Math.abs(scrollY - was) < 1 && now - last < 48) { requestAnimationFrame(frame); return; }
+    was = scrollY;
     const dt = Math.min((now - last) / 1000 || 0, 0.05); last = now;
     t += dt; power = Math.min(1, power + dt / 2.6); held += ((touch ? 1 : 0) - held) * Math.min(1, dt * 2.2);
     draw(); requestAnimationFrame(frame);
   }
   const start = () => { if (still) draw(); else if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } };
   const aim = (e) => { touch = true; goal = (e.clientX / W * 2 - 1) * 1.15; };
-  hero.addEventListener("pointermove", aim); hero.addEventListener("pointerdown", aim);
-  for (const n of ["pointerleave", "pointerup", "pointercancel"]) hero.addEventListener(n, () => { touch = false; });
+  addEventListener("pointermove", aim, { passive: true });
+  for (const n of ["pointerup", "pointercancel", "blur"]) addEventListener(n, () => { touch = false; });
+  if (still) addEventListener("scroll", draw, { passive: true });
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) start(); }).observe(hero);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) start(); });
   addEventListener("resize", () => { if (hero.clientWidth !== W) { resize(); if (still || !running) draw(); } });

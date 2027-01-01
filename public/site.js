@@ -546,6 +546,25 @@
     },
   };
 
+  /** 紹介ページの例に出す数字を、いまの値に差し替える。取れなければ、日付つきで書いてある値のまま */
+  async function renderLive() {
+    const put = (name, text) => { for (const n of document.querySelectorAll(`[data-live="${name}"]`)) n.textContent = text; };
+    if (!$("[data-live]")) return;
+    getJson("/api/economy/us-rates").then(({ data }) => {
+      const ten = data.yields.find((y) => y.tenor === "10年").value;
+      if (!Number.isFinite(ten)) return;
+      put("ten", fix(ten, 2, "%"));
+      put("ten-note", `10年国債、${ymd(data.on)}。FRB H.15から。`);
+    }).catch(() => {});
+    getJson("/api/economy/companies").then(({ data }) => {
+      const c = data.find((x) => x.ticker === "NVDA"), p = c?.quarter ?? c?.annual;
+      if (!Number.isFinite(p?.revenue)) return;
+      const up = grow(p.revenue, p.revenueBefore);
+      put("nvda", oku(p.revenue));
+      put("nvda-note", `${ymd(p.end)}までの${c.quarter ? "3か月" : "1年"}の売上。${up === null ? "" : `1年前から ${plus(up, 1, "%")}。`}会社がSECに出した書類から。`);
+    }).catch(() => {});
+  }
+
   async function renderEconomy() {
     if (!$("#now")) return;
     const now = (key, value, note) => { $(`[data-now="${key}"]`).textContent = value; $(`[data-now="${key}-note"]`).textContent = note; };
@@ -639,6 +658,7 @@
   renderNext();
   renderObservations();
   renderEconomy();
+  renderLive();
   if ($("#reference-history-view")) renderReferenceHistory(getJson("/api/compliance"));
   prepareMarketCopy();
   renderQuestion();
