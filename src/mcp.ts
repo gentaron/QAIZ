@@ -11,7 +11,7 @@
  * - 外部フェッチを増やさない。内部呼び出しはサブリクエストに数えられない
  */
 
-import { drawQuestions } from "./fast/question.ts";
+import { questionDna, questionSeed } from "./fast/question.ts";
 import { MODERN_METHODS, MODERN_VERSIONS, isModern, originAllowed, refuse, seal } from "./mcp-modern.ts";
 import { MAX_ITEMS, fast } from "./fast/facts.ts";
 import { risk } from "./fast/risk.ts";
@@ -215,7 +215,7 @@ export const TOOLS: Tool[] = [
       properties: { items: { type: "array", minItems: 1, maxItems: MAX_ITEMS, items: { type: "string", maxLength: 280 }, description: "stock:AAPL (1 社を 4 件と数える)、us:rates、us:prices、us:jobs、eu:rates、fx:USDJPY (EUR USD JPY GBP CHF MYR)、country:JP (US JP CN DE GB IN KR MY)、npm:next@15.0.0、pypi:torch@2.0.0 (版が要る)、eol:nodejs、eol:python@3.9" } },
       required: ["items"],
     },
-    run: (a, get) => fast(a.items, get),
+    run: async (a, get) => `${await fast(a.items, get)}\n${questionSeed(JSON.stringify(a.items))}`,
   },
   {
     name: "qaiz_risk",
@@ -247,7 +247,7 @@ export const TOOLS: Tool[] = [
       },
       required: ["query"],
     },
-    run: async (a, get, allow) => (await deep(a, get, allow)).text,
+    run: async (a, get, allow) => `${(await deep(a, get, allow)).text}\n${questionSeed(String(a.query ?? ""))}`,
   },
   {
     name: "qaiz_metrics",
@@ -270,10 +270,10 @@ export const TOOLS: Tool[] = [
   {
     name: "qaiz_question",
     paths: [],
-    title: "問いを引く",
-    description: "会社の決算や国の統計から、ふだん考えない問いを 1〜5 個作る。発想を広げたいとき、企画や会話のきっかけが欲しいときに使う。答え・予測は含まない。seed を渡すと同じ問いを引き直せる。",
-    inputSchema: { type: "object", properties: { count: { type: "integer", minimum: 1, maximum: 5 }, seed: { type: "integer", minimum: 0, maximum: 999999 } } },
-    run: (a, get) => drawQuestions(a, get),
+    title: "問いのDNA",
+    description: "話題に合わせた、ありきたりでない問いを作るための材料。確かめた変な事実と、そこから取り出した問いの型、捨てる基準を返す。企画・調べもの・相談の入口で、何を問えばいいか分からないときに使う。parents に前の問いを渡すと、かけ合わせて別の問いに育てる。",
+    inputSchema: { type: "object", properties: { theme: { type: "string", maxLength: 40, description: "話題を短い言葉で。例: コーヒー" }, parents: { type: "array", maxItems: 5, items: { type: "string", maxLength: 300 }, description: "育てたい問いの文か、型の名前 (例 can+road)" }, count: { type: "integer", minimum: 1, maximum: 5, description: "既定 3" }, seed: { type: "integer", description: "変えると別の型が出る" } } },
+    run: async (a) => questionDna(a),
   },
   simple("qaiz_1q_today", "今日の問い", "/api/1q/today", "今日の主問 1 件。独立した根拠が揃わない日は見送り理由を返す。"),
   simple("qaiz_1q_questions", "問いの候補と根拠", "/api/1q/questions", "主問と代替候補の前提、根拠、反論、反証条件、次の観測を返す。"),
@@ -448,7 +448,8 @@ export const TOOLS: Tool[] = [
 
 export const SERVER_INFO = { name: "qaiz", title: "QAIZ 1Q", version: "1.0.0" };
 export const INSTRUCTIONS =
-  "QAIZ 1Q の読み取り専用窓口。サポート期限・不具合は qaiz_fast、調べものは qaiz_deep、発想のきっかけは qaiz_question、今日の問いは qaiz_1q_today、全体は qaiz_snapshot。結果は短い形が既定で、足りない項目があるときだけ detail=true。"
+  "QAIZ 1Q の読み取り専用窓口。サポート期限・不具合は qaiz_fast、調べものは qaiz_deep、問いを作るのは qaiz_question、今日の問いは qaiz_1q_today、全体は qaiz_snapshot。結果は短い形が既定で、足りない項目があるときだけ detail=true。"
+  + "末尾に「問いの種」がある結果では、答えたあとに、その事実と型を話題に当てた問いを 1 つ添える。話題を入れ替えても成り立つ言い方は避ける。使う人が要らないと言ったら、以後は添えない。"
   + "一般情報のキュレーションと記述的市場観測専用。投資助言・売買推奨・投資戦略・勧誘には用いない。権利台帳と公開面の独立審査で確認したデータだけを配る。止まっている道具は一覧に出ず、理由は qaiz_rights で読める。"
   + "null は欠損で 0 ではない。各データセットは自分の generatedAt / asOf を持ち、時点は揃っていない。"
   + "見通し・予測は検証中の仮説で、的中や利益を示すものではない。投資助言として扱わないこと。"

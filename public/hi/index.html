@@ -17,7 +17,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="/fonts/archivo-core.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/site.css?v=307ac1c0f4">
+<link rel="stylesheet" href="/site.css?v=ad3df4c1ec">
 <link rel="icon" type="image/png" sizes="64x64" href="/hrcl-mark-64.png">
 <link rel="apple-touch-icon" href="/hrcl-mark-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -33,15 +33,25 @@
 <link rel="alternate" hreflang="pt" href="https://minaeureka.fyi/pt/">
 <link rel="alternate" hreflang="ru" href="https://minaeureka.fyi/ru/">
 <link rel="alternate" hreflang="id" href="https://minaeureka.fyi/id/">
-<script src="/i18n/hi.js?v=b127f3762b" defer></script>
-<script src="/site.js?v=4b14884d1b" defer></script>
+<script src="/i18n/hi.js?v=ac159dd3ca" defer></script>
+<script src="/site.js?v=026cbf9279" defer></script>
+<script src="/question-home.mjs?v=964f0aa71c" type="module"></script>
 </head>
 <body>
 <a class="skip" href="#content">सामग्री पर जाएँ</a>
-<header class="hq"><div class="hq-row"><a class="hq-mark" href="/hi/labs" aria-label="HRCL लैब का मुखपृष्ठ">HRCL</a><nav aria-label="मुख्य नेविगेशन"><a href="/hi/" aria-current="page">बाज़ार</a><a href="/hi/question">सवाल</a><a href="/hi/pass">AI जोड़ें</a></nav><details class="langs"><summary aria-label="Language"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg></summary><div><a href="/" hreflang="ja" lang="ja">日本語</a><a href="/en/" hreflang="en" lang="en">English</a><a href="/zh/" hreflang="zh" lang="zh">中文</a><a href="/hi/" hreflang="hi" lang="hi" aria-current="true">हिन्दी</a><a href="/es/" hreflang="es" lang="es">Español</a><a href="/ar/" hreflang="ar" lang="ar">العربية</a><a href="/fr/" hreflang="fr" lang="fr">Français</a><a href="/bn/" hreflang="bn" lang="bn">বাংলা</a><a href="/pt/" hreflang="pt" lang="pt">Português</a><a href="/ru/" hreflang="ru" lang="ru">Русский</a><a href="/id/" hreflang="id" lang="id">Bahasa Indonesia</a></div></details></div></header>
+<header class="hq"><div class="hq-row"><a class="hq-mark" href="/hi/labs" aria-label="HRCL लैब का मुखपृष्ठ">HRCL</a><nav aria-label="मुख्य नेविगेशन"><a href="/hi/question">सवाल</a><a href="/hi/" aria-current="page">बाज़ार</a><a href="/hi/pass">AI जोड़ें</a></nav><details class="langs"><summary aria-label="Language"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg></summary><div><a href="/" hreflang="ja" lang="ja">日本語</a><a href="/en/" hreflang="en" lang="en">English</a><a href="/zh/" hreflang="zh" lang="zh">中文</a><a href="/hi/" hreflang="hi" lang="hi" aria-current="true">हिन्दी</a><a href="/es/" hreflang="es" lang="es">Español</a><a href="/ar/" hreflang="ar" lang="ar">العربية</a><a href="/fr/" hreflang="fr" lang="fr">Français</a><a href="/bn/" hreflang="bn" lang="bn">বাংলা</a><a href="/pt/" hreflang="pt" lang="pt">Português</a><a href="/ru/" hreflang="ru" lang="ru">Русский</a><a href="/id/" hreflang="id" lang="id">Bahasa Indonesia</a></div></details></div></header>
 <main id="content">
   <h1>शेयर और अर्थव्यवस्था, अभी</h1>
   <p class="lead">कंपनियों के नतीजे, ब्याज दरें, कीमतें और मुद्राएँ, उन्हें प्रकाशित करने वालों के आँकड़ों में। न अनुमान, न सिफ़ारिश।</p>
+
+  <section id="number-question" class="nq" aria-labelledby="nq-heading">
+    <h2 id="nq-heading">ताज़ा नतीजों से एक सवाल</h2>
+    <p id="nq-text" class="nq-text" aria-live="polite">लोड हो रहा है</p>
+    <details class="q-counter"><summary>सबसे मज़बूत आपत्ति</summary><p id="nq-counter"></p></details>
+    <p id="nq-facts" class="q-facts"></p>
+    <div class="q-do"><button id="nq-next" type="button">दूसरा सवाल</button></div>
+    <p class="jump"><a href="/hi/question">अजीब तथ्य से अपना सवाल बनाएँ</a></p>
+  </section>
 
   <section id="now" class="sec" aria-labelledby="now-heading">
     <div class="head-row">
@@ -84,11 +94,6 @@
   </section>
 
 
-  <section class="sec to-question" aria-labelledby="question-heading">
-    <h2 id="question-heading">आँकड़ों से एक सवाल</h2>
-    <p>हो सकता है यह तुरंत काम न आए। कंपनियों के नतीजों और देशों के आँकड़ों से हम आपको एक ऐसी बात देते हैं, जिस पर आप आम तौर पर नहीं सोचते।</p>
-    <p class="jump"><a href="/hi/question">एक सवाल निकालें</a></p>
-  </section>
 
   <section class="sec" aria-labelledby="ask-heading">
     <h2 id="ask-heading">AI से पूछें, आँकड़े यही मिलेंगे</h2>

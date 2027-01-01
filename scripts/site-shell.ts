@@ -20,9 +20,9 @@ interface Page { here?: string; doc?: string; lab?: boolean; noindex?: boolean; 
 const card = (title: string, description: string, url: string): Card => ({ title, description, url });
 
 export const PAGES: Record<string, Page> = {
-  "index.html": { here: "/", title: HOME, description: "米国企業の決算、金利、物価、為替を、発表元の数字で。AI につなぐ道具 QAIZ。Hyper Red Cloud Labs (HRCL)。", card: card(HOME, "米国企業の決算、金利、物価、為替を、発表元の数字で。AI につなぐ道具 QAIZ。Hyper Red Cloud Labs (HRCL)。", "/"), scripts: ["site.js", "inflation-panel.mjs"] },
+  "index.html": { here: "/", title: HOME, description: "米国企業の決算、金利、物価、為替を、発表元の数字で。AI につなぐ道具 QAIZ。Hyper Red Cloud Labs (HRCL)。", card: card(HOME, "米国企業の決算、金利、物価、為替を、発表元の数字で。AI につなぐ道具 QAIZ。Hyper Red Cloud Labs (HRCL)。", "/"), scripts: ["site.js", "question-home.mjs", "inflation-panel.mjs"] },
   "labs.html": { here: "/labs", lab: true, title: "Hyper Red Cloud Labs", description: "ひとりとAIで、まだ無いものをつくる研究所。QAIZ・Genesis Vault・CELINT。", card: card(HOME, "ひとりとAIで、まだ無いものをつくる研究所。", "/labs"), scripts: ["site.js", "labs.js"] },
-  "question.html": { here: "/question", title: "問い | HRCL", description: "会社の決算や国の統計から、ふだん考えないことをひとつ。引くたびに、その問いだけの星が生まれます。", card: card("問いを、ひとつ引く | HRCL", "引くたびに、その問いだけの星が生まれます。", "/question"), scripts: ["site.js", "question-page.mjs"] },
+  "question.html": { here: "/question", title: "問い | HRCL", description: "本当にあった変な話から、自分に返ってくる問いをひとつ。とっておくと、問いどうしが網になります。", card: card("変な話から、問いをひとつ | HRCL", "とっておくと、問いどうしが網になります。", "/question"), scripts: ["site.js", "question-page.mjs"] },
   "almanac.html": { here: "/almanac", title: "予定 | HRCL", description: "公的機関がこれから出す経済の公表予定と、天文計算による暦。", scripts: ["site.js"] },
   "pass.html": { here: "/pass", noindex: true, title: "回数券 | HRCL", description: "AI に、株と経済の数字、ソフトのサポート終了日と不具合を 1 行で渡す QAIZ の MCP。", card: card("HRCL | QAIZ MCP 回数券", "AI に、株と経済の数字を出典つきで渡す。100回 1 USDC。", "/pass"), scripts: ["site.js", "pass.js"] },
   "methodology.html": { doc: "/methodology", title: "方法論 | HRCL", description: "QAIZ が研究で守っている規律: 未来の情報を使わない、欠損を 0 で埋めない、出所を開示する、検証できたものだけを語る。" },
@@ -35,7 +35,7 @@ export const PAGES: Record<string, Page> = {
   "legal/contact.html": { doc: "/legal/", title: "訂正・削除の依頼 | HRCL", description: "訂正・削除・権利侵害の申し立ての窓口。" },
 };
 /** 行き先は 4 つだけ。ラボ (トップ) は左の HRCL の印が受け持ち、同じ行き先を 2 つ置かない */
-export const NAV: [string, string][] = [["/", "市場"], ["/question", "問い"], ["/almanac", "予定"], ["/pass", "AIにつなぐ"]];
+export const NAV: [string, string][] = [["/question", "問い"], ["/", "市場"], ["/almanac", "予定"], ["/pass", "AIにつなぐ"]];
 export const DOCS: [string, string][] = [["/methodology", "方法論"], ["/philosophy", "考え方"], ["/rights", "権利台帳"], ["/legal/", "規約"]];
 
 /** 日本語のほかに出す言葉。話者の多い順の 10 (ウルドゥー語の代わりにインドネシア語)。訳は scripts/i18n/<言語>.json */

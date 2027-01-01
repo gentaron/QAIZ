@@ -483,7 +483,7 @@
   const jaDate = (d) => d.split("-").map(Number).join("/");
   const ymd = (d) => (LANG === "ja" ? jaDate(d) : new Date(d + "T00:00:00Z").toLocaleDateString(LOCALE, { dateStyle: "medium", timeZone: "UTC" }));
   const month = (m) => (LANG === "ja" ? `${m.split("-").map(Number).join("年")}月` : new Date(m + "-01T00:00:00Z").toLocaleDateString(LOCALE, { year: "numeric", month: "short", timeZone: "UTC" }));
-  globalThis.QAIZ = { locale: LOCALE, t, company, country, money };
+  globalThis.QAIZ = { locale: LOCALE, t, company, country, money, signed: (v) => plus(v, 1, "%") };
   /** まとめてコピーするときの行。画面に出した数字だけを入れる */
   const copyLines = new Map();
 

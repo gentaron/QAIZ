@@ -22,7 +22,7 @@ const allowed = new Set([
   "methodology.html",
   "pass.html",
   "pass.js",
-  "question-page.mjs",
+  "question-page.mjs", "question-home.mjs",
   "question.html",
   "question.mjs",
   "star.mjs",
