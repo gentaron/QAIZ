@@ -209,15 +209,17 @@ export async function loadCompany(ticker: string, now = new Date()): Promise<Com
   ]);
   const fresh = (p: Period | null) => (p && days(p.end, now.toISOString().slice(0, 10)) <= MAX_AGE_DAYS ? p : null);
   const sales = [total, contract];
-  const build = (facts: Fact[]) => [fresh(buildPeriod("annual", facts, sales, eps)), fresh(buildPeriod("quarter", facts, sales, eps))];
+  const build = (facts: Fact[]) => {
+    const year = fresh(buildPeriod("annual", facts, sales, eps)), q = fresh(buildPeriod("quarter", facts, sales, eps));
+    // 通期のほうが新しければ、古い四半期は出さない
+    return [year, year && q && q.end <= year.end ? null : q];
+  };
   let used = income, all = false;
   let [annual, quarter] = build(used);
   // 項目名が違う会社だけ、もう 1 回ずつ聞く
   if (!annual && !quarter) { used = await concept(cik, "ProfitLoss", "USD"); all = true; [annual, quarter] = build(used); }
   if ([annual, quarter].some((p) => p && p.revenue === null)) { sales.push(await concept(cik, "RevenuesNetOfInterestExpense", "USD")); [annual, quarter] = build(used); }
   if (all) for (const p of [annual, quarter]) if (p) p.incomeAll = true;
-  // 通期のほうが新しければ、古い四半期は出さない
-  if (annual && quarter && quarter.end <= annual.end) quarter = null;
   const r = head?.filings?.recent ?? {};
   const filings: NonNullable<Company["filings"]> = [];
   for (let i = 0; i < (r.form?.length ?? 0) && filings.length < 3; i++) {
