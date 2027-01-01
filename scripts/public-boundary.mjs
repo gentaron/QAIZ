@@ -39,6 +39,8 @@ const allowed = new Set([
 ]);
 // ほかの言葉のページ。scripts/i18n.ts が日本語のページから書き出す (test/i18n.test.ts が中身を確かめる)
 const WORLD = /^(?:(?:en|zh|hi|es|ar|fr|bn|pt|ru|id)\/(?:index|question|pass|labs)\.html|i18n\/(?:en|zh|hi|es|ar|fr|bn|pt|ru|id)\.js)$/;
+// 封印ページ (src/sealed.ts)。暗号化した中身だけを置く
+const SEALED = /^sealed\/[0-9a-f]{32}\.bin$/;
 export function checkPublicBoundary(root) {
   const walk = (relative = "") => {
     const dir = join(root, "public", relative);
@@ -48,7 +50,7 @@ export function checkPublicBoundary(root) {
       const stat = lstatSync(join(root, "public", rel));
       if (stat.isSymbolicLink()) throw new Error("Public boundary: symbolic link " + rel);
       if (stat.isDirectory()) { walk(rel); continue; }
-      if (!stat.isFile() || !(allowed.has(rel) || WORLD.test(rel))) throw new Error("Public boundary: unreviewed asset " + rel);
+      if (!stat.isFile() || !(allowed.has(rel) || WORLD.test(rel) || SEALED.test(rel))) throw new Error("Public boundary: unreviewed asset " + rel);
     }
   };
   walk();
