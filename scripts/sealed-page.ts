@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "public", "sealed");
-const ABC = "abcdefghijklmnopqrstuvwxyz234567";
+const ABC = "abcdefghijklmnopqrstuvwxyz" + "234567"; // base32 の文字
 export const newToken = (): string => [...randomBytes(26)].map((b) => ABC[b & 31]!).join("");
 const digest = (label: string, token: string) => createHash("sha256").update(`${label}\0${token}`).digest();
 export const idOf = (token: string) => digest("id", token).subarray(0, 16).toString("hex");
