@@ -1,0 +1,25 @@
+# Tangled の写しの上でも、同じ検査を回す。鍵は使わない・渡さない。公開もしない (公開は GitHub の deploy.yml だけ)。
+when:
+  - event: ["push"]
+    branch: ["claude/quant-ai-cloudflare-deploy-956zyw"]
+  - event: ["manual"]
+
+engine: "nixery"
+
+clone:
+  depth: 1
+
+dependencies:
+  nixpkgs:
+    - nodejs_22
+    - git
+
+steps:
+  - name: "依存を入れる"
+    command: "npm ci --ignore-scripts"
+  - name: "型を確かめる"
+    command: "npm run typecheck"
+  - name: "検査"
+    command: "npm test"
+  - name: "公開してよい物だけか"
+    command: "node security/release-check.mjs public"
