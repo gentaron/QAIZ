@@ -71,11 +71,13 @@ export function seal(method: string, result: Rec, serverInfo: unknown): Rec {
   };
 }
 
-/** ブラウザから来た要求の出どころ。https と手元の開発だけを通す。中身を守っているのは招待キー */
+const LAN = /^(10\.\d+|192\.168|172\.(1[6-9]|2\d|3[01]))\.\d+\.\d+$/; // 家や職場の中だけで使うアドレス
+/** ブラウザから来た要求の出どころ。https、手元のアプリ、家や職場の中の画面だけを通す。中身を守っているのは招待キー */
 export function originAllowed(origin: string | null): boolean {
   if (origin === null) return true;
   try {
     const url = new URL(origin);
-    return url.protocol === "https:" || (url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname));
+    if (["https:", "tauri:", "app:"].includes(url.protocol)) return true; // tauri: と app: は手元のデスクトップアプリ
+    return url.protocol === "http:" && (["localhost", "127.0.0.1", "[::1]", "tauri.localhost"].includes(url.hostname) || LAN.test(url.hostname));
   } catch { return false; }
 }

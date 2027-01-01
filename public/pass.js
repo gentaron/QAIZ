@@ -103,5 +103,12 @@ if (typeof document !== "undefined") {
     } catch (e) { say(e?.code === 4001 ? "取り消しました。支払われていません。" : `止まりました: ${e?.message ?? "不明"}`); }
     refresh();
   }
+  // 設定の見本。買った直後なら、見本の「あなたのURL」を本物に置き換えて渡す (画面には出さない)
+  for (const b of document.querySelectorAll(".cfg-copy")) b.addEventListener("click", async () => {
+    const code = b.previousElementSibling, mine = $("pass-key").value, text = mine ? code.textContent.replaceAll("あなたのURL", mine) : code.textContent;
+    try { await navigator.clipboard.writeText(text); b.textContent = mine ? "URL入りでコピーしました" : "コピーしました"; }
+    catch { getSelection().selectAllChildren(code); b.textContent = "選択しました。長押しでコピーしてください"; }
+    setTimeout(() => { b.textContent = "コピー"; }, 2500);
+  });
   $("pass-copy").addEventListener("click", async () => { $("pass-key").select(); try { await navigator.clipboard.writeText($("pass-key").value); say("コピーしました。"); } catch { say("選択した URL をコピーしてください。"); } });
 }

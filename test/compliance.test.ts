@@ -359,6 +359,13 @@ test("静的: public/ は自前のページだけ。旧ダッシュボードと�
       // つなぎ方の行き先 (AI 側の設定画面)
       "https://claude.ai/customize/connectors",
       "https://chatgpt.com/plugins",
+      "https://gemini.google.com/customize/connectors",
+      "https://grok.com/connectors",
+      "https://chat.mistral.ai/",
+      "https://www.perplexity.ai/",
+      "https://manus.im/",
+      "https://www.genspark.ai/",
+      "https://copilotstudio.microsoft.com/",
       // 購入画面から財布アプリを開く公式のリンク (行き先は test/fast-pass.test.ts が固定)
       "https://link.metamask.io/dapp/minaeureka.fyi/pass",
       "https://go.cb-w.com/dapp?cb_url=https%3A%2F%2Fminaeureka.fyi%2Fpass",
