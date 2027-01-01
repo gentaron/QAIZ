@@ -9,7 +9,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { QUESTIONS } from "../public/question.mjs";
+import { TEXTS } from "../public/question.mjs";
 import { LANGS, WORLD, asset, menu } from "./site-shell.ts";
 
 const here = path.dirname(fileURLToPath(import.meta.url)), pub = path.resolve(here, "..", "public");
@@ -54,8 +54,8 @@ function each(html: string, f: (text: string) => string): string {
 const noMenu = (html: string) => html.replace(/<details class="langs">[\s\S]*?<\/details>/, "<!--menu-->");
 /** スクリプトが t("…") で出す文 */
 export function spoken(): string[] {
-  const js = read("site.js") + read("question-page.mjs");
-  return [...new Set([...[...js.matchAll(/\bt\("((?:[^"\\]|\\.)*)"/g)].map((m) => JSON.parse(`"${m[1]}"`) as string), ...QUESTIONS])];
+  const js = read("site.js") + read("question-page.mjs") + read("question-home.mjs");
+  return [...new Set([...[...js.matchAll(/\bt\("((?:[^"\\]|\\.)*)"/g)].map((m) => JSON.parse(`"${m[1]}"`) as string), ...TEXTS])];
 }
 export function wanted(): string[] {
   const out = new Set<string>();

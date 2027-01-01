@@ -17,7 +17,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="/fonts/archivo-core.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/site.css?v=307ac1c0f4">
+<link rel="stylesheet" href="/site.css?v=ad3df4c1ec">
 <link rel="icon" type="image/png" sizes="64x64" href="/hrcl-mark-64.png">
 <link rel="apple-touch-icon" href="/hrcl-mark-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -33,15 +33,25 @@
 <link rel="alternate" hreflang="pt" href="https://minaeureka.fyi/pt/">
 <link rel="alternate" hreflang="ru" href="https://minaeureka.fyi/ru/">
 <link rel="alternate" hreflang="id" href="https://minaeureka.fyi/id/">
-<script src="/i18n/en.js?v=147278b395" defer></script>
-<script src="/site.js?v=4b14884d1b" defer></script>
+<script src="/i18n/en.js?v=5fef0719e3" defer></script>
+<script src="/site.js?v=026cbf9279" defer></script>
+<script src="/question-home.mjs?v=964f0aa71c" type="module"></script>
 </head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
-<header class="hq"><div class="hq-row"><a class="hq-mark" href="/en/labs" aria-label="HRCL lab home">HRCL</a><nav aria-label="Main navigation"><a href="/en/" aria-current="page">Markets</a><a href="/en/question">Questions</a><a href="/en/pass">Connect AI</a></nav><details class="langs"><summary aria-label="Language"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg></summary><div><a href="/" hreflang="ja" lang="ja">日本語</a><a href="/en/" hreflang="en" lang="en" aria-current="true">English</a><a href="/zh/" hreflang="zh" lang="zh">中文</a><a href="/hi/" hreflang="hi" lang="hi">हिन्दी</a><a href="/es/" hreflang="es" lang="es">Español</a><a href="/ar/" hreflang="ar" lang="ar">العربية</a><a href="/fr/" hreflang="fr" lang="fr">Français</a><a href="/bn/" hreflang="bn" lang="bn">বাংলা</a><a href="/pt/" hreflang="pt" lang="pt">Português</a><a href="/ru/" hreflang="ru" lang="ru">Русский</a><a href="/id/" hreflang="id" lang="id">Bahasa Indonesia</a></div></details></div></header>
+<header class="hq"><div class="hq-row"><a class="hq-mark" href="/en/labs" aria-label="HRCL lab home">HRCL</a><nav aria-label="Main navigation"><a href="/en/question">Questions</a><a href="/en/" aria-current="page">Markets</a><a href="/en/pass">Connect AI</a></nav><details class="langs"><summary aria-label="Language"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg></summary><div><a href="/" hreflang="ja" lang="ja">日本語</a><a href="/en/" hreflang="en" lang="en" aria-current="true">English</a><a href="/zh/" hreflang="zh" lang="zh">中文</a><a href="/hi/" hreflang="hi" lang="hi">हिन्दी</a><a href="/es/" hreflang="es" lang="es">Español</a><a href="/ar/" hreflang="ar" lang="ar">العربية</a><a href="/fr/" hreflang="fr" lang="fr">Français</a><a href="/bn/" hreflang="bn" lang="bn">বাংলা</a><a href="/pt/" hreflang="pt" lang="pt">Português</a><a href="/ru/" hreflang="ru" lang="ru">Русский</a><a href="/id/" hreflang="id" lang="id">Bahasa Indonesia</a></div></details></div></header>
 <main id="content">
   <h1>Stocks and the economy, now</h1>
   <p class="lead">Company earnings, interest rates, prices and currencies, in the publishers' own numbers. No forecasts, no recommendations.</p>
+
+  <section id="number-question" class="nq" aria-labelledby="nq-heading">
+    <h2 id="nq-heading">One question from the latest earnings</h2>
+    <p id="nq-text" class="nq-text" aria-live="polite">Loading</p>
+    <details class="q-counter"><summary>The strongest objection</summary><p id="nq-counter"></p></details>
+    <p id="nq-facts" class="q-facts"></p>
+    <div class="q-do"><button id="nq-next" type="button">Another question</button></div>
+    <p class="jump"><a href="/en/question">Turn a strange fact into a question of your own</a></p>
+  </section>
 
   <section id="now" class="sec" aria-labelledby="now-heading">
     <div class="head-row">
@@ -84,11 +94,6 @@
   </section>
 
 
-  <section class="sec to-question" aria-labelledby="question-heading">
-    <h2 id="question-heading">From numbers to a question</h2>
-    <p>It may not be useful right away. We take a company's results or a country's statistics and hand you one thing you don't usually think about.</p>
-    <p class="jump"><a href="/en/question">Draw a question</a></p>
-  </section>
 
   <section class="sec" aria-labelledby="ask-heading">
     <h2 id="ask-heading">Ask your AI, get the same numbers</h2>
