@@ -17,12 +17,12 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="/fonts/archivo-core.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/site.css?v=2529a8a485">
+<link rel="stylesheet" href="/site.css?v=f8855db30d">
 <link rel="icon" type="image/png" sizes="64x64" href="/hrcl-mark-64.png">
 <link rel="apple-touch-icon" href="/hrcl-mark-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <script src="/site.js?v=de6992b5e1" defer></script>
-<script src="/pass.js?v=57c6cc1846" type="module"></script>
+<script src="/pass.js?v=88296eee6a" type="module"></script>
 </head>
 <body>
 <a class="skip" href="#content">本文へ</a>
@@ -109,20 +109,21 @@
 </li>
 <li>
   <h3>URLを、使っているAIに貼る</h3>
-  <p>最初の1回だけです。画面が大きいパソコンのブラウザが、いちばん迷いません。</p>
+  <p>最初の1回だけです。使っているAIの名前を押すと、手順が開きます。画面が大きいパソコンのブラウザが、いちばん迷いません。</p>
+  <p class="small">買った直後のこの画面で「コピー」を押すと、あなたのURLが入った形でコピーされます。</p>
+  <h4>ブラウザやスマホで使うAI</h4>
+  <p>ふだんのチャットに、そのまま足せます。</p>
   <div class="ais">
-    <section>
-      <h4>Claudeの場合</h4>
+    <details class="ai"><summary>Claude<small>無料プランでも可</small></summary>
       <ol>
         <li><a href="https://claude.ai/customize/connectors" rel="noreferrer">Claudeのコネクタ画面</a>を開く<small>メニューからは Customize（カスタマイズ）→ Connectors（コネクタ）</small></li>
         <li>「+ Add」（追加）を押し、「Add custom connector」（カスタムコネクタを追加）を選ぶ</li>
         <li>URLの欄に、コピーしたURLを貼って「Continue」（続ける）を押す</li>
         <li>名前を「QAIZ」にして、追加を終える</li>
       </ol>
-      <p class="small">無料プランで追加できるカスタムコネクタは1つまでです。</p>
-    </section>
-    <section>
-      <h4>ChatGPTの場合</h4>
+      <p class="small">無料プランで追加できるカスタムコネクタは1つまでです。一度つなぐと、同じアカウントのスマホアプリでも使えます。</p>
+    </details>
+    <details class="ai"><summary>ChatGPT<small>ブラウザで設定</small></summary>
       <ol>
         <li>ブラウザで<a href="https://chatgpt.com/plugins" rel="noreferrer">ChatGPTのプラグイン画面</a>を開く</li>
         <li>「+」を押し、「Add custom MCP server」を選ぶ</li>
@@ -130,9 +131,330 @@
         <li>認証（Authentication）は「No authentication」（認証なし）を選ぶ</li>
         <li>注意書きを読んで同意し、「Create as a plugin」を押す</li>
       </ol>
-      <p class="small">プランや職場の設定によっては、この項目が出ません。</p>
-    </section>
+      <p class="small">追加できるのはブラウザ版だけです。プランや職場の設定によっては、この項目が出ません。</p>
+    </details>
+    <details class="ai"><summary>Gemini<small>アメリカのみ</small></summary>
+      <ol>
+        <li>パソコンのブラウザで<a href="https://gemini.google.com/customize/connectors" rel="noreferrer">Geminiのコネクタ画面</a>を開く</li>
+        <li>「Custom」（カスタム）の追加ボタンを押す<small>画面が違うときは、設定 → Connected Apps（接続済みアプリ）→ Add a custom app</small></li>
+        <li>コピーしたURLを貼って「Next」（次へ）を押す</li>
+        <li>案内どおりに進めて、QAIZをオンにする</li>
+      </ol>
+      <p class="small">Googleの説明では、アメリカにいる18歳以上の人の、個人のGoogleアカウントだけが対象です。アクティビティの保存もオンにする必要があります。日本やマレーシアからは、入口が出ないことがあります。</p>
+    </details>
+    <details class="ai"><summary>Grok</summary>
+      <ol>
+        <li><a href="https://grok.com/connectors" rel="noreferrer">Grokのコネクタ画面</a>を開く</li>
+        <li>「New Connector」（新しいコネクタ）を押し、「Custom」を選ぶ</li>
+        <li>名前に「QAIZ」、URLの欄に、コピーしたURLを貼る</li>
+        <li>認証を聞かれたら「なし」を選んで、追加する</li>
+      </ol>
+      <p class="small">会社のプランでは、管理者が先に追加します。無料で使えるかは、公式の説明に書かれていませんでした。</p>
+    </details>
+    <details class="ai"><summary>Mistral（Vibe、旧 Le Chat）<small>無料プランでも可</small></summary>
+      <ol>
+        <li><a href="https://chat.mistral.ai/" rel="noreferrer">Mistralの画面</a>を開き、「Connectors」（コネクタ）へ進む</li>
+        <li>「+ Add Connector」を押し、「Custom MCP Connector」のタブを選ぶ</li>
+        <li>Connector nameに「QAIZ」と入れる<small>空白や記号は使えません</small></li>
+        <li>Server URLに、コピーしたURLを貼って「Connect」を押す</li>
+      </ol>
+      <p class="small">チームで使っている場合は、管理者だけが追加できます。</p>
+    </details>
+    <details class="ai"><summary>Perplexity<small>有料プラン向け</small></summary>
+      <ol>
+        <li><a href="https://www.perplexity.ai/" rel="noreferrer">Perplexity</a>を開き、「Plugins」（または Customize → Connectors）へ進む</li>
+        <li>「Add custom」→「Add MCP connector」→「Remote」を選ぶ</li>
+        <li>Nameに「QAIZ」、MCP server URLに、コピーしたURLを貼る</li>
+        <li>Authenticationは「None」、Transportは「Streamable HTTP」を選ぶ</li>
+        <li>注意書きにチェックを入れて「Add」を押し、できたカードを押してオンにする</li>
+      </ol>
+      <p class="small">Pro、Max、Enterprise向けと案内されています。</p>
+    </details>
+    <details class="ai"><summary>Manus</summary>
+      <ol>
+        <li><a href="https://manus.im/" rel="noreferrer">Manus</a>を開き、「Connectors」（コネクタ）へ進む</li>
+        <li>「Create」→「Add MCP by URL」を選ぶ</li>
+        <li>Server nameに「QAIZ」、Server URLに、コピーしたURLを貼る</li>
+        <li>「Save」（保存）を押す</li>
+      </ol>
+    </details>
+    <details class="ai"><summary>Genspark</summary>
+      <ol>
+        <li><a href="https://www.genspark.ai/" rel="noreferrer">Genspark</a>の入力欄にある「+」→「Connectors」→「Add」を押す</li>
+        <li>「Community &amp; Custom」に切り替えて「Add new MCP server」を選ぶ</li>
+        <li>Nameに「QAIZ」、種類は「Streamable HTTP」を選ぶ</li>
+        <li>Server URLに、コピーしたURLを貼る<small>Request Headerは空のまま</small></li>
+        <li>「Add Server」を押す</li>
+      </ol>
+    </details>
+    <details class="ai"><summary>Microsoft Copilot Studio<small>仕事用</small></summary>
+      <ol>
+        <li><a href="https://copilotstudio.microsoft.com/" rel="noreferrer">Copilot Studio</a>で、使うエージェントを開く</li>
+        <li>「Tools」→「Add a tool」→「New tool」→「Model Context Protocol」を選ぶ</li>
+        <li>Server nameに「QAIZ」、説明に「サポート期限や不具合を調べる道具」、Server URLに、コピーしたURLを入れる</li>
+        <li>Authenticationは「None」を選んで「Create」を押す</li>
+        <li>「Create a new connection」で接続を作り、「Add to agent」を押す</li>
+      </ol>
+      <p class="small">会社や学校のライセンスが必要です。ふだん使いのCopilotとは別の製品です。</p>
+    </details>
   </div>
+  <h4>自分のパソコンの中で動くAI</h4>
+  <p>道具を使えるモデルを選ぶのがこつです。QAIZに送られるのは、AIが調べる製品名や番号などです。調べるときはネットにつながります。</p>
+  <div class="ais">
+    <details class="ai"><summary>LM Studio<small>無料</small></summary>
+      <ol>
+        <li>LM Studioを0.3.17以上に更新し、道具を使えるモデル（Tool Useの印があるもの）を読み込む</li>
+        <li>右側の「Program」タブを開き、「Install」→「Edit mcp.json」を押す</li>
+        <li>次の内容を貼り、「あなたのURL」を自分のURLに置き換えて保存する<div class="cfg"><code>{
+  "mcpServers": {
+    "qaiz": {
+      "url": "あなたのURL"
+    }
+  }
+}</code><button type="button" class="cfg-copy">コピー</button></div></li>
+        <li>チャットの道具一覧で「qaiz」をオンにする</li>
+        <li>話しかけて、確認が出たら許可する</li>
+      </ol>
+      <p class="small">ほかのサーバーをもう登録しているときは、<code>"qaiz"</code> の部分だけを <code>mcpServers</code> の中に足してください。</p>
+    </details>
+    <details class="ai"><summary>Ollama<small>Open WebUIと一緒に使う</small></summary>
+      <ol>
+        <li>Ollama本体には、URLを貼る場所がありません。画面を受け持つOpen WebUI（0.6.31以上）を入れて、Ollamaにつなぐ</li>
+        <li>Open WebUIに管理者で入り、「管理者パネル」→「設定」→「Integrations」を開く<small>古い版では「External Tools」</small></li>
+        <li>「External Tool Servers」の「+」を押し、種類を「MCP (Streamable HTTP)」に変える</li>
+        <li>URLに、コピーしたURLを貼り、認証は「None」、名前は「QAIZ」にして保存する</li>
+        <li>チャットの「+」→「Tools」で、QAIZをオンにする</li>
+      </ol>
+      <p class="small">モデルは、Ollamaのサイトで「tools」の印があるものを選んでください。反応しないときは、モデルの設定でFunction Callingを「Native」にします。</p>
+    </details>
+    <details class="ai"><summary>Jan<small>無料</small></summary>
+      <ol>
+        <li>「Settings」（設定）→「MCP Servers」を開く</li>
+        <li>右上の「+ Add MCP Server」を押す</li>
+        <li>名前に「QAIZ」、Transportは「HTTP」を選ぶ</li>
+        <li>URLの欄に、コピーしたURLを貼って保存する</li>
+        <li>スイッチをオンにして、緑の印がつくのを確かめる</li>
+      </ol>
+    </details>
+    <details class="ai"><summary>AnythingLLM<small>無料</small></summary>
+      <ol>
+        <li>「Agent Skills」（エージェントスキル）の画面を一度開く<small>設定ファイルが自動で作られます</small></li>
+        <li><code>anythingllm_mcp_servers.json</code> を開く<small>Windowsは %APPDATA%\anythingllm-desktop\storage\plugins の中</small><small>Macは ~/Library/Application Support/anythingllm-desktop/storage/plugins の中</small></li>
+        <li>次の内容を貼り、「あなたのURL」を置き換えて保存する<div class="cfg"><code>{
+  "mcpServers": {
+    "qaiz": {
+      "type": "streamable",
+      "url": "あなたのURL"
+    }
+  }
+}</code><button type="button" class="cfg-copy">コピー</button></div></li>
+        <li>Agent Skillsの画面に戻り、更新ボタンを押して「qaiz」が動いているのを確かめる</li>
+        <li>チャットで、文の先頭に <code>@agent</code> と付けて頼む</li>
+      </ol>
+      <p class="small"><code>"type": "streamable"</code> を消すと、古い方式でつなごうとして失敗します。</p>
+    </details>
+    <details class="ai"><summary>Cherry Studio<small>無料</small></summary>
+      <ol>
+        <li>「設定」→「MCP」→「MCPサーバー」を開き、「追加」を押す</li>
+        <li>名前に「QAIZ」、種類は「streamableHttp」を選ぶ</li>
+        <li>URLの欄に、コピーしたURLを貼って保存し、スイッチをオンにする</li>
+        <li>チャット入力欄の下にあるMCPの印から、QAIZを選ぶ</li>
+      </ol>
+    </details>
+    <details class="ai"><summary>Msty Studio</summary>
+      <ol>
+        <li>「Toolbox」を開き、道具を新しく追加する</li>
+        <li>種類は「HTTP」を選ぶ</li>
+        <li>名前に「QAIZ」、URLの欄に、コピーしたURLを貼って保存する</li>
+        <li>チャットで、追加した道具をオンにする</li>
+      </ol>
+    </details>
+    <details class="ai"><summary>LibreChat<small>無料</small></summary>
+      <ol>
+        <li><code>librechat.yaml</code> を開き、次の内容を足す<div class="cfg"><code>mcpServers:
+  qaiz:
+    type: streamable-http
+    url: "あなたのURL"</code><button type="button" class="cfg-copy">コピー</button></div></li>
+        <li>LibreChatを再起動する</li>
+        <li>チャットの入力欄で、MCPサーバーの「qaiz」を選ぶ</li>
+      </ol>
+    </details>
+    <details class="ai"><summary>goose<small>無料</small></summary>
+      <ol>
+        <li>左のメニューの「Extensions」→「Add custom extension」を押す</li>
+        <li>種類は「Streamable HTTP」を選ぶ</li>
+        <li>名前に「QAIZ」、URLの欄に、コピーしたURLを貼って「Add」を押す</li>
+      </ol>
+      <p class="small">Ollamaのモデルを選べば、手元だけで動くAIから使えます。</p>
+    </details>
+    <details class="ai"><summary>llama.cpp（llama-server）<small>無料</small></summary>
+      <ol>
+        <li>道具を使えるモデルで起動する<div class="cfg"><code>llama-server -m モデル.gguf --jinja</code><button type="button" class="cfg-copy">コピー</button></div></li>
+        <li>ブラウザで、起動時に表示されたアドレスを開く</li>
+        <li>設定の「MCP」で、サーバーを追加する</li>
+        <li>URLの欄に、コピーしたURLを貼って保存し、オンにする</li>
+      </ol>
+      <p class="small">つながらないときは、起動の命令に <code>--ui-mcp-proxy</code> を足し、設定で「llama-serverのプロキシを使う」をオンにします。古い版では <code>--webui-mcp-proxy</code> です。まだ試験的な機能です。</p>
+    </details>
+  </div>
+  <h4>プログラミング用のAI</h4>
+  <p>1行の命令か、短い設定で終わります。</p>
+  <div class="ais">
+    <details class="ai"><summary>Claude Code<small>接続を確認ずみ</small></summary>
+      <ol>
+        <li>ターミナルで、次の1行を実行する<div class="cfg"><code>claude mcp add --transport http --scope user qaiz "あなたのURL"</code><button type="button" class="cfg-copy">コピー</button></div></li>
+        <li><code>claude mcp list</code> で「Connected」と出れば完了</li>
+      </ol>
+    </details>
+    <details class="ai"><summary>Codex<small>登録を確認ずみ</small></summary>
+      <ol>
+        <li>ターミナルで、次の1行を実行する<div class="cfg"><code>codex mcp add qaiz --url "あなたのURL"</code><button type="button" class="cfg-copy">コピー</button></div></li>
+        <li><code>codex mcp list</code> に「qaiz」が出れば登録完了</li>
+      </ol>
+    </details>
+    <details class="ai"><summary>Gemini CLI<small>接続を確認ずみ</small></summary>
+      <ol>
+        <li>ターミナルで、次の1行を実行する<div class="cfg"><code>gemini mcp add --transport http --scope user qaiz "あなたのURL"</code><button type="button" class="cfg-copy">コピー</button></div></li>
+        <li>Gemini CLIを開き、<code>/mcp</code> で「qaiz」を確かめる</li>
+      </ol>
+      <p class="small">「Disabled」と出るときは、作業中のフォルダを信頼する設定にしてください。</p>
+    </details>
+    <details class="ai"><summary>Qwen Code<small>接続を確認ずみ</small></summary>
+      <ol>
+        <li>ターミナルで、次の1行を実行する<div class="cfg"><code>qwen mcp add --transport http qaiz "あなたのURL"</code><button type="button" class="cfg-copy">コピー</button></div></li>
+        <li><code>qwen mcp list</code> で「Connected」と出れば完了</li>
+      </ol>
+    </details>
+    <details class="ai"><summary>OpenCode<small>接続を確認ずみ</small></summary>
+      <ol>
+        <li>ターミナルで、次の1行を実行する<div class="cfg"><code>opencode mcp add qaiz --url "あなたのURL"</code><button type="button" class="cfg-copy">コピー</button></div></li>
+        <li><code>opencode mcp list</code> で「connected」と出れば完了</li>
+      </ol>
+    </details>
+    <details class="ai"><summary>Grok Build</summary>
+      <ol>
+        <li>ターミナルで、次の1行を実行する<div class="cfg"><code>grok mcp add --transport http qaiz "あなたのURL"</code><button type="button" class="cfg-copy">コピー</button></div></li>
+      </ol>
+    </details>
+    <details class="ai"><summary>Cursor</summary>
+      <ol>
+        <li><code>~/.cursor/mcp.json</code> を開く<small>なければ新しく作ります</small></li>
+        <li>次の内容を貼り、「あなたのURL」を置き換えて保存する<div class="cfg"><code>{
+  "mcpServers": {
+    "qaiz": {
+      "url": "あなたのURL"
+    }
+  }
+}</code><button type="button" class="cfg-copy">コピー</button></div></li>
+        <li>Cursorの設定のMCP欄で、「qaiz」をオンにする</li>
+      </ol>
+    </details>
+    <details class="ai"><summary>VS Code（GitHub Copilot）</summary>
+      <ol>
+        <li>コマンドパレット（Ctrl + Shift + P、MacはCmd + Shift + P）を開く</li>
+        <li>「MCP: Add Server」→「HTTP」を選ぶ</li>
+        <li>コピーしたURLを貼り、名前を「qaiz」にする</li>
+        <li>チャットをエージェントモードにして、道具の一覧でqaizをオンにする</li>
+      </ol>
+      <p class="small">ファイルに書くなら、<code>.vscode/mcp.json</code> に次の内容です。共有するフォルダには置かないでください。<div class="cfg"><code>{
+  "servers": {
+    "qaiz": {
+      "type": "http",
+      "url": "あなたのURL"
+    }
+  }
+}</code><button type="button" class="cfg-copy">コピー</button></div></p>
+    </details>
+    <details class="ai"><summary>Windsurf</summary>
+      <ol>
+        <li><code>~/.codeium/windsurf/mcp_config.json</code> を開く</li>
+        <li>次の内容を貼り、「あなたのURL」を置き換えて保存する<div class="cfg"><code>{
+  "mcpServers": {
+    "qaiz": {
+      "serverUrl": "あなたのURL"
+    }
+  }
+}</code><button type="button" class="cfg-copy">コピー</button></div></li>
+        <li>MCPの一覧を更新して、「qaiz」を確かめる</li>
+      </ol>
+      <p class="small">ここだけ <code>url</code> ではなく <code>serverUrl</code> と書きます。</p>
+    </details>
+    <details class="ai"><summary>Cline</summary>
+      <ol>
+        <li>Clineの「MCP Servers」→「Remote Servers」を開き、設定ファイルの編集を選ぶ</li>
+        <li>次の内容を貼り、「あなたのURL」を置き換えて保存する<div class="cfg"><code>{
+  "mcpServers": {
+    "qaiz": {
+      "type": "streamableHttp",
+      "url": "あなたのURL"
+    }
+  }
+}</code><button type="button" class="cfg-copy">コピー</button></div></li>
+      </ol>
+    </details>
+    <details class="ai"><summary>Zed</summary>
+      <ol>
+        <li>設定の「AI」→「MCP Servers」→「Add Remote Server」を選ぶ</li>
+        <li>次の内容を貼り、「あなたのURL」を置き換えて保存する<div class="cfg"><code>{
+  "context_servers": {
+    "qaiz": {
+      "url": "あなたのURL"
+    }
+  }
+}</code><button type="button" class="cfg-copy">コピー</button></div></li>
+      </ol>
+      <p class="small">入力欄の形が違うときは、設定ファイルに直接足してください。</p>
+    </details>
+    <details class="ai"><summary>JetBrains（IntelliJ、PyCharmなど）</summary>
+      <ol>
+        <li>設定の「Tools」→「AI Assistant」→「Model Context Protocol (MCP)」を開く</li>
+        <li>追加を押し、次の内容を貼って「あなたのURL」を置き換える<div class="cfg"><code>{
+  "mcpServers": {
+    "qaiz": {
+      "url": "あなたのURL"
+    }
+  }
+}</code><button type="button" class="cfg-copy">コピー</button></div></li>
+        <li>保存して、状態がつながったことを確かめる</li>
+      </ol>
+    </details>
+  </div>
+  <h4>ここにないAIにつなぐ</h4>
+  <p>設定の中に「MCP」「コネクタ」「外部ツール」のどれかがあれば、同じ手順でつながる見込みがあります。入れる内容は、いつもこの4つです。</p>
+  <ul class="plain">
+    <li><b>名前</b> QAIZ</li>
+    <li><b>URL</b> コピーしたURL</li>
+    <li><b>種類</b> Streamable HTTP（または HTTP）。SSEは選びません</li>
+    <li><b>認証</b> なし（None）</li>
+  </ul>
+  <div class="ais">
+    <details class="ai"><summary>URLを貼る欄がなく、コマンドを書く欄だけあるAI</summary>
+      <ol>
+        <li>Node.js（20以上）をパソコンに入れる</li>
+        <li>AIの設定ファイルに次の内容を貼り、「あなたのURL」を置き換える<div class="cfg"><code>{
+  "mcpServers": {
+    "qaiz": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "あなたのURL",
+        "--transport",
+        "http-only"
+      ]
+    }
+  }
+}</code><button type="button" class="cfg-copy">コピー</button></div></li>
+        <li>AIを再起動する</li>
+      </ol>
+      <p class="small">あいだに入る中継の道具（mcp-remote）が、URLへの接続を代わりに行います。中継して答えが返るところまで確認ずみです。</p>
+    </details>
+    <details class="ai"><summary>いまはつなげないAI</summary>
+      <p>ふだん使いのMicrosoft Copilot、DeepSeek、Kimi、Z.ai、Meta AIのチャット画面には、自分でURLを足す入口が見つかりませんでした。</p>
+      <p>DeepSeek、Kimi、GLMのモデルを使いたいときは、上のCherry StudioやOpen WebUIでそのモデルを選ぶと、QAIZと一緒に使えます。</p>
+    </details>
+  </div>
+  <p class="small">2027年1月1日に調べた内容です。「確認ずみ」と書いたもの以外は、各社の説明や公開されている手順をもとにしています。画面の名前は変わることがあります。</p>
 </li>
 <li>
   <h3>ふだんの言葉で話しかける</h3>

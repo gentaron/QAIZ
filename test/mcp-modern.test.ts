@@ -83,7 +83,10 @@ test("mcp: 旧版の相手には、これまでと同じ形で答える", async 
 });
 
 test("mcp: 出どころの怪しい Origin は 403", async () => {
-  for (const [origin, status] of [["null", 403], ["http://evil.test", 403], ["https://claude.ai", 200], ["http://localhost:6274", 200]] as const) {
+  for (const [origin, status] of [["null", 403], ["http://evil.test", 403], ["https://claude.ai", 200], ["http://localhost:6274", 200],
+    // 手元のアプリ (Tauri / Electron) と、家の中のパソコンで動かす画面 (llama.cpp など)
+    ["tauri://localhost", 200], ["http://tauri.localhost", 200], ["app://-", 200], ["http://192.168.1.20:8080", 200], ["http://10.0.0.5:3000", 200], ["http://172.16.0.9", 200],
+    ["http://172.32.0.1", 403], ["http://192.168.1.20.evil.test", 403], ["http://8.8.8.8", 403], ["file://", 403]] as const) {
     assert.equal((await send(build("tools/list", {}, { Origin: origin }))).status, status, origin);
   }
 });

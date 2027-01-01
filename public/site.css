@@ -208,9 +208,12 @@ dialog textarea{width:100%;margin:10px 0;font:16px/1.6 var(--jp)}
 .guide>li::before{content:counter(g);position:absolute;left:0;top:22px;width:40px;height:40px;display:grid;place-items:center;background:var(--blue);color:var(--bg);font:900 1.3rem/1 var(--lat)}
 .guide h3{font-size:1.25rem}.guide p{max-width:40em;margin:8px 0}
 .shape{padding:10px 12px;background:var(--sheet);border:1px solid var(--line);font:500 .84rem/1.6 ui-monospace,Menlo,Consolas,monospace}.shape i{font-style:normal;color:var(--red)}
-.ais{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px 32px;margin-top:16px}
-.ais section{padding:16px 18px;background:var(--sheet);border-top:4px solid var(--blue)}
-.ais h4{margin:0;font-size:1.1rem}.ais ol{margin:8px 0;padding-left:1.4em}.ais li{margin:10px 0}.ais li::marker{font-weight:900}.ais small{display:block;color:var(--sub)}
+.guide h4{margin:28px 0 0;padding-top:12px;border-top:4px solid var(--blue);font-size:1.1rem}
+.ais{margin-top:10px;border-top:1px solid var(--line)}.ai{border-bottom:1px solid var(--line)}
+.ai>summary{display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap;position:relative;list-style:none;padding:12px 36px 12px 0}.ai>summary::-webkit-details-marker{display:none}.ai>summary small{font-weight:500;color:var(--sub)}
+.ai>summary::after{content:"+";position:absolute;right:6px;top:50%;transform:translateY(-50%);font:900 1.5rem/1 var(--lat);color:var(--red)}.ai[open]>summary::after{content:"\2212"}
+.ai>ol,.ai>p{margin:0 0 14px;max-width:44em}.ai ol{padding-left:1.5em}.ai li{margin:10px 0}.ai li::marker{font-weight:900}.ai li small{display:block;color:var(--sub)}.ai small,.ai code{overflow-wrap:anywhere}
+.cfg{margin:10px 0;background:var(--sheet);border:1px solid var(--line)}.cfg code{display:block;padding:12px 14px;white-space:pre-wrap;font-size:.84rem;line-height:1.7}.cfg button{display:block;width:100%;min-height:44px;border:0;border-top:1px solid var(--line);background:var(--tint);color:var(--ink);font:700 .9rem/1 inherit;font-family:inherit;cursor:pointer}
 .guide .say{list-style:none;margin:12px 0;padding:0}.guide .say li{max-width:36em;margin:8px 0;padding:10px 14px;background:var(--tint);font-weight:700}
 .help{margin-top:8px}.help li b{display:block}
 @media(max-width:719px){.guide>li{padding-left:0}.guide>li::before{position:static;margin-bottom:12px}}
