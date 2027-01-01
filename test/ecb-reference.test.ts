@@ -44,6 +44,8 @@ test("connector accepts only a bounded CSV response at the fixed ECB URL", async
 
 test("ECB needs both source and surface approvals, and MCP is separately gated", () => {
   const registry = structuredClone(REGISTRY);
+  // 所有者が確認する前の状態から始める (出荷している台帳に左右されない)
+  Object.assign(registry.sources.find(({ id }) => id === "ecb-reference-rates")!, { licenseStatus: "unverified", mcpDistribution: "blocked", reviewer: null, reviewedAt: null, evidence: [] });
   const path = "/api/reference-rates";
   assert.equal(decide(path, "publish", registry).allowed, false);
   const source = registry.sources.find(({ id }) => id === "ecb-reference-rates")!;
@@ -81,6 +83,8 @@ test("ECB chart history is bounded, labels units, and preserves explicit missing
 
 test("the history surface requires its own review and cannot be distributed by MCP", () => {
   const registry = structuredClone(REGISTRY);
+  // 所有者が確認する前の状態から始める (出荷している台帳に左右されない)
+  Object.assign(registry.sources.find(({ id }) => id === "ecb-reference-rates")!, { licenseStatus: "unverified", mcpDistribution: "blocked", reviewer: null, reviewedAt: null, evidence: [] });
   const path = "/api/reference-rates/history";
   const proof = { reviewer: "Fixture", reviewedAt: "2026-12-06", evidence: ["fixture-only"] };
   assert.equal(decide(path, "publish", registry).allowed, false);

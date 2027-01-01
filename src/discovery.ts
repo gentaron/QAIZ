@@ -51,8 +51,6 @@ export function aiCatalog(origin: string) {
         "ドル円の参考値と日本の物価上昇率は？",
         "When does Node.js 20 reach end of life?",
         "Does lodash 4.17.20 have known vulnerabilities?",
-        "Which economic indicators are released next week?",
-        "このバージョンのサポートはいつまで？",
       ],
     }],
   };

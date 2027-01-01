@@ -257,6 +257,10 @@ test("取得: cron は、出所の許諾が無い仕事を 1 つも起動しな�
   const w = await worker();
   const { PHYSICAL_CRON } = await import("../src/crons.ts");
   const waited: Promise<unknown>[] = [];
+  const closed = structuredClone(REGISTRY);
+  for (const k of Object.keys(closed.features)) if (k.startsWith("public-curation:/api/economy/")) closed.features[k].status = "unverified";
+  useRegistryForTesting(closed);
+  t.after(() => useRegistryForTesting(null));
   const c2 = { waitUntil(p: Promise<unknown>) { waited.push(p); }, passThroughOnException() {} } as unknown as ExecutionContext;
   for (const cron of ["*/15 * * * *", PHYSICAL_CRON]) {
     await w.scheduled({ cron, scheduledTime: Date.now(), noRetry() {} } as unknown as ScheduledController, untouchableEnv(), c2);
@@ -396,7 +400,11 @@ test("静的: public/ は自前のページだけ。旧ダッシュボードと�
         "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&amp;s=WCESTUS1&amp;f=W",
       ]) verifiedLinks.add(url);
     }
-    const withoutAnchors = text.replace(/<a\b[^>]*?\bhref="(https:\/\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/gi,
+    // 市場の数字に添える、発表元へのリンク (台帳の出所と同じ機関だけ)
+    const issuers = ["https://www.federalreserve.gov/releases/h15/", "https://www.bls.gov/cpi/", "https://www.bls.gov/ces/", "https://www.sec.gov/edgar/search/", "https://data.worldbank.org/",
+      "https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html"];
+    const source = f === "site.js" ? issuers.reduce((t, url) => t.replaceAll(`safeLink("${url}"`, "safeLink("), text) : text;
+    const withoutAnchors = source.replace(/<a\b[^>]*?\bhref="(https:\/\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/gi,
       (anchor, url, caption) => verifiedLinks.has(url) ? (caption === url ? "" : caption) : anchor);
     for (const m of withoutAnchors.matchAll(/\/api\/[a-z0-9/._-]+/g)) {
       const p = m[0].replace(/[?.]$/, "");
