@@ -41,7 +41,8 @@ export function base(file: string): string {
     html = html.replace(/\n  <a id="next-event"[\s\S]*?<\/a>\n/, "\n").replace(/\n  <details class="sec tool">[\s\S]*?\n  <\/details>\n/, "\n").replace(/\n<script src="\/inflation-panel[^\n]*/, "");
   }
   if (file === "pass.html") html = html.slice(0, html.indexOf('<section class="sec" aria-labelledby="worth">')) + BUY + html.slice(html.indexOf("</main>"));
-  return html.replace(/\n<script src="\/pass\.js[^\n]*/, "").replace(/<!--[\s\S]*?-->/g, "").replace(/<a href="\/almanac"[^>]*>[^<]*<\/a>/, "");
+  if (html.includes("<!--")) throw new Error(`${file}: 注釈は置かない (訳せない)`);
+  return html.replace(/\n<script src="\/pass\.js[^\n]*/, "").replace(/<a href="\/almanac"[^>]*>[^<]*<\/a>/, "");
 }
 /** 文字の部分と、読み上げ・共有に出る属性だけを取り出して置き換える。タグと URL には触らない */
 function each(html: string, f: (text: string) => string): string {

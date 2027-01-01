@@ -30,7 +30,7 @@ function show(seed) {
   $("q-keep").disabled = kept.includes(seed); $("q-status").textContent = "";
   history.replaceState(null, "", "#" + seed);
 }
-const next = () => show(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000);
+const next = () => show(Math.floor(Math.random() * 1_000_000));
 function sky() {
   $("q-sky").replaceChildren(...kept.map((seed) => {
     const b = document.createElement("button"), s = document.createElementNS(SVG, "svg"), p = document.createElementNS(SVG, "path");
