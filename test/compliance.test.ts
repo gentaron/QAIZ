@@ -481,6 +481,12 @@ test("curation-only: source and legacy feature clearance alone cannot reopen pub
   for (const surface of OWN_SURFACES) assert.equal(decide(surface.path, "publish", reg).allowed, true);
 });
 
+test("見た目: 画面に固定する指定は、購入の下窓とラボの背景だけ", () => {
+  // 2027-01-01 に .sky という名前がぶつかり、予定ページ全体に赤い背景がかぶさった
+  const fixed = [...read("public/site.css").matchAll(/^\.([a-z-]+)\{[^}]*position:fixed/gm)].map((m) => m[1]);
+  assert.deepEqual(fixed.sort(), ["lab-sky", "sheet"]);
+});
+
 test("市場: 株と経済の数字が先に来て、いつの・誰の数字かを添え、予想や推奨を書かない", () => {
   const html = read("public/index.html"), js = read("public/site.js");
   const order = ['id="now"', 'id="companies"', 'id="countries"', 'id="next-event"', 'id="reference-history"', 'id="timeline-canvas"', 'id="source-directory"'].map((x) => html.indexOf(x));
