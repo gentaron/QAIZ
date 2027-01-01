@@ -20,10 +20,10 @@ interface Page { here?: string; doc?: string; lab?: boolean; noindex?: boolean; 
 const card = (title: string, description: string, url: string): Card => ({ title, description, url });
 
 export const PAGES: Record<string, Page> = {
-  "index.html": { here: "/", title: HOME, description: "Hyper Red Cloud Labs (HRCL) の研究開発サイト。市場の一次資料と、AI につなぐ道具 QAIZ。", card: card(HOME, "Hyper Red Cloud Labs (HRCL) の研究開発サイト。市場の一次資料と、AI につなぐ道具 QAIZ。", "/"), scripts: ["site.js", "inflation-panel.mjs"] },
+  "index.html": { here: "/", title: HOME, description: "米国企業の決算、金利、物価、為替を、発表元の数字で。AI につなぐ道具 QAIZ。Hyper Red Cloud Labs (HRCL)。", card: card(HOME, "米国企業の決算、金利、物価、為替を、発表元の数字で。AI につなぐ道具 QAIZ。Hyper Red Cloud Labs (HRCL)。", "/"), scripts: ["site.js", "inflation-panel.mjs"] },
   "labs.html": { here: "/labs", lab: true, title: "Hyper Red Cloud Labs", description: "Hyper Red Cloud Labs (HRCL)。AIと計算の研究開発ラボ。QAIZ・Genesis Vault・CELINT の紹介。", card: card(HOME, "AIと計算の研究開発ラボ。2026年12月30日設立。", "/labs"), scripts: ["labs.js"] },
   "almanac.html": { here: "/almanac", title: "予定 | HRCL", description: "公的機関がこれから出す経済の公表予定と、天文計算による暦。", scripts: ["site.js"] },
-  "pass.html": { here: "/pass", noindex: true, title: "回数券 | HRCL", description: "AI に、ソフトのサポート終了日と不具合を 1 行で渡す QAIZ の MCP。", card: card("HRCL | QAIZ MCP 回数券", "AI に、ソフトのサポート終了日と不具合を 1 行で渡す。100回 1 USDC。", "/pass"), scripts: ["site.js", "pass.js"] },
+  "pass.html": { here: "/pass", noindex: true, title: "回数券 | HRCL", description: "AI に、株と経済の数字、ソフトのサポート終了日と不具合を 1 行で渡す QAIZ の MCP。", card: card("HRCL | QAIZ MCP 回数券", "AI に、株と経済の数字を出典つきで渡す。100回 1 USDC。", "/pass"), scripts: ["site.js", "pass.js"] },
   "methodology.html": { doc: "/methodology", title: "方法論 | HRCL", description: "QAIZ が研究で守っている規律: 未来の情報を使わない、欠損を 0 で埋めない、出所を開示する、検証できたものだけを語る。" },
   "philosophy.html": { doc: "/philosophy", title: "考え方 | HRCL", description: "自然・自由・慈愛・智慧・実践。東西の思想を統合した八つの人生哲学。" },
   "rights.html": { doc: "/rights", title: "権利台帳 | HRCL", description: "QAIZのデータ源ごとの利用条件と、各APIの公開状況。", scripts: ["site.js"] },

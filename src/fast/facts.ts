@@ -10,7 +10,7 @@
  * - 分からないことは書かない。取れなかった・載っていないを「問題なし」と読ませない
  */
 
-import { ECONOMY_ITEM, ECONOMY_PREFIX, parseAsk, stockLine } from "./economy.ts";
+import { BLS_NOTE, ECONOMY_ITEM, ECONOMY_PREFIX, parseAsk, stockLine } from "./economy.ts";
 
 export const FAST_PREFIX = "/api/fast/";
 export const MAX_ITEMS = 20;
@@ -199,7 +199,8 @@ export async function fast(items: unknown, get: (path: string) => Promise<Respon
         const ask = parseAsk(text);
         if (ask.kind === "stock") return stockLine(await load(`stock/${ask.id}`));
         if (!parts.has(ask.part)) parts.set(ask.part, read(ECONOMY_PREFIX + ask.part));
-        return ask.line((await parts.get(ask.part)).data);
+        const got = await parts.get(ask.part);
+        return `${ask.line(got.data)} | 取得 ${got.retrievedAt.slice(0, 10)}`;
       }
       const item = parseItem(raw);
       const id = encodeURIComponent(item.name);
@@ -207,5 +208,6 @@ export async function fast(items: unknown, get: (path: string) => Promise<Respon
       return vulnLine(item, await load(`osv/${item.kind}/${id}?version=${encodeURIComponent(item.version!)}`));
     } catch (e) { return `${String(raw).replace(/[\s<>]+/g, " ").slice(0, 80)}: ${why(e)}`; }
   }));
+  if (parts.has("us-labor")) lines.push(BLS_NOTE);
   return lines.join("\n");
 }

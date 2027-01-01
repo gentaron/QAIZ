@@ -59,7 +59,7 @@ import { RateLimiter, handleMcp } from "./mcp.ts";
 import { identify, spend, unauthorized } from "./mcp-access.ts";
 import { drawPass, handlePass } from "./pay/pass.ts";
 import { FAST_PREFIX, FAST_TTL, NotFound, loadFact, parseItem } from "./fast/facts.ts";
-import { ECONOMY_PREFIX, NoData, PARTS, captureEconomy, loadCompany, readPart } from "./fast/economy.ts";
+import { ECONOMY_PREFIX, NoData, PARTS, captureEconomy, fillEconomy, loadCompany, readPart } from "./fast/economy.ts";
 import type { PartId } from "./fast/economy.ts";
 import type { Kind } from "./fast/facts.ts";
 import { buildQuestionDocument } from "./one-question/index.ts";
@@ -1182,14 +1182,16 @@ async function runScheduled(c: ScheduledController, env: Env, ctx: ExecutionCont
     // 物理データの収集を分けておけば、価格の収集の予算を 1 本も食わない。
     // 収集は、その仕事が触る出所すべての取得が許諾されているときだけ動かす (COMPLIANCE.md)。
     // 止めている間も蓄積済みのデータは消さない。外向きの fetch は egress 関門でも止まる (二重の鍵)
+    const economyOpen = PARTS.some((p) => decide(ECONOMY_PREFIX + p).allowed);
     if (c.cron === PHYSICAL_CRON) {
       // 株と経済の取り置き。台帳で開いている部品だけを取りに行く (閉じていれば 1 本も出ない)
-      ctx.waitUntil(captureEconomy(env, new Date(c.scheduledTime)).then(() => undefined));
+      if (economyOpen) ctx.waitUntil(captureEconomy(env, new Date(c.scheduledTime)).then(() => undefined));
       // World Field の日次記録はここに相乗りする (その UTC 日の初回だけ書く。cron を増やさない)
       if (collectorAllowed("physical")) ctx.waitUntil(runPhysical(env).then(() => undefined));
       if (collectorAllowed("worldfield")) ctx.waitUntil(captureWorldField(env).then(() => undefined, () => undefined));
       if (collectorAllowed("fx")) ctx.waitUntil(captureFX(env, c.scheduledTime).catch(error => console.error("FX schedule", error)));
       return;
     }
+    if (economyOpen) ctx.waitUntil(fillEconomy(env, new Date(c.scheduledTime)).catch((e) => console.error("economy fill", e)));
     if (collectorAllowed("pipeline")) ctx.waitUntil(runPipeline(env));
 }

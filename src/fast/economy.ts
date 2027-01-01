@@ -8,7 +8,7 @@
  * - 前年比などの計算は QAIZ がしたもの。行の中でそう書く。順位・点数・予測・売買の示唆は作らない
  */
 import type { Env } from "../types.ts";
-import { kvGet, kvPut } from "../storage.ts";
+import { kvGet, kvMget, kvPut } from "../storage.ts";
 import { decide } from "../compliance/rights.ts";
 import { fetchEcbReference } from "../market/ecb-reference.ts";
 
@@ -20,10 +20,12 @@ export const PARTS: readonly PartId[] = ["us-rates", "us-labor", "euro", "world"
 export const CREDIT = {
   sec: "出典 SEC EDGAR",
   fed: "出典 FRB H.15",
-  bls: "出典 BLS (BLS.gov cannot vouch for the data or analyses derived from these data after the data have been retrieved from BLS.gov)",
+  bls: "出典 BLS",
   ecb: "出典 ECB statistics (ECBのサイトで無料で見られる)",
   world: "出典 The World Bank: World Development Indicators (CC BY 4.0)",
 } as const;
+/** BLS が表示を求める文。何件あっても 1 回だけ付ける */
+export const BLS_NOTE = "BLS.gov cannot vouch for the data or analyses derived from these data after the data have been retrieved from BLS.gov.";
 export const PAGE = {
   rates: "https://www.federalreserve.gov/releases/h15/",
   prices: "https://www.bls.gov/cpi/",
@@ -138,7 +140,7 @@ export const SHOWN = ["AAPL", "AMZN", "AVGO", "COST", "GOOGL", "JPM", "KO", "MET
 
 interface Fact { start?: string; end: string; val: number; form: string; filed: string; accn: string }
 export interface Period { start: string; end: string; form: string; filed: string; revenue: number | null; revenueBefore: number | null; income: number; incomeBefore: number | null; eps: number | null; epsBefore: number | null }
-export interface Company { ticker: string; cik: string; name: string; annual: Period | null; quarter: Period | null; filings: { form: string; filed: string }[]; url: string; retrievedAt: string }
+export interface Company { ticker: string; cik: string; name: string; annual: Period | null; quarter: Period | null; filings: { form: string; filed: string }[] | null; url: string; retrievedAt: string }
 
 const days = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
 const near = (a: string, b: string, within: number) => Math.abs(days(a, b)) <= within;
@@ -161,18 +163,24 @@ export function buildPeriod(kind: "annual" | "quarter", income: Fact[], revenue:
     revenue: pick(sales, start, end)?.val ?? null, revenueBefore: then(sales), eps: pick(eps, start, end)?.val ?? null, epsBefore: then(eps) };
 }
 
+/** 決算の届出だけ。同じ数字は株主総会の書類 (DEF 14A) にも載るが、それを決算とは書かない */
+const REPORT = /^(?:10-K|10-KT|10-Q|20-F|40-F)(?:\/A)?$/;
+/** これより古い期しか無ければ、最新とは言えないので出さない */
+const MAX_AGE_DAYS = 550;
 const CONCEPT = "https://data.sec.gov/api/xbrl/companyconcept/CIK";
 async function concept(cik: string, name: string, unit: string): Promise<Fact[]> {
   try {
     const list = JSON.parse(await open(`${CONCEPT}${cik}/us-gaap/${name}.json`, 4_000)).units?.[unit];
-    return Array.isArray(list) ? list.filter((f: any) => typeof f.val === "number" && typeof f.end === "string" && typeof f.filed === "string") : [];
+    return Array.isArray(list) ? list.filter((f: any) => typeof f.val === "number" && typeof f.end === "string" && typeof f.filed === "string" && REPORT.test(f.form)) : [];
   } catch (e) { if (e instanceof NoData) return []; throw e; }
 }
-/** ティッカーから会社番号を引く。一覧は大きいので、丸ごと読み解かずに 1 社ぶんだけ探す */
-export function findCik(list: string, ticker: string): string | null {
+/** ティッカーから会社番号と名前を引く。一覧は大きいので、丸ごと読み解かずに 1 社ぶんだけ探す */
+export function findCompany(list: string, ticker: string): { cik: string; name: string } | null {
   const at = list.indexOf(`"ticker":"${ticker}"`);
   const m = at < 0 ? null : /"cik_str":(\d{1,10}),$/.exec(list.slice(Math.max(0, at - 40), at));
-  return m ? m[1].padStart(10, "0") : null;
+  if (!m) return null;
+  const title = /^"ticker":"[^"]+","title":"((?:[^"\\]|\\.)*)"/.exec(list.slice(at, at + 300));
+  return { cik: m[1].padStart(10, "0"), name: title ? JSON.parse(`"${title[1]}"`) : ticker };
 }
 /** SEC は毎秒 10 回まで。1 社 6 回なので、次の会社まで 0.7 秒あける */
 const SEC_GAP_MS = 700;
@@ -187,25 +195,28 @@ export async function loadCompany(ticker: string, now = new Date()): Promise<Com
   await secTurn();
   // cf: 一覧はエッジに 1 日置く。銘柄ごとに SEC へ取りに行かない
   const list = await open("https://www.sec.gov/files/company_tickers.json", 5_000, { cf: { cacheTtl: 86_400, cacheEverything: true } } as RequestInit);
-  const cik = findCik(list, ticker);
-  if (!cik) throw new NoData("SEC の一覧に無いティッカー");
+  const found = findCompany(list, ticker);
+  if (!found) throw new NoData("SEC の一覧に無いティッカー");
+  const { cik } = found;
   const [head, income, contract, total, eps] = await Promise.all([
-    open(`https://data.sec.gov/submissions/CIK${cik}.json`, 4_000).then(JSON.parse),
+    // 届出の多い銀行は一覧が数 MB になる。読めなくても決算は出し、届出は「取れなかった」と書く
+    open(`https://data.sec.gov/submissions/CIK${cik}.json`, 4_000).then(JSON.parse).catch(() => null),
     concept(cik, "NetIncomeLoss", "USD"),
     concept(cik, "RevenueFromContractWithCustomerExcludingAssessedTax", "USD"),
     concept(cik, "Revenues", "USD"),
     concept(cik, "EarningsPerShareDiluted", "USD/shares"),
   ]);
-  const annual = buildPeriod("annual", income, [total, contract], eps);
-  let quarter = buildPeriod("quarter", income, [total, contract], eps);
+  const fresh = (p: Period | null) => (p && days(p.end, now.toISOString().slice(0, 10)) <= MAX_AGE_DAYS ? p : null);
+  const annual = fresh(buildPeriod("annual", income, [total, contract], eps));
+  let quarter = fresh(buildPeriod("quarter", income, [total, contract], eps));
   // 通期のほうが新しければ、古い四半期は出さない
   if (annual && quarter && quarter.end <= annual.end) quarter = null;
-  const r = head.filings?.recent ?? {};
-  const filings: Company["filings"] = [];
+  const r = head?.filings?.recent ?? {};
+  const filings: NonNullable<Company["filings"]> = [];
   for (let i = 0; i < (r.form?.length ?? 0) && filings.length < 3; i++) {
     if (/^(?:10-K|10-Q|8-K|20-F|6-K|40-F)(?:\/A)?$/.test(r.form[i])) filings.push({ form: r.form[i], filed: String(r.filingDate[i]).slice(0, 10) });
   }
-  return { ticker, cik, name: String(head.name ?? ticker).replace(/[\s|<>]+/g, " ").slice(0, 80), annual, quarter, filings,
+  return { ticker, cik, name: String(head?.name ?? found.name).replace(/[\s|<>]+/g, " ").slice(0, 80), annual, quarter, filings: head ? filings : null,
     url: `https://www.sec.gov/edgar/browse/?CIK=${Number(cik)}`, retrievedAt: now.toISOString() };
 }
 
@@ -244,9 +255,9 @@ async function load(part: PartId, old: Part | null, now: Date): Promise<unknown>
 }
 
 /** 開いている部品だけを取り直す。1 つ失敗しても、ほかと前回の値は残る */
-export async function captureEconomy(env: Env, now = new Date()): Promise<Record<string, string>> {
+export async function captureEconomy(env: Env, now = new Date(), parts: readonly PartId[] = PARTS): Promise<Record<string, string>> {
   const report: Record<string, string> = {};
-  await Promise.all(PARTS.filter((p) => decide(ECONOMY_PREFIX + p).allowed).map(async (part) => {
+  await Promise.all(parts.filter((p) => decide(ECONOMY_PREFIX + p).allowed).map(async (part) => {
     try {
       const data = await load(part, await kvGet<Part>(env, key(part)), now);
       await kvPut(env, key(part), { schema: "qaiz.economy/1", part, retrievedAt: now.toISOString(), credit: CREDIT_OF[part], data } satisfies Part);
@@ -254,6 +265,14 @@ export async function captureEconomy(env: Env, now = new Date()): Promise<Record
     } catch (e) { report[part] = (e as Error).message; console.error("economy", part, report[part]); }
   }));
   return report;
+}
+/** 公開した直後や会社を足した直後に、3 時間待たずに穴を埋める。揃っていれば何もしない */
+export async function fillEconomy(env: Env, now = new Date()): Promise<void> {
+  const got = await kvMget<Part>(env, PARTS.map(key));
+  const missing = PARTS.filter((p) => !got[key(p)] || (p === "companies" && got[key(p)].data.length < SHOWN.length))
+    // BLS は 1 日 25 回まで。取れない日に 15 分ごとに聞き続けない
+    .filter((p) => p !== "us-labor" || now.getUTCMinutes() < 15);
+  if (missing.length) await captureEconomy(env, now, missing);
 }
 export const readPart = (env: Env, part: PartId) => kvGet<Part>(env, key(part));
 
@@ -270,8 +289,8 @@ const yoy = (now: number | null, before: number | null) => before !== null && be
 
 const periodText = (label: string, p: Period) => `${label} ${p.end}まで (${p.form}、${p.filed} 提出): 売上 ${p.revenue === null ? "標準の項目に無い" : dollars(p.revenue) + yoy(p.revenue, p.revenueBefore)}、純利益 ${dollars(p.income)}${yoy(p.income, p.incomeBefore)}${p.eps === null ? "" : `、希薄化後EPS ${fixed(p.eps, 2)}ドル`}`;
 export function stockLine(c: Company): string {
-  return join(`stock:${c.ticker} ${c.name}`, c.quarter && periodText("四半期", c.quarter), c.annual ? periodText("通期", c.annual) : !c.quarter && "決算の数字は取れない (米国基準の届出だけを読む)",
-    c.filings.length > 0 && `最近の届出 ${c.filings.map((f) => `${f.form} ${f.filed}`).join("、")}`, c.url, `${CREDIT.sec}。前年比は計算。株価は扱わない`);
+  return join(`stock:${c.ticker} ${c.name}`, c.quarter && periodText("四半期", c.quarter), c.annual ? periodText("通期", c.annual) : !c.quarter && "新しい決算の数字は取れない (米国基準の 10-K・10-Q だけを読む)",
+    c.filings ? c.filings.length > 0 && `最近の届出 ${c.filings.map((f) => `${f.form} ${f.filed}`).join("、")}` : "最近の届出は取れなかった", c.url, `${CREDIT.sec}。前年比は計算。株価は扱わない`);
 }
 export function ratesLine(d: Rates): string {
   const y = (t: string) => d.yields.find((x) => x.tenor === t)!;

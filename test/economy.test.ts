@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import worker from "../src/index.ts";
 import { PHYSICAL_CRON } from "../src/crons.ts";
 import { useRegistryForTesting } from "../src/compliance/rights.ts";
-import { PARTS, buildPeriod, captureEconomy, change, countryLine, cross, dollars, findCik, fxLine, jobsLine, loadCompany, parseAsk, parseBls, parseDeposit, parseH15, parseWorld, pricesLine, ratesLine, readPart, stockLine } from "../src/fast/economy.ts";
+import { PARTS, buildPeriod, captureEconomy, BLS_NOTE, change, countryLine, cross, dollars, findCompany, fxLine, jobsLine, loadCompany, parseAsk, parseBls, parseDeposit, parseH15, parseWorld, pricesLine, ratesLine, readPart, stockLine } from "../src/fast/economy.ts";
 import { fast } from "../src/fast/facts.ts";
 import { AnalyticsStore } from "../src/storage.ts";
 import type { Env } from "../src/types.ts";
@@ -76,7 +76,6 @@ test("米国債: 休場日を飛ばし、列が変わったら止まる", () => 
 test("物価と雇用: 抜けた月を 0 や前の月で埋めない", () => {
   const d = parseBls(BLS);
   assert.match(pricesLine(d), /総合 前年比 \+3\.7% \(2026-11\)、食品とエネルギーを除く 前年比 不明 \(2026-11\)/);
-  assert.match(pricesLine(d), /BLS\.gov cannot vouch/);
   assert.match(jobsLine(d), /失業率 4\.0%、前月 4\.1% \(2026-11\)、雇用者数 前月比 -0\.6万人 \(2026-11、速報\)/);
   assert.throws(() => parseBls({ status: "REQUEST_NOT_PROCESSED", message: ["daily threshold"] }), /daily threshold/);
 });
@@ -109,8 +108,8 @@ test("決算: 累計の数字を四半期と取り違えず、売上はその期
 });
 
 test("決算: 会社番号は完全一致で引く", () => {
-  assert.equal(findCik(LIST, "JPM"), "0000019617");
-  assert.equal(findCik(LIST, "AAP"), null);
+  assert.deepEqual(findCompany(LIST, "JPM"), { cik: "0000019617", name: "JPMORGAN CHASE & CO" });
+  assert.equal(findCompany(LIST, "AAP"), null);
 });
 
 test("決算: 1 社 6 回で 1 行。通期より古い四半期は出さず、投資の言葉を足さない", async (t) => {
@@ -120,9 +119,20 @@ test("決算: 1 社 6 回で 1 行。通期より古い四半期は出さず、�
   assert.doesNotMatch(line, /四半期|割安|買い|売り時|おすすめ/);
   assert.match(line, /株価は扱わない$/);
   assert.equal(calls.length, 6);
-  assert.match(stockLine({ ...(await loadCompany("AAPL")), annual: null, quarter: null }), /米国基準の届出だけ/);
+  assert.match(stockLine({ ...(await loadCompany("AAPL")), annual: null, quarter: null }), /新しい決算の数字は取れない/);
   await assert.rejects(loadCompany("ZZZZ"), /一覧に無い/);
   await assert.rejects(loadCompany("../x"), /形が違う/);
+});
+
+test("決算: 株主総会の書類を決算と書かず、古い期を最新と言わず、届出の一覧が読めなくても決算は出す", async (t) => {
+  INCOME.push(f("2025-09-28", "2026-09-26", 132175000000, "2026-12-09", "DEF 14A"));
+  t.after(() => { INCOME.pop(); });
+  world(t, ["/submissions/"]);
+  const line = stockLine(await loadCompany("AAPL"));
+  assert.match(line, /^stock:AAPL Apple Inc\. \| 通期 2026-09-26まで \(10-K、2026-11-03 提出\)/);
+  assert.match(line, /最近の届出は取れなかった/);
+  const old = await loadCompany("AAPL", new Date("2029-01-01"));
+  assert.deepEqual([old.annual, old.quarter], [null, null]);
 });
 
 test("決算: 取得の失敗を「売上なし」と読ませない", async (t) => {
@@ -147,8 +157,10 @@ test("即答: 統計は 1 回だけ読み、会社は 1 社 4 件と数える", 
     return Response.json(await loadCompany(p.split("/").at(-1)!));
   };
   const out = (await fast(["stock:AAPL", "us:prices", "us:jobs", "us:rates", "fx:USDJPY", "fx:EURJPY", "eu:rates", "country:JP"], get)).split("\n");
-  assert.equal(out.length, 8);
+  // 最後の 1 行は BLS が求める文。何件聞いても 1 回だけ
+  assert.equal(out.length, 9); assert.equal(out.pop(), BLS_NOTE);
   assert.ok(out.every((l) => /出典/.test(l)), out.join("\n"));
+  assert.ok(out.slice(1).every((l) => /取得 \d{4}-\d{2}-\d{2}$/.test(l)));
   assert.equal(seen.filter((p) => p.endsWith("us-labor")).length, 1);
   assert.equal(seen.filter((p) => p.endsWith("euro")).length, 1);
   await assert.rejects(fast(Array(6).fill("stock:AAPL"), get), /5 社まで/);
