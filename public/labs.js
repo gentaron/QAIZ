@@ -1,63 +1,186 @@
-(()=>{
-const $=id=>document.getElementById(id), still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
-// 宣言文を2文字ずつに割る
-const say=$('say'), txt=say.textContent; say.textContent='';
-const red=txt.indexOf('動くもの');
-const words=(txt.match(/.{1,2}/g)||[]).map((w,i)=>{const s=document.createElement('span');s.textContent=w;if(i*2>=red&&i*2<red+18)s.className='r';say.appendChild(s);return s});
-// 粒子の雲
-const cv=$('cloud'), cx=cv.getContext('2d'), hero=$('hero');
-let W,H,P=[],mx=-999,my=-999,T=0;
-function build(){
-  const d=Math.min(devicePixelRatio||1,2);W=hero.clientWidth;H=hero.clientHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);
-  const o=document.createElement('canvas');o.width=W;o.height=H;const c=o.getContext('2d');
-  let fs=Math.min(W*.27,H*.42);c.font=`900 ${fs}px Archivo, Arial Black, sans-serif`;
-  const m=c.measureText('HRCL').width;if(m>W*.9){fs*=W*.9/m;c.font=`900 ${fs}px Archivo, Arial Black, sans-serif`}
-  c.textAlign='center';c.textBaseline='middle';c.fillText('HRCL',W/2,H*.38);
-  const px=c.getImageData(0,0,W,H).data, gap=W<700?3:5, old=P;P=[];
-  for(let y=0;y<H;y+=gap)for(let x=0;x<W;x+=gap)if(px[(y*W+x)*4+3]>128){
-    const q=old[P.length];P.push({hx:x,hy:y,x:q?q.x:Math.random()*W,y:q?q.y:Math.random()*H,vx:0,vy:0,p:Math.random()*6.28,s:gap*.62,c:Math.random()<.12?'#ffd7dd':'#ff1f3d'})}
-  if(P.length)document.documentElement.classList.add('ready');
-}
-function draw(){
-  const k=clamp(scrollY/(H*.85));
-  if(scrollY<H){
-    cx.clearRect(0,0,W,H);
-    for(const q of P){
-      const tx=q.hx+Math.cos(q.p*3)*k*W*.6+(still?0:Math.sin(T+q.p)*1.6), ty=q.hy+Math.sin(q.p*5)*k*H*.5-k*H*.2+(still?0:Math.cos(T*.8+q.p)*1.6);
-      if(still){q.x=tx;q.y=ty}else{
-        const dx=q.x-mx,dy=q.y-my,r=dx*dx+dy*dy;if(r<12000){const f=(12000-r)/12000*2.4/(Math.sqrt(r)+1);q.vx+=dx*f;q.vy+=dy*f}
-        q.vx=(q.vx+(tx-q.x)*.022)*.86;q.vy=(q.vy+(ty-q.y)*.022)*.86;q.x+=q.vx;q.y+=q.vy}
-      cx.globalAlpha=1-k*.8;cx.fillStyle=q.c;cx.fillRect(q.x,q.y,q.s,q.s);
+// 赤い建築。HRCL が建物として立ち、陽がゆっくり動いて影が流れる。触れた側へ、また下へ読み進むと、陽が動く。
+// WebGL2 だけで描く (外部ライブラリなし)。見えていないとき・動きを減らす設定のときは描き続けない
+(() => {
+  const canvas = document.getElementById("cloud"), hero = document.getElementById("hero");
+  const gl = canvas.getContext("webgl2", { antialias: true, alpha: false });
+  if (!gl) return;
+  const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
+
+  const VS = `#version 300 es
+precision highp float; precision highp int;
+layout(location=0) in vec3 at; layout(location=1) in vec3 size; layout(location=2) in vec4 kind;
+uniform mat4 view, sunView;
+out vec3 pos; out vec4 lit; out vec3 local; flat out vec4 k; flat out vec3 dim; flat out int side;
+const vec2 Q[6] = vec2[6](vec2(0,0), vec2(1,0), vec2(1,1), vec2(0,0), vec2(1,1), vec2(0,1));
+void main(){
+  int face = gl_VertexID / 6, a = face / 2; vec2 q = Q[gl_VertexID % 6]; vec3 p;
+  p[a] = float(face % 2); p[(a + 1) % 3] = q.x; p[(a + 2) % 3] = q.y;
+  local = p; k = kind; dim = size; side = face;
+  pos = at + p * size; pos.x += kind.x * (1. - p.y);
+  lit = sunView * vec4(pos, 1); gl_Position = view * vec4(pos, 1);
+}`;
+  const FS = `#version 300 es
+precision highp float; precision highp int; precision highp sampler2DShadow;
+in vec3 pos; in vec4 lit; in vec3 local; flat in vec4 k; flat in vec3 dim; flat in int side;
+uniform vec3 eye, sun; uniform float power, t; uniform vec2 res; uniform sampler2DShadow shadow;
+out vec4 color;
+float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
+vec3 sky(vec2 s){ return mix(vec3(.040, .005, .014), vec3(.26, .018, .036), smoothstep(1.1, .0, distance(s, vec2(.5 + sun.x * .55, .72)))); }
+void main(){
+  vec2 s = gl_FragCoord.xy / res;
+  vec3 n = normalize(cross(dFdx(pos), dFdy(pos))), v = normalize(eye - pos); if (dot(n, v) < 0.) n = -n;
+  float d = dot(n, sun), sh = 0.;
+  vec3 c = lit.xyz * .5 + .5; c.z -= .0009 + .0025 * (1. - max(d, 0.));
+  float turn = hash(gl_FragCoord.xy) * 6.283; mat2 rot = mat2(cos(turn), sin(turn), -sin(turn), cos(turn));
+  for (int i = 0; i < 10; i++) { float r = sqrt((float(i) + .5) / 10.), w = float(i) * 2.39996; sh += texture(shadow, vec3(c.xy + rot * vec2(cos(w), sin(w)) * r * .0021, c.z)); }
+  sh = sh * .1 * smoothstep(0., .12, d);
+  bool word = k.y > .5;
+  // 塗り壁のわずかなむら
+  vec2 wall = abs(n.y) > .5 ? pos.xz : abs(n.x) > .5 ? pos.zy : pos.xy;
+  float grain = .93 + .07 * noise(wall * 9.) + .06 * (noise(wall * vec2(.7, 2.3)) - .5);
+  vec3 base = (word ? vec3(1., .95, .87) : mix(vec3(.40, .020, .036), vec3(.60, .040, .056), k.z)) * grain;
+  vec3 shade = word ? vec3(.36, .060, .088) : vec3(.070, .007, .017);
+  float up = n.y * .5 + .5, foot = smoothstep(0., 3.2, pos.y + 9.);
+  vec3 col = base * (word ? vec3(1.42, 1.30, 1.17) : vec3(1.34, 1.05, .96)) * pow(max(d, 0.), .8) * sh * power;
+  col += shade * (.45 + .55 * up) * (word ? mix(.55, 1., local.y) : 1.) * mix(.35, 1., power);
+  // 足もとと入り隅の暗がり
+  if (side != 3) col *= word ? mix(.72, 1., smoothstep(-.2, 2.2, pos.y)) : mix(.70, 1., smoothstep(0., .7, local.y * dim.y));
+  // 奥に灯る開口部
+  if (k.w > 0. && side == 5) {
+    vec2 q = local.xy; float in_ = step(.24, q.x) * step(q.x, .76) * step(.18, q.y) * step(q.y, .74);
+    vec3 room = mix(vec3(.10, .004, .010), vec3(1.0, .13, .09), smoothstep(.9, .1, distance(q, vec2(.62, .24))));
+    room *= step(.05, abs(q.x - .5) * dim.x) * (.75 + .25 * sin(t * .35 + k.w * 40.));
+    col = mix(col, room * 1.15, in_);
+  }
+  float far = smoothstep(6., 46., -pos.z);
+  col = mix(col, sky(s) * 1.1, far * .92);
+  col = col / (1. + col * .22);
+  color = vec4(pow(col, vec3(.88)) + (hash(gl_FragCoord.xy + fract(t)) - .5) * .012, 1);
+}`;
+  const SKY = `#version 300 es
+void main(){ gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2. - 1., .99999, 1); }`;
+  const SKYF = FS.slice(0, FS.indexOf("void main")).replace("in vec3 pos; in vec4 lit; in vec3 local; flat in vec4 k; flat in vec3 dim; flat in int side;", "") + `
+void main(){ vec2 s = gl_FragCoord.xy / res; float haze = noise(s * vec2(2.2, 5.) + vec2(t * .015, 0.)) * .6 + noise(s * vec2(5., 11.) - t * .01) * .4;
+  color = vec4(pow(sky(s) * (.72 + .5 * haze) * mix(.4, 1., power), vec3(.88)) + (hash(gl_FragCoord.xy + fract(t)) - .5) * .014, 1); }`;
+  const program = (vs, fs) => {
+    const p = gl.createProgram();
+    for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(p, s); }
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return null;
+    const u = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const { name } = gl.getActiveUniform(p, i); u[name] = gl.getUniformLocation(p, name); }
+    return { p, u };
+  };
+  const main = program(VS, FS), back = program(SKY, SKYF), cast = program(VS, "#version 300 es\nvoid main(){}");
+  if (!main || !back || !cast) return;
+
+  const N = 2048, depth = gl.createTexture(), target = gl.createFramebuffer();
+  gl.bindTexture(gl.TEXTURE_2D, depth);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, N, N);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
+  for (const f of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, f, gl.LINEAR);
+  for (const f of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, f, gl.CLAMP_TO_EDGE);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, target); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, depth, 0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.enable(gl.DEPTH_TEST); gl.enable(gl.POLYGON_OFFSET_FILL);
+
+  /* ---------- 建物 ---------- */
+  const WIDE = 20.1;
+  function city(high) {
+    let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const out = [], box = (x, y, z, w, h, d, o = {}) => out.push(x, y, z, w, h, d, o.lean ?? 0, o.word ? 1 : 0, o.tone ?? rnd(), o.lamp ?? 0);
+    // 文字: 太い柱と梁だけで組む
+    const s = 1.3, w = 4.35, h = high, D = 2.3, m = h * 0.46, L = (x, y, ww, hh, o = {}) => box(x, y, -D / 2, ww, hh, D, { ...o, word: true });
+    const at = [0, 1, 2, 3].map((i) => -WIDE / 2 + i * (w + 0.9));
+    L(at[0], 0, s, h); L(at[0] + w - s, 0, s, h); L(at[0] + s, m, w - 2 * s, s);
+    L(at[1], 0, s, h); L(at[1] + s, h - s, w - s, s); L(at[1] + s, m - s * 0.35, w - s, s); L(at[1] + w - s, m + s * 0.65, s, h - m - s * 1.65);
+    L(at[1] + w - s * 2.05, 0, s * 1.05, m - s * 0.35, { lean: s });
+    L(at[2], 0, s, h); L(at[2] + s, h - s, w - s, s); L(at[2] + s, 0, w - s, s);
+    L(at[3], 0, s, h); L(at[3] + s, 0, w - s, s);
+    // 台座と、手前へ下りていく段
+    box(-60, -1.2, -9, 120, 1.2, 12.2, { tone: 0.5 });
+    for (let i = 0; i < 9; i++) for (let x = -44 + rnd() * 5; x < 44;) {
+      const ww = 4 + rnd() * 8, top = -1.2 - i * 1.25 - rnd() * 1.1;
+      box(x, top - 16, 3.2 + i * 2.7, ww, 16, 2.7 + rnd() * 1.8); x += ww;
+    }
+    // 両脇と奥の積み重なった部屋。文字の真後ろは低く、右奥へ高くなる
+    for (let r = 0; r < 6; r++) for (let x = -46 + rnd() * 4; x < 46;) {
+      const ww = 4.5 + rnd() * 5, z = -8 - r * 6.5 - rnd() * 2, near = Math.max(0, 1 - Math.abs(x + ww / 2) / 17);
+      let y = -1.2; const peak = (high * 0.34 + r * high * 0.17) * (1 - near * 0.45) + Math.max(0, x) * 0.34 + rnd() * 3.5;
+      while (y < peak) {
+        const hh = 2.4 + rnd() * 2.8, dx = (rnd() - 0.5) * 2.2, dz = rnd() * 2.4;
+        box(x + dx, y, z + dz, ww, hh, 5.5, { lamp: rnd() < 0.2 ? rnd() + 0.01 : 0 }); y += hh;
+      }
+      x += ww * (0.86 + rnd() * 0.3);
+    }
+    return new Float32Array(out);
+  }
+  let count = 0;
+  const vao = gl.createVertexArray(), buffer = gl.createBuffer(), none = gl.createVertexArray();
+  gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  [[0, 3, 0], [1, 3, 12], [2, 4, 24]].forEach(([i, n, o]) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 40, o); gl.vertexAttribDivisor(i, 1); });
+
+  /* ---------- 視点と陽 ---------- */
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], unit = (a) => { const l = Math.hypot(...a); return a.map((v) => v / l); };
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  /** eye から to を見る行列。proj は [横, 縦, 奥行の係数, 奥行の定数, 縦のずらし, 遠近の有無] */
+  function look(eye, to, [A, B, C, D, S, persp]) {
+    const z = unit(eye.map((v, i) => v - to[i])), x = unit(cross([0, 1, 0], z)), y = cross(z, x), T = [x, y, z].map((a) => -dot(a, eye));
+    const col = (X, Y, Z, W) => [A * X, B * Y - (persp ? S * Z : 0), C * Z + D * W, persp ? -Z : W];
+    return [...col(x[0], y[0], z[0], 0), ...col(x[1], y[1], z[1], 0), ...col(x[2], y[2], z[2], 0), ...col(T[0], T[1], T[2], 1)];
+  }
+  let W = 0, H = 0, lens = null, t = 0, last = 0, seen = true, running = false, power = 1, pull = 0, goal = 0, held = 0;
+  // 夜が明ける演出は、その回に初めて開いたときだけ
+  try { if (!still && !sessionStorage.getItem("hrcl-seen")) { power = 0; sessionStorage.setItem("hrcl-seen", "1"); } } catch { /* 覚えられない環境では演出なし */ }
+
+  function resize() {
+    W = hero.clientWidth; H = hero.clientHeight;
+    const d = Math.min(devicePixelRatio || 1, 2), a = W / H, tower = a < 0.9;
+    canvas.width = Math.round(W * d); canvas.height = Math.round(H * d);
+    const f = 1 / Math.tan((tower ? 34 : 30) * Math.PI / 360), high = tower ? 11.5 : 8.6;
+    const share = tower ? 0.87 : Math.min(0.6, 1.25 / a);
+    lens = { f, a, high, r: WIDE * f / (2 * a * share), shift: tower ? 0.04 : 0.1 };
+    const data = city(high); count = data.length / 10;
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+  }
+  function draw() {
+    const { f, a, r, high, shift } = lens, dawn = 1 - Math.pow(1 - power, 3);
+    const turn = Math.sin(t * 0.075 - 0.9) * 0.92 * (1 - held) + goal * held + Math.min(1, scrollY / H) * 1.3;
+    pull += (turn - pull) * 0.06; const az = still || t < 0.1 ? (pull = -0.72) : pull;
+    const el = 0.2 + dawn * 0.36 + Math.cos(t * 0.11) * 0.06, sun = [Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)];
+    const yaw = 0.2 + Math.sin(t * 0.06) * 0.1, up = 0.17, mid = [0, high * 0.5, 0];
+    const eye = [Math.sin(yaw) * Math.cos(up) * r, Math.sin(up) * r + mid[1], Math.cos(yaw) * Math.cos(up) * r];
+    const n = 4, q = 400, view = look(eye, mid, [f / a, f, (q + n) / (n - q), 2 * q * n / (n - q), shift, true]);
+    const R = 34, c = [0, 0, 1], sunView = look(sun.map((v, i) => v * 80 + c[i]), c, [1 / R, 1 / R, -2 / 160, -1, 0, false]);
+
+    gl.bindVertexArray(vao);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target); gl.viewport(0, 0, N, N); gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.polygonOffset(1.5, 3); gl.useProgram(cast.p); gl.uniformMatrix4fv(cast.u.view, false, sunView);
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, count);
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); gl.polygonOffset(0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    for (const { p, u } of [main, back]) {
+      gl.useProgram(p);
+      gl.uniform3fv(u.sun ?? null, sun); gl.uniform1f(u.power ?? null, dawn); gl.uniform1f(u.t ?? null, t); gl.uniform2f(u.res ?? null, canvas.width, canvas.height);
+      if (p === main.p) {
+        gl.uniformMatrix4fv(u.view, false, view); gl.uniformMatrix4fv(u.sunView, false, sunView); gl.uniform3fv(u.eye, eye); gl.uniform1i(u.shadow, 0);
+        gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, count);
+      } else { gl.bindVertexArray(none); gl.drawArrays(gl.TRIANGLES, 0, 3); }
     }
   }
-}
-const at=e=>{const r=cv.getBoundingClientRect();mx=e.clientX-r.left;my=e.clientY-r.top};
-hero.addEventListener('pointermove',at);hero.addEventListener('pointerdown',at);
-for(const t of['pointerleave','pointerup','pointercancel'])hero.addEventListener(t,()=>{mx=my=-999});
-// スクロール連動 (目標値へ少しずつ寄せて滑らかに)
-const rail=$('rail'),works=$('works'),line=$('line'),big=$('big'),lis=[...$('areas').children],discs=[...rail.querySelectorAll('i')];
-let eased=0;
-function frame(){
-  T+=.016;const vh=innerHeight;
-  const wr=works.getBoundingClientRect(), goal=clamp(-wr.top/(wr.height-vh));
-  eased=still?goal:eased+(goal-eased)*.1;
-  // 各パネルで一度止まる
-  const s=clamp(eased*1.15-.07)*2, i=Math.floor(s), f=s-i, snap=i+f*f*f*(f*(f*6-15)+10);
-  rail.style.transform=`translate3d(${-snap*100/3}%,0,0)`;
-  discs.forEach((d,n)=>d.style.transform=`translate3d(${(n-snap)*18}vw,0,0) rotate(${(snap-n)*70+T*4*(still?0:1)}deg)`);
-  const sr=say.getBoundingClientRect(), on=clamp((vh*.85-sr.top)/(sr.height+vh*.3))*words.length;
-  words.forEach((w,n)=>w.classList.toggle('on',n<on));
-  lis.forEach(l=>{const r=l.getBoundingClientRect();l.classList.toggle('on',r.top<vh*.62&&r.bottom>vh*.38)});
-  const lr=line.getBoundingClientRect();line.style.setProperty('--t',clamp((vh*.6-lr.top)/lr.height));
-  const br=big.getBoundingClientRect();big.style.fontStretch=(62+63*clamp((vh-br.top)/(vh*.7)))+'%';
-  $('prog').style.transform=`scaleX(${clamp(scrollY/(document.documentElement.scrollHeight-vh))})`;
-  draw();requestAnimationFrame(frame);
-}
-(document.fonts?document.fonts.load('900 100px Archivo').catch(()=>{}):Promise.resolve()).then(()=>{build();frame()});
-let lw=innerWidth;addEventListener('resize',()=>{if(innerWidth!==lw){lw=innerWidth;build()}});
-// 道具
-$('url').textContent=location.origin+'/api/mcp?key=あなたの招待キー';
-$('loss').addEventListener('input',e=>{const v=+e.target.value;$('lv').textContent=v;$('out').textContent='+'+((1/(1-v/100)-1)*100).toLocaleString('en-US',{maximumFractionDigits:2})+'%'});
-$('copy').addEventListener('click',e=>{const b=e.currentTarget;navigator.clipboard.writeText($('url').textContent).then(()=>b.textContent='コピーしました').catch(()=>b.textContent='長押しでコピーしてください')});
+  let touch = false;
+  function frame(now) {
+    if (!seen || document.hidden) { running = false; return; }
+    const dt = Math.min((now - last) / 1000 || 0, 0.05); last = now;
+    t += dt; power = Math.min(1, power + dt / 2.6); held += ((touch ? 1 : 0) - held) * Math.min(1, dt * 2.2);
+    draw(); requestAnimationFrame(frame);
+  }
+  const start = () => { if (still) draw(); else if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } };
+  const aim = (e) => { touch = true; goal = (e.clientX / W * 2 - 1) * 1.15; };
+  hero.addEventListener("pointermove", aim); hero.addEventListener("pointerdown", aim);
+  for (const n of ["pointerleave", "pointerup", "pointercancel"]) hero.addEventListener(n, () => { touch = false; });
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) start(); }).observe(hero);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) start(); });
+  addEventListener("resize", () => { if (hero.clientWidth !== W) { resize(); if (still || !running) draw(); } });
+  canvas.addEventListener("webglcontextlost", () => { canvas.hidden = true; });
+  resize(); draw(); start();
 })();

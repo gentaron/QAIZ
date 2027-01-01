@@ -8,6 +8,8 @@ name = "qaiz"
 main = "src/index.ts"
 compatibility_date = "2025-06-01"
 workers_dev = true
+# ダッシュボードで足した変数を、デプロイで消さない
+keep_vars = true
 routes = [{ pattern = "minaeureka.fyi", custom_domain = true }]
 
 # ビルドゲート (scripts/build-gate.mjs)。wrangler は deploy / versions upload / dev / types の

@@ -24,6 +24,22 @@ function cleared(sell = true): RightsRegistry {
   if (sell) Object.assign(reg.features[FEATURE], ok, { status: "cleared" });
   return reg;
 }
+test("購入画面: 財布が無いときの行き先は、財布アプリでこの購入ページを開く正式な形だけ", () => {
+  const html = readFileSync(`${import.meta.dirname}/../public/pass.html`, "utf8");
+  const sheet = html.match(/<dialog id="wallet-sheet"[\s\S]*?<\/dialog>/)![0];
+  assert.deepEqual([...sheet.matchAll(/href="([^"]+)"/g)].map((m) => m[1]), [
+    "https://link.metamask.io/dapp/minaeureka.fyi/pass",
+    `https://go.cb-w.com/dapp?cb_url=${encodeURIComponent("https://minaeureka.fyi/pass")}`,
+    "https://metamask.io/download/",
+  ]);
+});
+
+/** 所有者が確認する前の台帳。出荷している台帳の状態に左右されず、関門を検査する */
+function unsold(): RightsRegistry {
+  const reg = structuredClone(REGISTRY);
+  Object.assign(reg.features[FEATURE], { status: "unverified", reviewer: null, reviewedAt: null, evidence: [] });
+  return reg;
+}
 function use(t: TestContext, reg: RightsRegistry) { useRegistryForTesting(reg); t.after(() => useRegistryForTesting(null)); }
 /** 外の世界の代わり */
 function net(t: TestContext, answer: (url: string, init: RequestInit) => Response | Promise<Response>) {
@@ -83,12 +99,12 @@ test("即答: サポート期限は細かい版から系列を探し、無いも
   assert.match(eolLine(parseItem("eol:node@99"), fact), /載っていない/);
 });
 
-test("即答: 出荷時に開いているのは 2 つだけ。MCP だけで配り、素の URL は 403。npm と PyPI の登録所は無い", async (t) => {
+test("即答: 出荷時に開いている公開面を固定する。/api/fast/ は MCP だけで配り、素の URL は 403。npm と PyPI の登録所は無い", async (t) => {
   const open = ["eol/nodejs", "osv/npm/next"].map((p) => `/api/fast/${p}`);
   for (const p of open) assert.equal(decide(p, "mcp").allowed, true, p);
   for (const p of ["/api/fast/npm/next", "/api/fast/pypi/torch"]) assert.equal(decide(p, "mcp").allowed, false, p);
   assert.ok(!REGISTRY.sources.some((s) => s.hosts.some((h) => ["registry.npmjs.org", "pypi.org"].includes(h))));
-  assert.deepEqual(Object.keys(REGISTRY.features).filter((k) => k.startsWith("public-curation:") && REGISTRY.features[k].status === "cleared").sort(), ["public-curation:/api/fast/eol/", "public-curation:/api/fast/osv/"]);
+  assert.deepEqual(Object.keys(REGISTRY.features).filter((k) => k.startsWith("public-curation:") && REGISTRY.features[k].status === "cleared").sort(), ["public-curation:/api/economy/companies", "public-curation:/api/economy/euro", "public-curation:/api/economy/us-labor", "public-curation:/api/economy/us-rates", "public-curation:/api/economy/world", "public-curation:/api/fast/eol/", "public-curation:/api/fast/osv/", "public-curation:/api/fast/stock/"]);
   const calls = net(t, () => Response.json({}));
   const { env } = shop();
   for (const p of open) assert.equal((await worker.fetch(new Request(`https://q.test${p}`), env, ctx)).status, 403);
@@ -134,8 +150,9 @@ const ask = (env: Env, header?: string, now = NOW) => handlePass(new Request("ht
 const cdp = (settle: () => Response | Promise<Response> = () => Response.json({ success: true, transaction: TX, network: BASE.network }), verdict: unknown = { isValid: true }) =>
   (u: string) => (u.endsWith("/verify") ? Response.json(verdict) : settle());
 
-test("券: 出荷時は売らない。確認・受取先・決済の鍵のどれが欠けても、条件すら見せない", async (t) => {
+test("券: 所有者の確認・受取先・決済の鍵のどれが欠けても、条件すら見せない", async (t) => {
   const calls = net(t, cdp());
+  use(t, unsold());
   assert.equal((await ask(shop().env, payment())).status, 451);
   use(t, cleared());
   assert.deepEqual(salesBlockers(shop().env), []);
@@ -236,7 +253,7 @@ test("券: CDP への署名が正しく、決済の通信は販売の確認が�
   assert.deepEqual(JSON.parse(Buffer.from(b, "base64url").toString()).uris, ["POST api.cdp.coinbase.com/platform/v2/x402/verify"]);
   let sent = 0;
   const inner = (async () => { sent += 1; return new Response("{}"); }) as typeof fetch;
-  await assert.rejects(guardFetch(inner, REGISTRY)(`${CDP}/settle`, { method: "POST" }));
+  await assert.rejects(guardFetch(inner, unsold())(`${CDP}/settle`, { method: "POST" }));
   const open = guardFetch(inner, cleared());
   await assert.rejects(open(`${CDP}/other`, { method: "POST" }));
   await assert.rejects(open(`${CDP}/settle`));

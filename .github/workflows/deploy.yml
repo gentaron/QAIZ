@@ -178,22 +178,24 @@ jobs:
             const local = JSON.parse(readFileSync("configs/data_rights.json", "utf8"));
             const base = process.env.BASE_URL.replace(/\/$/, "");
             const request = path => fetch(base + path, { headers: { "Cache-Control": "no-cache" }, redirect: "error", signal: AbortSignal.timeout(20000) });
-            // 許諾済みの出所は、所有者が確認した台帳と本番で同じ id であることを見る (数は決め打ちしない)。
-            // 公開面 (public-curation) は、所有者が 2026-12-30 に開けると決めた 2 つとぴったり同じことを確かめる。
+            // 許諾済みの出所の数は、所有者が確認した台帳と本番が一致することを見る (数そのものは決め打ちしない)。
+            // 公開面 (public-curation) は、所有者が開けると決めたもの (2026-12-30 の 2 つ、2027-01-01 の株と経済) とぴったり同じことを確かめる。
             // 増減する変更は、ここで止めて人が検査内容を見直す
-            const approved = ["public-curation:/api/fast/eol/", "public-curation:/api/fast/osv/"];
+            const approved = ["public-curation:/api/economy/companies", "public-curation:/api/economy/euro", "public-curation:/api/economy/us-labor", "public-curation:/api/economy/us-rates", "public-curation:/api/economy/world", "public-curation:/api/fast/eol/", "public-curation:/api/fast/osv/", "public-curation:/api/fast/stock/"];
+            const cleared = local.sources.filter(s => s.licenseStatus === "cleared").length;
             const opened = Object.entries(local.features).filter(([k,v]) => k.startsWith("public-curation:") && v.status === "cleared").map(([k]) => k).sort();
             if (JSON.stringify(opened) !== JSON.stringify(approved))
               throw new Error("Maintenance policy changed: review the production smoke-test contract before release");
             const rightsResponse = await request("/api/compliance");
             if (!rightsResponse.ok) throw new Error("Public compliance status unavailable");
             const rights = await rightsResponse.json();
-            const ids = list => list.filter(s => s.licenseStatus === "cleared").map(s => s.id).sort().join();
-            if (!Array.isArray(rights.sources) || ids(rights.sources) !== ids(local.sources) ||
-                rights.investmentAdvice !== false || rights.legalCertification !== false)
+            if (rights.summary?.cleared !== cleared || rights.investmentAdvice !== false || rights.legalCertification !== false)
               throw new Error("Live curation policy does not match the approved maintenance configuration");
-            const external = (rights.surfaces ?? []).filter(s => s.sources.length > 0);
-            const live = external.filter(s => s.open !== false || s.mcp !== false).map(s => "public-curation:" + s.path).sort();
+            // 件数が同じまま中身が入れ替わる場合と、台帳どおりに本番が閉じていない場合を、本番の申告で見つける
+            const clearedIds = list => (list ?? []).filter(s => s.licenseStatus === "cleared").map(s => s.id).sort().join();
+            if (clearedIds(rights.sources) !== clearedIds(local.sources))
+              throw new Error("Live cleared sources differ from the reviewed registry");
+            const live = (rights.surfaces ?? []).filter(s => s.sources.length > 0 && (s.open !== false || s.mcp !== false)).map(s => "public-curation:" + s.path).sort();
             if (JSON.stringify(live) !== JSON.stringify(approved))
               throw new Error("Live external-data surfaces differ from the approved ones: " + (live.join(", ") || "none reported"));
             const running = Object.entries(rights.collectors ?? {}).filter(([, c]) => c.allowed !== false).map(([k]) => k);

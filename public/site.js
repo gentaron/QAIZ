@@ -35,9 +35,16 @@
     return document.createTextNode(text || String(url || ""));
   }
   async function getJson(path) {
-    const res = await fetch(path, { cache: "no-store", headers: { Accept: "application/json" } });
+    const res = await fetch(path, { headers: { Accept: "application/json" } });
     if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
     return res.json();
+  }
+  /** 狭い画面で 1 行を 1 つの塊に組み替えるための表。見出しの名前を各マスにも持たせる */
+  function stack(headings, rows, wide = [], cols = "") {
+    return el("table", { class: `stack ${cols}` },
+      el("thead", {}, el("tr", {}, headings.map((h) => el("th", { scope: "col" }, h)))),
+      el("tbody", {}, rows.map((cells) => el("tr", {}, cells.map((c, i) =>
+        el("td", { "data-label": headings[i], class: wide.includes(i) ? "wide" : null }, c))))));
   }
   function fail(target, err) {
     target.replaceChildren(el("p", { class: "muted" }, `読み込めませんでした (${err.message})。時間をおいて再読み込みしてください。`));
@@ -53,56 +60,88 @@
       const term = a.sky?.solarTerm ?? {};
       const planets = Array.isArray(a.sky?.planets) ? a.sky.planets : [];
       box.replaceChildren(
-        el("div", { class: "cards" },
-          el("div", { class: "card" },
+        el("div", { class: "sky" },
+          el("div", {},
             el("h3", {}, "月"),
             el("dl", { class: "kv" },
               el("dt", {}, "月相"), el("dd", {}, moon.phaseName ?? "—"),
               el("dt", {}, "輝面比"), el("dd", {}, Number.isFinite(moon.illumination) ? `${Math.round(moon.illumination * 100)}%` : "—"),
               el("dt", {}, "月齢"), el("dd", {}, Number.isFinite(moon.ageDays) ? moon.ageDays.toFixed(1) : "—"),
             ),
-            el("ul", { class: "plain small" }, (moon.nextPhases ?? []).map((p) => el("li", {}, `${p.label}: ${jst(p.at)}`))),
+            el("ul", {}, (moon.nextPhases ?? []).map((p) => el("li", {}, `${p.label} ${jst(p.at)}`))),
           ),
-          el("div", { class: "card" },
+          el("div", {},
             el("h3", {}, "二十四節気"),
             el("dl", { class: "kv" },
               el("dt", {}, "現在"), el("dd", {}, term.current?.name ?? "—"),
               el("dt", {}, "次"), el("dd", {}, term.next ? `${term.next.name} (${jst(term.next.at)})` : "—"),
             ),
           ),
-          el("div", { class: "card" },
+          el("div", {},
             el("h3", {}, "惑星"),
-            el("ul", { class: "plain small" }, planets.map((p) =>
-              el("li", {}, `${p.nameJa ?? p.id}: ${p.sign ?? "—"}${p.retrograde ? " (逆行中)" : ""}${p.nextStation ? ` / 次の留 ${jst(p.nextStation.at)}` : ""}`))),
+            el("ul", {}, planets.map((p) =>
+              el("li", {}, `${p.nameJa ?? p.id} ${p.sign ?? "—"}${p.retrograde ? " (逆行中)" : ""}${p.nextStation ? ` / 次の留 ${jst(p.nextStation.at)}` : ""}`))),
           ),
         ),
-        el("p", { class: "muted small" }, a.method ?? ""),
+        el("p", { class: "small" }, a.method ?? ""),
       );
     } catch (e) { fail(box, e); }
   }
 
   /* ---------- 予定 ---------- */
+  const REGIONS = { US: "米国", JP: "日本", EU: "ユーロ圏", EA: "ユーロ圏", UK: "英国", GB: "英国", CN: "中国", CA: "カナダ", AU: "豪州", INT: "国際", GLOBAL: "世界" };
+  const dayParts = (date) => {
+    const d = new Date(`${date}T00:00:00Z`);
+    return { day: d.getUTCDate(), month: d.getUTCMonth() + 1, week: "日月火水木金土"[d.getUTCDay()] };
+  };
+  const upcoming = (c) => (Array.isArray(c.schedule) ? c.schedule : []).filter((r) => r.status !== "past");
+
   async function renderCalendar() {
     const box = $("#calendar");
     if (!box) return;
+    const range = $("#calendar-range");
     try {
       const c = await getJson("/api/calendar?days=30");
-      const rows = (Array.isArray(c.schedule) ? c.schedule : []).filter((r) => r.status !== "past");
-      box.replaceChildren(
-        el("div", { class: "table-wrap" },
-          el("table", {},
-            el("thead", {}, el("tr", {}, el("th", {}, "日時 (日本時間)"), el("th", {}, "地域"), el("th", {}, "予定"), el("th", {}, "一次資料"))),
-            el("tbody", {}, rows.length ? rows.map((r) => el("tr", {},
-              el("td", {}, r.at ? jst(r.at) : `${r.date} (時刻未確認)`),
-              el("td", {}, r.region ?? ""),
-              el("td", {}, r.title ?? ""),
-              el("td", {}, r.sourceUrl ? safeLink(r.sourceUrl) : "—"),
-            )) : el("tr", {}, el("td", { colspan: 4 }, "この期間に登録済みの予定はありません (登録範囲外の可能性があります)。"))),
-          ),
-        ),
-        el("p", { class: "muted small" }, c.source?.verify ?? ""),
-      );
+      const rows = upcoming(c);
+      const show = (days) => {
+        const limit = new Date(Date.parse(c.today) + days * 86_400_000).toISOString().slice(0, 10);
+        const dates = new Map();
+        for (const r of rows) if (r.date < limit) dates.set(r.date, [...(dates.get(r.date) ?? []), r]);
+        box.replaceChildren(dates.size ? el("ol", { class: "agenda" }, [...dates].map(([date, items]) => {
+          const p = dayParts(date);
+          return el("li", {},
+            el("div", { class: "date" }, el("time", { datetime: date }, el("span", { class: "num" }, p.day), ` ${p.month}月 (${p.week})`)),
+            el("div", {}, items.map((r) => el("article", { class: r.focus ? "focus" : null },
+              el("h3", {}, r.title ?? ""),
+              el("p", {}, [r.time ? r.time : "時刻未確認", REGIONS[r.region] ?? r.region].filter(Boolean).join(" ")),
+              r.watch?.length ? el("p", {}, `見るところ: ${r.watch.join("、")}`) : null,
+              r.sourceUrl ? safeLink(r.sourceUrl, `${new URL(r.sourceUrl).hostname.replace(/^www\./, "")} で確かめる`) : null,
+            ))));
+        })) : el("p", {}, "この期間に登録済みの予定はありません。登録の範囲外にある場合もあります。"),
+        el("p", { class: "small" }, c.source?.verify ?? ""));
+      };
+      for (const b of range.querySelectorAll("button")) b.addEventListener("click", () => {
+        for (const x of range.querySelectorAll("button")) x.setAttribute("aria-pressed", String(x === b));
+        show(Number(b.dataset.days));
+      });
+      show(30);
     } catch (e) { fail(box, e); }
+  }
+
+  /** 市場ページの先頭。次に来る注目の公表を 1 件だけ */
+  async function renderNext() {
+    const box = $("#next-event");
+    if (!box) return;
+    const put = (name, text) => { box.querySelector(`[data-next=${name}]`).textContent = text; };
+    try {
+      const rows = upcoming(await getJson("/api/calendar?days=30"));
+      const r = rows.find((x) => x.focus) ?? rows[0];
+      if (!r) { put("title", "30日以内に登録済みの公表はありません"); return; }
+      const p = dayParts(r.date);
+      put("day", p.day);
+      put("when", `次の注目の公表\n${p.month}月${p.day}日 (${p.week}) ${r.time ?? ""}`);
+      put("title", r.title);
+    } catch { put("title", "予定の一覧を開く"); }
   }
 
   /* ---------- 権利台帳 ---------- */
@@ -120,80 +159,23 @@
         el("div", { class: "notice" },
           el("p", {}, `登録しているデータ源 ${s.sources ?? 0} 件のうち、所有者が許諾を確認したもの: ${s.cleared ?? 0} 件。`),
           el("p", {}, `公開中の API: ${(s.surfacesOpen ?? []).join(", ") || "なし"}`),
-          el("p", { class: "muted small" }, `台帳の更新日: ${r.registryUpdatedAt ?? "—"} / 方針: ${r.policy ?? "—"}`),
+          el("p", { class: "small" }, `台帳の更新日: ${r.registryUpdatedAt ?? "—"} / 方針: ${r.policy ?? "—"}`),
         ),
         el("h2", {}, "データ源"),
-        el("div", { class: "table-wrap" },
-          el("table", {},
-            el("thead", {}, el("tr", {}, ["データ源", "状態", "用途", "取得", "公開", "確認日"].map((h) => el("th", {}, h)))),
-            el("tbody", {}, (r.sources ?? []).map((x) => el("tr", {},
-              el("td", {}, x.name),
-              el("td", {}, badge(x.licenseStatus)),
-              el("td", {}, (x.usedFor ?? []).join(", ")),
-              el("td", {}, x.effective?.collect ? "可" : "停止"),
-              el("td", {}, x.effective?.publish ? "可" : "停止"),
-              el("td", {}, x.reviewedAt ?? "未確認"),
-            ))),
-          ),
-        ),
+        stack(["データ源", "状態", "取得", "公開", "用途", "確認日"], (r.sources ?? []).map((x) => [
+          x.name, badge(x.licenseStatus), x.effective?.collect ? "可" : "停止", x.effective?.publish ? "可" : "停止",
+          (x.usedFor ?? []).join(", ") || "—", x.reviewedAt ?? "未確認"]), [], "three"),
         el("h2", {}, "機能ごとの確認"),
         el("ul", { class: "plain" }, Object.entries(r.features ?? {}).map(([k, f]) =>
-          el("li", {}, badge(f.status), " ", el("strong", {}, k)))),
+          el("li", {}, badge(f.status), " ", k))),
         el("h2", {}, "公開面 (API)"),
-        el("div", { class: "table-wrap" },
-          el("table", {},
-            el("thead", {}, el("tr", {}, ["パス", "内容", "状態", "理由"].map((h) => el("th", {}, h)))),
-            el("tbody", {}, (r.surfaces ?? []).map((x) => el("tr", {},
-              el("td", {}, el("code", {}, x.path)),
-              el("td", {}, x.label),
-              el("td", {}, badge(x.open ? "open" : "closed")),
-              el("td", { class: "small" }, (x.reasons ?? []).join(" / ") || "—"),
-            ))),
-          ),
-        ),
+        stack(["パス", "内容", "状態", "理由"], (r.surfaces ?? []).map((x) => [
+          el("code", {}, x.path), x.label, badge(x.open ? "open" : "closed"), (x.reasons ?? []).join(" / ") || "—"]), [3]),
       );
     } catch (e) { fail(box, e); }
   }
 
-  /* ---------- トップの状態表示 ---------- */
-  function prepareTheme() {
-    const picker = $("#theme-choice");
-    const choices = ["system", "light", "dark"];
-    const root = document.documentElement;
-    let theme = "system";
-    try {
-      const stored = localStorage.getItem("qaiz.theme");
-      if (choices.includes(stored)) theme = stored;
-    } catch { /* continue with the system theme */ }
-    const apply = (value) => {
-      if (value === "system") delete root.dataset.theme;
-      else root.dataset.theme = value;
-    };
-    apply(theme);
-    if (!picker) return;
-    picker.value = theme;
-    picker.closest("label").hidden = false;
-    picker.addEventListener("change", () => {
-      apply(picker.value);
-      try { localStorage.setItem("qaiz.theme", picker.value); } catch { /* theme remains set for this page */ }
-    });
-  }
-
-  function prepareNavigation() {
-    const nav = $(".market-nav");
-    if (!nav) return;
-    const links = [...nav.querySelectorAll("a")];
-    const sync = () => {
-      const target = window.location.hash || "#overview";
-      for (const link of links) {
-        if (link.getAttribute("href") === target) link.setAttribute("aria-current", "location");
-        else link.removeAttribute("aria-current");
-      }
-    };
-    window.addEventListener("hashchange", sync);
-    sync();
-  }
-
+  /* ---------- 市場 ---------- */
   const DAY = 86_400_000;
   const toDay = (time) => new Date(time).toISOString().slice(0, 10);
   const shortDate = (day) => day.slice(5).split("-").map(Number).join("/");
@@ -306,7 +288,6 @@
       canvas.setAttribute("aria-label", period.textContent + "。公表済みと予定を合わせて" + amount + "件。");
       if (amount) redraw();
     };
-    group.hidden = false;
     for (const button of group.querySelectorAll("button")) {
       button.addEventListener("click", () => {
         days = Number(button.dataset.window);
@@ -316,13 +297,13 @@
     }
     render();
     if (typeof ResizeObserver === "function") new ResizeObserver(redraw).observe(canvas);
-    $("#theme-choice")?.addEventListener("change", redraw);
     window.matchMedia?.("(prefers-color-scheme: dark)").addEventListener?.("change", redraw);
   }
 
   async function renderObservations() {
     const box = $("#observation-list");
     if (!box) return;
+    const section = $("#observations");
     const status = $("#observation-status");
     const filters = $("#observation-filters");
     const categories = { economy: "経済", technology: "技術", science: "科学", trade: "貿易", energy: "資源" };
@@ -330,14 +311,9 @@
     try {
       const feed = await getJson("/api/observations");
       if (feed.schema !== "qaiz.observations/1") throw new Error("invalid feed");
-      if (feed.status === "stale") {
-        status.textContent = "更新された観測はありません。";
-        $("#timeline-empty").textContent = "新しい観測が入ると、ここに日別の件数を表示します。";
-        return;
-      }
-      if (feed.status !== "ok") throw new Error("feed unavailable");
+      if (feed.status !== "ok" || !feed.items.length) return;
       status.textContent = "資料確認 " + feed.reviewedOn;
-      $("#dashboard-observation-count").textContent = feed.items.length;
+      section.hidden = false;
       renderObservationTimeline(feed);
       const selected = [...feed.items].sort((a, b) => {
         const when = (row) => row.publishedOn || row.eventEndOn || "";
@@ -347,7 +323,7 @@
       function show() {
         const rows = selected.filter((item) => !topic || item.category === topic);
         box.replaceChildren(...(showAll ? rows : rows.slice(0, 4)).map((item) => el("article", {},
-          el("p", { class: "panel-subtitle" },
+          el("p", { class: "sub" },
             [categories[item.category], labels[item.state], item.publishedOn || item.eventEndOn].filter(Boolean).join(" · ")),
           el("h3", {}, item.title),
           el("p", {}, item.summary),
@@ -361,7 +337,6 @@
         }
       }
       if (selected.length) {
-        filters.hidden = false;
         for (const [id, name] of [["", "すべて"], ...Object.entries(categories)]) {
           if (id && !selected.some((item) => item.category === id)) continue;
           const button = el("button", { type: "button", "aria-pressed": String(!id) }, name);
@@ -375,10 +350,7 @@
         }
       }
       show();
-    } catch {
-      status.textContent = "観測の読み込みに失敗しました。";
-      $("#timeline-empty").textContent = "観測を読み込めません。";
-    }
+    } catch { section.hidden = true; }
   }
 
   function plotReferenceHistory(canvas, points, format) {
@@ -449,7 +421,7 @@
       const canvas = $("#reference-history-canvas");
       const latest = $("#reference-history-latest");
       const values = $("#reference-history-values");
-      const table = values.querySelector(".table-wrap");
+      const table = values.querySelector(".values");
       const today = Date.parse(data.retrievedAt.slice(0, 10));
       let points = [];
       let format;
@@ -480,62 +452,121 @@
       currency.addEventListener("change", render);
       days.addEventListener("change", render);
       if (typeof ResizeObserver === "function") new ResizeObserver(draw).observe(canvas);
-      $("#theme-choice")?.addEventListener("change", draw);
       window.matchMedia?.("(prefers-color-scheme: dark)").addEventListener?.("change", draw);
     } catch {
       view.hidden = true;
     }
   }
 
-  async function renderReferenceRates(rightsRequest) {
-    const box = $("#reference-rate-table");
-    if (!box) return;
-    try {
-      const rights = await rightsRequest;
-      const report = rights.surfaces?.find((surface) => surface.path === "/api/reference-rates");
-      if (report?.open !== true) return;
-      const data = await getJson("/api/reference-rates");
-      if (data.schema !== "qaiz.reference-rates/1" || !Array.isArray(data.rates)) throw new Error("invalid response");
-      const number = new Intl.NumberFormat("ja-JP", { maximumFractionDigits: 6 });
-      const change = new Intl.NumberFormat("ja-JP", { signDisplay: "exceptZero", maximumFractionDigits: 2 });
-      const headings = ["通貨", "1 EUR", "観測日", "前回公表日", "前回比", "状態"];
-      const comparable = data.rates.filter((row) => Number.isFinite(row.changePct) && !row.stale);
-      const scale = Math.max(0.01, ...comparable.map((row) => Math.abs(row.changePct)));
-      const chart = comparable.length ? el("div", {},
-        el("h3", {}, "前回公表比"),
-        el("ul", { class: "dash-chart" }, comparable.map((row) => el("li", {},
-          el("span", {}, row.currency),
-          el("meter", { min: 0, max: scale, value: Math.abs(row.changePct),
-            "aria-label": row.currency + "の変化幅の絶対値" }),
-          el("strong", {}, change.format(row.changePct) + "%"),
-        ))),
-      ) : null;
-      box.hidden = false;
-      box.replaceChildren(chart, el("div", { class: "table-wrap" }, el("table", {},
-        el("thead", {}, el("tr", {}, headings.map((label) => el("th", { scope: "col" }, label)))),
-        el("tbody", {}, data.rates.map((row) => el("tr", {},
-          el("th", { scope: "row" }, row.currency),
-          el("td", {}, Number.isFinite(row.rate) ? number.format(row.rate) : "—"),
-          el("td", {}, row.observedOn ?? "—"),
-          el("td", {}, row.previousObservedOn ?? "—"),
-          el("td", {}, Number.isFinite(row.changePct) ? change.format(row.changePct) + "%" : "—"),
-          el("td", {}, row.rate === null ? "欠損" : row.stale ? "公表から5日超" : "公表値"),
-        ))),
-      )), el("p", { class: "small muted" }, "取得 ", jst(data.retrievedAt), " (JST) · 出典 ",
-        safeLink(data.source?.url, data.source?.name), " · 参考値"));
-    } catch {
-      box.hidden = true;
-    }
+  /* ---------- 株と経済 ---------- */
+  const COMPANY = { AAPL: "アップル", AMZN: "アマゾン", AVGO: "ブロードコム", COST: "コストコ", GOOGL: "アルファベット（Google）", JPM: "JPモルガン", KO: "コカ・コーラ", META: "メタ", MSFT: "マイクロソフト", NFLX: "ネットフリックス", NVDA: "エヌビディア", TSLA: "テスラ", V: "ビザ", WMT: "ウォルマート" };
+  const COUNTRY = { US: "アメリカ", JP: "日本", CN: "中国", DE: "ドイツ", GB: "イギリス", IN: "インド", KR: "韓国", MY: "マレーシア" };
+  const MONEY = { USD: "米ドル", GBP: "英ポンド", CHF: "スイスフラン", MYR: "マレーシアリンギット", EUR: "ユーロ" };
+  const fix = (v, d, unit = "") => (Number.isFinite(v) ? v.toLocaleString("ja-JP", { minimumFractionDigits: d, maximumFractionDigits: d }) + unit : "不明");
+  const plus = (v, d, unit = "") => (Number.isFinite(v) ? (v > 0 ? "+" : "") + fix(v, d, unit) : "不明");
+  const grow = (now, before) => (Number.isFinite(now) && Number.isFinite(before) && before > 0 ? (now / before - 1) * 100 : null);
+  const gap = (now, before) => (Number.isFinite(now) && Number.isFinite(before) ? now - before : null);
+  const oku = (v) => (Number.isFinite(v) ? fix(v / 1e8, Math.abs(v) >= 1e11 ? 0 : 1, "億ドル") : "不明");
+  const ymd = (d) => d.split("-").map(Number).join("/");
+  /** まとめてコピーするときの行。画面に出した数字だけを入れる */
+  const copyLines = new Map();
+
+  const ECONOMY = {
+    "us-rates": {
+      path: "/api/economy/us-rates", keys: ["ten"],
+      show(d, now) {
+        const ten = d.yields.find((y) => y.tenor === "10年");
+        now("ten", fix(ten.value, 2, "%"), `前の日から ${plus(gap(ten.value, ten.previous), 2)}。${ymd(d.on)}`);
+        $("#rates-more div").replaceChildren(
+          stack(["期間", "利回り", "前の日から"], d.yields.map((y) => [y.tenor, fix(y.value, 2, "%"), plus(gap(y.value, y.previous), 2)])),
+          el("p", { class: "sub" }, `${ymd(d.on)}の米国債。差は計算。出典 `, safeLink("https://www.federalreserve.gov/releases/h15/", "FRB H.15")));
+        return d.yields.map((y) => `米国債${y.tenor} ${fix(y.value, 2, "%")}（${d.on}）`);
+      },
+    },
+    "us-labor": {
+      path: "/api/economy/us-labor", keys: ["cpi", "jobless"],
+      show(d, now, part) {
+        const year = (m) => plus(grow(m?.value, m?.yearAgo), 1, "%"), when = (m) => (m ? `${ymd(m.month)}月${m.preliminary ? "・速報" : ""}` : "不明");
+        now("cpi", year(d.cpi), when(d.cpi));
+        now("jobless", fix(d.unemployment?.value, 1, "%"), `前の月は ${fix(d.unemployment?.previous, 1, "%")}。${when(d.unemployment)}`);
+        const jobs = gap(d.payrolls?.value, d.payrolls?.previous);
+        const rows = [["物価（全体）", `1年前から ${year(d.cpi)}`, when(d.cpi)], ["物価（食品とエネルギーを除く）", `1年前から ${year(d.core)}`, when(d.core)],
+          ["失業率", fix(d.unemployment?.value, 1, "%"), when(d.unemployment)], ["働いている人の数", `前の月から ${jobs === null ? "不明" : plus(jobs / 10, 1, "万人")}`, when(d.payrolls)],
+          ["平均時給", `1年前から ${year(d.wage)}`, when(d.wage)]];
+        $("#labor-more div").replaceChildren(stack(["項目", "数字", "いつ"], rows),
+          el("p", { class: "sub" }, "伸び率と増減は計算。出典 ", safeLink("https://www.bls.gov/cpi/", "BLS（物価）"), "・", safeLink("https://www.bls.gov/ces/", "BLS（雇用）"), `、${ymd(part.retrievedAt.slice(0, 10))} 取得。BLS.gov cannot vouch for the data or analyses derived from these data after the data have been retrieved from BLS.gov.`));
+        return rows.map((r) => `米国 ${r[0]} ${r[1]}（${r[2]}）`);
+      },
+    },
+    euro: {
+      path: "/api/economy/euro", keys: ["yen"],
+      show(d, now) {
+        const yen = d.rates.JPY;
+        // ECB が公表するのは 1 ユーロあたりの値だけ。日付がそろうものだけを割る
+        const per = (code) => {
+          const r = code === "EUR" ? { value: 1, on: yen?.on, change: 0 } : d.rates[code];
+          return yen && r && r.on === yen.on ? { value: yen.value / r.value, change: Number.isFinite(yen.change) && Number.isFinite(r.change) ? ((1 + yen.change / 100) / (1 + r.change / 100) - 1) * 100 : null } : null;
+        };
+        const usd = per("USD");
+        now("yen", fix(usd?.value, 1, "円"), usd ? `前の公表から ${plus(usd.change, 2, "%")}。${ymd(yen.on)}` : "不明");
+        const rows = Object.entries(MONEY).map(([code, name]) => [`1 ${name}`, fix(per(code)?.value, 2, "円"), plus(per(code)?.change, 2, "%")]);
+        $("#fx-more div").replaceChildren(stack(["通貨", "円", "前の公表から"], rows),
+          el("p", { class: "sub" }, `${yen ? ymd(yen.on) : ""}の、ユーロあたりの公表値から計算した参考値。取引の値段ではありません。元の値は`, safeLink("https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html", "ECBのサイト"), "で無料で見られます。Source: ECB statistics.",
+            d.deposit ? ` ユーロ圏の政策金利（預金）は ${fix(d.deposit.value, 2, "%")}。` : ""));
+        return rows.map((r) => `${r[0]} ${r[1]}（${yen?.on}、ECBの公表値から計算）`);
+      },
+    },
+    companies: {
+      path: "/api/economy/companies", box: "#company-list",
+      show(list, now, part) {
+        $("#company-list").replaceChildren(...list.map((c) => {
+          const p = c.quarter ?? c.annual, name = COMPANY[c.ticker] ?? c.name;
+          const g = grow(p?.revenue, p?.revenueBefore), i = grow(p?.income, p?.incomeBefore);
+          return el("details", {},
+            el("summary", {}, el("span", { class: "who" }, name, el("small", {}, c.ticker)), el("span", { class: "sales" }, oku(p?.revenue), el("small", {}, p ? `${c.quarter ? "3か月" : "1年"}・${g === null ? "比較なし" : plus(g, 1, "%")}` : ""))),
+            p ? el("dl", {},
+              el("dt", {}, "期間"), el("dd", {}, `${ymd(p.start)}〜${ymd(p.end)}${c.quarter ? "（3か月）" : "（1年）"}`),
+              el("dt", {}, p.incomeAll ? "純利益（非支配持分を含む）" : "純利益"), el("dd", {}, oku(p.income) + (i === null ? "" : `（${plus(i, 1, "%")}）`)),
+              p.eps === null ? null : [el("dt", {}, "1株あたり利益"), el("dd", {}, fix(p.eps, 2, "ドル"))],
+              el("dt", {}, "届出"), el("dd", {}, safeLink(c.url, `${p.form}（${ymd(p.filed)}）`))) : el("p", { class: "sub" }, "新しい決算の数字を取れていません。"));
+        }));
+        return list.flatMap((c) => { const p = c.quarter ?? c.annual; return p ? `${COMPANY[c.ticker] ?? c.name} 売上 ${oku(p.revenue)}・純利益 ${oku(p.income)}（${p.end}まで）` : []; });
+      },
+      credit: (part) => [`伸び率は計算。${ymd(part.retrievedAt.slice(0, 10))} 更新。出典 `, safeLink("https://www.sec.gov/edgar/search/", "SEC EDGAR"), "。株価は載せていません。"],
+    },
+    world: {
+      path: "/api/economy/world", box: "#country-list",
+      show(d) {
+        const cell = (v) => (v ? `${fix(v.value, 1, "%")}（${v.year}）` : "不明");
+        const rows = Object.entries(COUNTRY).filter(([c]) => d[c]).map(([c, name]) => [name, cell(d[c].growth), cell(d[c].inflation), cell(d[c].unemployment)]);
+        $("#country-list").replaceChildren(stack(["国", "経済の成長", "物価の上昇", "失業率"], rows, [], "three"));
+        return rows.map((r) => `${r[0]} 成長 ${r[1]}・物価 ${r[2]}・失業率 ${r[3]}`);
+      },
+      credit: () => ["出典 ", safeLink("https://data.worldbank.org/", "The World Bank: World Development Indicators"), "（CC BY 4.0）。小数第1位に丸めています。"],
+    },
+  };
+
+  async function renderEconomy() {
+    if (!$("#now")) return;
+    const now = (key, value, note) => { $(`[data-now="${key}"]`).textContent = value; $(`[data-now="${key}-note"]`).textContent = note; };
+    await Promise.all(Object.entries(ECONOMY).map(async ([id, view]) => {
+      try {
+        const part = await getJson(view.path);
+        copyLines.set(id, view.show(part.data, now, part));
+        if (view.credit) $(`[data-credit="${id}"]`).replaceChildren(...view.credit(part));
+      } catch (err) {
+        for (const key of view.keys ?? []) now(key, "–", "いま読み込めません");
+        if (view.box) fail($(view.box), err);
+      }
+    }));
   }
 
   function renderMarketContext(context) {
     const status = $("#market-observation-status");
     const list = $("#market-observation-list");
     if (!status || !list) return;
-    if (context?.status !== "current") {
-      status.textContent = "確認期間内の市場情報はありません。";
-      return;
-    }
+    if (context?.status !== "current" || !context.items.length) return;
+    $("#market-observations").hidden = false;
     const recent = context.items.filter((item) => item.state === "reported");
     const calendar = context.items.filter((item) => item.state !== "reported");
     status.textContent = "公表済み " + recent.length + "件 · 日程 " + calendar.length + "件 · 資料確認 " + context.reviewed_at.slice(0, 10);
@@ -544,9 +575,9 @@
       ["公表日程", [...calendar].sort((a, b) => a.date.localeCompare(b.date)), false],
     ];
     list.replaceChildren(...groups.map(([label, items, open]) =>
-      el("details", { class: "market-observation-group", open }, el("summary", {}, label + " " + items.length + "件"),
+      el("details", { class: "market-observation-group", open: open ? "" : null }, el("summary", {}, label + " " + items.length + "件"),
         items.map((item) => el("article", {},
-          el("p", { class: "panel-subtitle" }, [item.region, item.topic, item.date,
+          el("p", { class: "sub" }, [item.region, item.topic, item.date,
             item.state === "pending-confirmation" ? "結果未確認" : ""].filter(Boolean).join(" · ")),
           el("h3", {}, item.title), el("p", {}, item.fact),
           el("p", { class: "small" }, el("strong", {}, "次に見る点"), " " + item.nextCheck),
@@ -554,48 +585,23 @@
     ));
   }
 
-  function formatMarketBriefing(analysis, observations, charts) {
-    const text = (node) => node.textContent.replace(/\s+/g, " ").trim();
-    const texts = (root, selector) => Array.from(root.querySelectorAll(selector), text);
-    const links = (root) => Array.from(root.querySelectorAll("a[href]"), (link) => text(link) + "　" + link.href);
-    const blocks = [
-      ["QAIZ｜市場分析", ...texts(analysis, "time, .analysis-headline, .analysis-lead")],
-      ...Array.from(analysis.querySelectorAll(".analysis-cards > details"), (card) => [
-        texts(card, "summary > span").join("｜"),
-        ...texts(card, ".analysis-detail p"), ...links(card),
-      ]),
-      texts(analysis, ".analysis-note"),
-      texts(observations, "h2, #market-observation-status"),
-    ];
-    for (const group of observations.querySelectorAll(".market-observation-group")) {
-      blocks.push(texts(group, "summary"));
-      for (const item of group.querySelectorAll("article")) {
-        blocks.push([...texts(item, "h3, p"), ...links(item)]);
-      }
-    }
-    blocks.push(["市場チャート", ...Array.from(charts.querySelectorAll(".market-chart"), (figure) =>
-      [...texts(figure, "h3"), ...links(figure)].join("｜"))]);
-    blocks.push(links(charts.querySelector(".analysis-actions")));
-    blocks.push(["QAIZ " + new URL("/#market-analysis", location.origin).href]);
-    return blocks.map((lines) => lines.join("\n")).join("\n\n");
+  function formatMarketBriefing() {
+    const blocks = ["us-rates", "us-labor", "euro", "companies", "world"].map((id) => copyLines.get(id)).filter((lines) => lines?.length);
+    return ["QAIZ｜株と経済のいま", ...blocks.map((lines) => lines.join("\n")), "出典: FRB H.15、BLS、ECB statistics、SEC EDGAR、The World Bank (CC BY 4.0)。計算を含む。投資助言ではない。\n" + location.origin + "/"].join("\n\n");
   }
 
   function prepareMarketCopy() {
     const button = $("#market-copy");
     if (!button) return;
-    const analysis = $("#market-analysis");
-    const observations = $("#market-observations");
-    const charts = $("#reference-history");
     const status = $("#market-copy-status");
     const dialog = $("#market-copy-dialog");
     const textarea = $("#market-copy-text");
 
-    button.hidden = false;
     button.addEventListener("click", async () => {
-      const text = formatMarketBriefing(analysis, observations, charts);
+      const text = formatMarketBriefing();
       try {
         await navigator.clipboard.writeText(text);
-        status.textContent = "市場情報をコピーしました。";
+        status.textContent = "コピーしました。";
       } catch {
         status.textContent = "";
         textarea.value = text;
@@ -612,12 +618,9 @@
     try {
       const r = await getJson("/api/1q/today");
       renderMarketContext(r.market_context);
-      const day = el("p", { class: "small muted" }, `対象日 ${r.date} (UTC)`);
-      if (r.abstained) {
-        box.replaceChildren(day, el("p", {}, "今回は問いを見送ります。"),
-          el("p", { class: "muted" }, r.abstention_reason));
-        return;
-      }
+      const day = el("p", { class: "small" }, `対象日 ${r.date} (UTC)`);
+      if (r.abstained || !r.items?.length) return;
+      $("#one-question").hidden = false;
       const q = r.items[0];
       const sections = [
         ["前提", q.assumption], ["観測された変化", q.what_changed],
@@ -630,22 +633,15 @@
         el("dl", {}, sections.flatMap(([label, value]) => [el("dt", {}, label), el("dd", {}, value)])),
         el("h4", {}, "根拠"), el("ul", {}, sources),
         el("h4", {}, "未確認事項"), el("ul", {}, q.unknowns.map((item) => el("li", {}, item))));
-    } catch (e) {
-      fail(box, e);
-      const status = $("#market-observation-status");
-      if (status) status.textContent = "市場の公表情報を読み込めませんでした。";
-    }
+    } catch { /* 出せるものが無い日は、欄ごと出さない */ }
   }
 
-  prepareTheme();
-  prepareNavigation();
+  renderNext();
   renderObservations();
-  if ($("#reference-history-view") || $("#reference-rate-table")) {
-    const rightsRequest = getJson("/api/compliance");
-    renderReferenceHistory(rightsRequest);
-    renderReferenceRates(rightsRequest);
-  }
-  renderQuestion().finally(prepareMarketCopy);
+  renderEconomy();
+  if ($("#reference-history-view")) renderReferenceHistory(getJson("/api/compliance"));
+  prepareMarketCopy();
+  renderQuestion();
   async function renderSourceDirectory() {
     const root = $("#source-directory");
     if (!root) return;
@@ -678,13 +674,10 @@
         if (request !== serial) return;
         if (data.mode !== "primary-links") throw new Error("unknown directory");
         if (category.options.length === 1) {
-          const metric = $("#dashboard-source-count");
-          if (metric) metric.textContent = data.total;
           for (const topic of data.categories) {
             category.append(el("option", { value: topic.id }, `${topic.label}（${topic.count}）`));
           }
         }
-        form.hidden = false;
         current = data.offset;
         nextOffset = data.nextOffset;
         previous.disabled = current === 0;
@@ -694,7 +687,7 @@
           : "該当する資料がありません。";
         const names = new Map(data.categories.map((topic) => [topic.id, topic.label]));
         result.replaceChildren(...data.items.map((entry) => el("article", {},
-          el("p", { class: "panel-subtitle" }, `${names.get(entry.category)} · ${entry.region}`),
+          el("p", { class: "sub" }, `${names.get(entry.category)} · ${entry.region}`),
           el("h3", {}, sourceLink(entry)),
           el("p", {}, entry.coverage),
         )));
@@ -722,4 +715,11 @@
   renderAlmanac();
   renderCalendar();
   renderRights();
+
+  /* ---------- つなぐ: 損を戻すのに要る上昇 ---------- */
+  $("#loss")?.addEventListener("input", (event) => {
+    const lost = Number(event.target.value);
+    $("#lv").textContent = lost;
+    $("#out").textContent = `+${((1 / (1 - lost / 100) - 1) * 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}%`;
+  });
 })();

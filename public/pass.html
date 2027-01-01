@@ -2,50 +2,488 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="AI に、ソフトのサポート終了日と不具合を 1 行で渡す QAIZ の MCP。">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14050a">
+<title>回数券 | HRCL</title>
+<meta name="description" content="AI に、株と経済の数字、ソフトのサポート終了日と不具合を 1 行で渡す QAIZ の MCP。">
 <meta name="robots" content="noindex">
-<title>MCP 回数券 | QAIZ</title>
-<link rel="icon" type="image/png" sizes="64x64" href="/qaiz-favicon.png?v=2">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Hyper Red Cloud Labs">
+<meta property="og:title" content="HRCL | QAIZ MCP 回数券">
+<meta property="og:description" content="AI に、株と経済の数字を出典つきで渡す。100回 1 USDC。">
+<meta property="og:url" content="https://minaeureka.fyi/pass">
+<meta property="og:image" content="https://minaeureka.fyi/hrcl-og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="/fonts/archivo-core.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css?v=33a57592c0">
+<link rel="icon" type="image/png" sizes="64x64" href="/hrcl-mark-64.png">
+<link rel="apple-touch-icon" href="/hrcl-mark-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/site.css">
-<script src="/site.js" defer></script>
-<script src="/pass.js" type="module"></script>
+<link rel="ai-catalog" href="/.well-known/ai-catalog.json" type="application/ai-catalog+json">
+<script src="/site.js?v=36645e5910" defer></script>
+<script src="/pass.js?v=88296eee6a" type="module"></script>
 </head>
 <body>
 <a class="skip" href="#content">本文へ</a>
-<header class="top">
-  <div class="top-inner">
-    <a class="brand" href="/">QAIZ<small>Research</small></a>
-    <nav class="nav" aria-label="サイト案内">
-      <a href="/">ホーム</a>
-      <a href="/almanac">暦と予定</a>
-      <a href="/methodology">方法論</a>
-      <a href="/philosophy">思考と人生哲学</a>
-      <a href="/rights">権利台帳</a>
-      <a href="/legal/">規約・方針</a>
-    </nav>
-  </div>
-</header>
+<header class="hq"><div class="hq-row"><a class="hq-mark" href="/labs" aria-label="HRCL ラボのトップ">HRCL</a><nav aria-label="全体の案内"><a href="/">市場</a><a href="/almanac">予定</a><a href="/pass" aria-current="page">AIにつなぐ</a><a href="/methodology">資料</a></nav></div></header>
 <main id="content">
-<h1>AI に、いま正しい事実を</h1>
-<p>AI は学習した時点の知識で答えます。QAIZ をつなぐと、サポート終了日と登録された不具合を、いまの台帳から 1 行で受け取れます。</p>
-<h2>できること</h2>
-<ul class="plain">
-  <li><strong>qaiz_fast</strong> — ソフトのサポート終了日と、npm・PyPI の部品のその版に登録された不具合。1 回で 20 件まで</li>
-  <li><strong>qaiz_deep</strong> — 経済の公表予定と一次資料を、1 回で最大 5 段たどる</li>
-  <li><strong>qaiz_risk</strong> — 損の上限、戻すのに要る上昇、連敗の確率の計算と、心の点検表</li>
-</ul>
-<h2>回数券</h2>
-<p><strong>100 回 1 USDC</strong> (Base)。有効期間は購入から 365 日。道具を 1 回呼ぶごとに 1 回減ります。接続と一覧は数えません。入力の間違いや、取得元の停止で答えが出なかった呼び出しも 1 回に数えます。自動更新はありません。</p>
+<h1>AIの「たぶん」を、<br>確かめた答えに。</h1>
+<p class="lead">QAIZは、いつものClaudeやChatGPTに足す道具です。株の決算、金利、物価、為替、ソフトの期限。AIが思い出して答える代わりに、発表元の数字を見て、出典と日付を付けて答えるようになります。</p>
+<p class="jump"><a href="#buy">100回分を1 USDCで買う</a></p>
+
+<section class="why" aria-labelledby="why">
+  <h2 id="why">AIだけで、よくない？</h2>
+  <p class="big">ふつうの会話なら、AIだけで十分です。困るのは、<b>答えが変わり続けること</b>を聞いたときです。</p>
+  <p>AIの知識は、学習した日で止まっています。その後に変わったことは知らないまま、自信のある口調で答えることがあります。</p>
+
+  <div class="proof">
+    <p class="ask">Node.js 20って、まだ使って大丈夫？</p>
+    <div class="ans old"><h3>AIだけ</h3><p>学習した時点でサポート中だったら、「大丈夫」と答えるかもしれません。答えを見ても、古いかどうかは分かりません。</p></div>
+    <div class="ans new"><h3>AI ＋ QAIZ</h3><p class="fact"><span class="num">4/30</span>2026年4月30日に、サポートは終わっています。</p><p>台帳に載っている終了日を、出典のURLと一緒に返します。</p></div>
+  </div>
+  <p class="small">終了日は endoflife.date で2026年12月31日に確認。「AIだけ」の答えは、起こりうる例です。</p>
+
+  <h3 class="q">検索できるAIなら、同じじゃない？</h3>
+  <p>調べることはできます。違うのは、ここです。</p>
+  <ul class="diff">
+    <li><b>見る場所が決まっている</b>検索は、どのページを読むかが毎回AI次第です。古い記事が混ざることもあります。QAIZは、決まった台帳だけを見ます。</li>
+    <li><b>まとめて1回で済む</b>使っている部品を20個並べても、呼び出しは1回。1つずつ検索して回る必要がありません。</li>
+    <li><b>答えが短い</b>長いページを読ませる代わりに、1件を1行で渡します。AIが読む量が減ります。</li>
+    <li><b>分からないときは、分からないと返す</b>載っていないものを「問題なし」とは書きません。</li>
+  </ul>
+</section>
+
+<section class="sec" aria-labelledby="can">
+  <h2 id="can">QAIZで、できること</h2>
+  <div class="can">
+    <article><h3>その会社、もうかってる？</h3><p>米国に上場している会社の売上、純利益、1株あたり利益と、1年前からの伸びを返します。元は、会社が国に出した書類です。一度に5社まで。</p><p class="say1">QAIZで、NVIDIAとテスラの直近の決算を比べて</p></article>
+    <article><h3>いまの経済、どうなってる？</h3><p>米国の金利、物価、雇用、ドル円などの参考値、8か国の成長率や失業率を、いつの数字かを付けて返します。</p><p class="say1">QAIZで、米国の物価と雇用、いまのドル円を教えて</p></article>
+    <article><h3>その部品、危なくない？</h3><p>npmやPyPIの部品の名前と版を渡すと、登録されている不具合と、直った版を返します。AIにコードを書かせている人は、入れる前に確かめられます。</p><p class="say1">QAIZで、package.jsonの部品に不具合がないか調べて</p></article>
+    <article><h3>いつまで使える？</h3><p>Node.js、Python、Windows、データベースなどのサポート終了日が分かります。入れ替えの時期を決めるときに使えます。</p><p class="say1">QAIZで、Python 3.10のサポートがいつまでか調べて</p></article>
+    <article><h3>次に何が発表される？</h3><p>物価や雇用など、経済の公表予定と、発表元の資料にたどり着けます。数字を、まとめ記事ではなく本人のサイトで見られます。</p><p class="say1">QAIZで、次の米国の物価の発表がいつか教えて</p></article>
+    <article><h3>その損、戻せる？</h3><p>AIは暗算を間違えることがあります。損を戻すのに要る上昇や、連敗の確率を、決まった式で計算します。売買の助言はしません。</p><p class="say1">QAIZで、勝率50%で100回やって6連敗する確率を計算して</p></article>
+  </div>
+</section>
+
+<section class="sec" aria-labelledby="worth">
+  <h2 id="worth">1 USDCの価値はある？</h2>
+  <p class="big">1回あたり0.01 USDC。1回で、経済の数字や部品を20件まで、会社なら5社まで聞けます。</p>
+  <div class="fit">
+    <div><h3>向いている使い方</h3><ul class="plain"><li>AIにコードを書かせていて、部品の不具合が気になる</li><li>サーバーやソフトの入れ替え時期を管理している</li><li>会社の決算や経済の数字を、出典つきで知りたい</li></ul></div>
+    <div><h3>買わなくていい場合</h3><ul class="plain"><li>文章の作成や翻訳、雑談が中心</li><li>たまに1つ調べるだけ。元の数字は、SEC・FRB・BLS・ECB・世界銀行・endoflife.date・OSV.devのサイトで、誰でも無料で見られます</li><li>リアルタイムの株価がほしい。株価は扱っていません</li></ul></div>
+  </div>
+</section>
+
+<div class="ticket" id="buy">
+<p class="price"><b>100</b>回<span>1 USDC</span></p>
+<p>Base のネットワークで支払います。有効期間は購入から 365 日。道具を 1 回呼ぶごとに 1 回減ります。接続と一覧は数えません。入力の間違いや、取得元の停止で答えが出なかった呼び出しも 1 回に数えます。自動更新はありません。</p>
 <p><label><input type="checkbox" id="pass-agree"> <a href="/legal/terms">利用規約</a>と下の注意を読みました</label></p>
 <p><button id="pass-buy" type="button" disabled>財布で購入する</button></p>
 <p id="pass-status" role="status">状態を確認しています。</p>
+</div>
 <div id="pass-result" hidden>
   <p><label for="pass-key">あなた専用の接続先。この URL を知っている人は誰でも使えます。画面を閉じる前に保存してください。</label></p>
   <p><input id="pass-key" type="text" readonly size="40"> <button id="pass-copy" type="button">コピー</button></p>
-  <p>Claude や ChatGPT のコネクタ設定に、この URL を貼り付けます。</p>
+  <p>次は<a href="#connect">つなぎ方</a>の2へ。この URL を AI に貼ります。</p>
 </div>
+<dialog id="wallet-sheet" class="sheet" aria-labelledby="wallet-title">
+  <h2 id="wallet-title">どの財布で払いますか</h2>
+  <div id="wallet-found" class="wallets"></div>
+  <div id="wallet-apps" class="wallets">
+    <a class="on-phone" href="https://link.metamask.io/dapp/minaeureka.fyi/pass">MetaMask<small>アプリを開く</small></a>
+    <a class="on-phone" href="https://go.cb-w.com/dapp?cb_url=https%3A%2F%2Fminaeureka.fyi%2Fpass">Base<small>旧 Coinbase Wallet・アプリを開く</small></a>
+    <a class="on-desk" href="https://metamask.io/download/" rel="noreferrer">MetaMask<small>拡張機能を入れる</small></a>
+    <p class="small on-phone">アプリの中にこのページが出るので、そこで「財布で購入する」を押すと支払えます。アプリがない場合は、入手ページが開きます。</p>
+    <p class="small on-desk">拡張機能を入れたら、このページを読み直してください。スマホなら、財布のアプリで支払えます。</p>
+  </div>
+  <button id="wallet-close" type="button">閉じる</button>
+</dialog>
+<h2 id="connect">つなぎ方</h2>
+<p>やることは3つ。買う、URLを貼る、話しかける。プログラミングは要りません。</p>
+<ol class="guide">
+<li>
+  <h3>買って、URLをコピーする</h3>
+  <p>支払いが終わると、このページに<b>あなた専用のURL</b>が出ます。「コピー」を押して、パスワード管理アプリやメモに貼って保存してください。</p>
+  <p>https から始まる、こんな形のURLです。</p>
+  <p class="shape">minaeureka.fyi/api/mcp?key=<i>あなた専用の文字</i></p>
+  <p class="small">このURLが利用券の代わりです。人に見せると、その人もあなたの回数を使えます。</p>
+</li>
+<li>
+  <h3>URLを、使っているAIに貼る</h3>
+  <p>最初の1回だけです。使っているAIの名前を押すと、手順が開きます。画面が大きいパソコンのブラウザが、いちばん迷いません。</p>
+  <p class="small">買った直後のこの画面で「コピー」を押すと、あなたのURLが入った形でコピーされます。</p>
+  <h4>ブラウザやスマホで使うAI</h4>
+  <p>ふだんのチャットに、そのまま足せます。</p>
+  <div class="ais">
+    <details class="ai"><summary>Claude<small>無料プランでも可</small></summary>
+      <ol>
+        <li><a href="https://claude.ai/customize/connectors" rel="noreferrer">Claudeのコネクタ画面</a>を開く<small>メニューからは Customize（カスタマイズ）→ Connectors（コネクタ）</small></li>
+        <li>「+ Add」（追加）を押し、「Add custom connector」（カスタムコネクタを追加）を選ぶ</li>
+        <li>URLの欄に、コピーしたURLを貼って「Continue」（続ける）を押す</li>
+        <li>名前を「QAIZ」にして、追加を終える</li>
+      </ol>
+      <p class="small">無料プランで追加できるカスタムコネクタは1つまでです。一度つなぐと、同じアカウントのスマホアプリでも使えます。</p>
+    </details>
+    <details class="ai"><summary>ChatGPT<small>ブラウザで設定</small></summary>
+      <ol>
+        <li>ブラウザで<a href="https://chatgpt.com/plugins" rel="noreferrer">ChatGPTのプラグイン画面</a>を開く</li>
+        <li>「+」を押し、「Add custom MCP server」を選ぶ</li>
+        <li>名前に「QAIZ」、Server URLの欄に、コピーしたURLを貼る</li>
+        <li>認証（Authentication）は「No authentication」（認証なし）を選ぶ</li>
+        <li>注意書きを読んで同意し、「Create as a plugin」を押す</li>
+      </ol>
+      <p class="small">追加できるのはブラウザ版だけです。プランや職場の設定によっては、この項目が出ません。</p>
+    </details>
+    <details class="ai"><summary>Gemini<small>アメリカのみ</small></summary>
+      <ol>
+        <li>パソコンのブラウザで<a href="https://gemini.google.com/customize/connectors" rel="noreferrer">Geminiのコネクタ画面</a>を開く</li>
+        <li>「Custom」（カスタム）の追加ボタンを押す<small>画面が違うときは、設定 → Connected Apps（接続済みアプリ）→ Add a custom app</small></li>
+        <li>コピーしたURLを貼って「Next」（次へ）を押す</li>
+        <li>案内どおりに進めて、QAIZをオンにする</li>
+      </ol>
+      <p class="small">Googleの説明では、アメリカにいる18歳以上の人の、個人のGoogleアカウントだけが対象です。アクティビティの保存もオンにする必要があります。日本やマレーシアからは、入口が出ないことがあります。</p>
+    </details>
+    <details class="ai"><summary>Grok</summary>
+      <ol>
+        <li><a href="https://grok.com/connectors" rel="noreferrer">Grokのコネクタ画面</a>を開く</li>
+        <li>「New Connector」（新しいコネクタ）を押し、「Custom」を選ぶ</li>
+        <li>名前に「QAIZ」、URLの欄に、コピーしたURLを貼る</li>
+        <li>認証を聞かれたら「なし」を選んで、追加する</li>
+      </ol>
+      <p class="small">会社のプランでは、管理者が先に追加します。無料で使えるかは、公式の説明に書かれていませんでした。</p>
+    </details>
+    <details class="ai"><summary>Mistral（Vibe、旧 Le Chat）<small>無料プランでも可</small></summary>
+      <ol>
+        <li><a href="https://chat.mistral.ai/" rel="noreferrer">Mistralの画面</a>を開き、「Connectors」（コネクタ）へ進む</li>
+        <li>「+ Add Connector」を押し、「Custom MCP Connector」のタブを選ぶ</li>
+        <li>Connector nameに「QAIZ」と入れる<small>空白や記号は使えません</small></li>
+        <li>Server URLに、コピーしたURLを貼って「Connect」を押す</li>
+      </ol>
+      <p class="small">チームで使っている場合は、管理者だけが追加できます。</p>
+    </details>
+    <details class="ai"><summary>Perplexity<small>有料プラン向け</small></summary>
+      <ol>
+        <li><a href="https://www.perplexity.ai/" rel="noreferrer">Perplexity</a>を開き、「Plugins」（または Customize → Connectors）へ進む</li>
+        <li>「Add custom」→「Add MCP connector」→「Remote」を選ぶ</li>
+        <li>Nameに「QAIZ」、MCP server URLに、コピーしたURLを貼る</li>
+        <li>Authenticationは「None」、Transportは「Streamable HTTP」を選ぶ</li>
+        <li>注意書きにチェックを入れて「Add」を押し、できたカードを押してオンにする</li>
+      </ol>
+      <p class="small">Pro、Max、Enterprise向けと案内されています。</p>
+    </details>
+    <details class="ai"><summary>Manus</summary>
+      <ol>
+        <li><a href="https://manus.im/" rel="noreferrer">Manus</a>を開き、「Connectors」（コネクタ）へ進む</li>
+        <li>「Create」→「Add MCP by URL」を選ぶ</li>
+        <li>Server nameに「QAIZ」、Server URLに、コピーしたURLを貼る</li>
+        <li>「Save」（保存）を押す</li>
+      </ol>
+    </details>
+    <details class="ai"><summary>Genspark</summary>
+      <ol>
+        <li><a href="https://www.genspark.ai/" rel="noreferrer">Genspark</a>の入力欄にある「+」→「Connectors」→「Add」を押す</li>
+        <li>「Community &amp; Custom」に切り替えて「Add new MCP server」を選ぶ</li>
+        <li>Nameに「QAIZ」、種類は「Streamable HTTP」を選ぶ</li>
+        <li>Server URLに、コピーしたURLを貼る<small>Request Headerは空のまま</small></li>
+        <li>「Add Server」を押す</li>
+      </ol>
+    </details>
+    <details class="ai"><summary>Microsoft Copilot Studio<small>仕事用</small></summary>
+      <ol>
+        <li><a href="https://copilotstudio.microsoft.com/" rel="noreferrer">Copilot Studio</a>で、使うエージェントを開く</li>
+        <li>「Tools」→「Add a tool」→「New tool」→「Model Context Protocol」を選ぶ</li>
+        <li>Server nameに「QAIZ」、説明に「サポート期限や不具合を調べる道具」、Server URLに、コピーしたURLを入れる</li>
+        <li>Authenticationは「None」を選んで「Create」を押す</li>
+        <li>「Create a new connection」で接続を作り、「Add to agent」を押す</li>
+      </ol>
+      <p class="small">会社や学校のライセンスが必要です。ふだん使いのCopilotとは別の製品です。</p>
+    </details>
+  </div>
+  <h4>自分のパソコンの中で動くAI</h4>
+  <p>道具を使えるモデルを選ぶのがこつです。QAIZに送られるのは、AIが調べる製品名や番号などです。調べるときはネットにつながります。</p>
+  <div class="ais">
+    <details class="ai"><summary>LM Studio<small>無料</small></summary>
+      <ol>
+        <li>LM Studioを0.3.17以上に更新し、道具を使えるモデル（Tool Useの印があるもの）を読み込む</li>
+        <li>右側の「Program」タブを開き、「Install」→「Edit mcp.json」を押す</li>
+        <li>次の内容を貼り、「あなたのURL」を自分のURLに置き換えて保存する<div class="cfg"><code>{
+  "mcpServers": {
+    "qaiz": {
+      "url": "あなたのURL"
+    }
+  }
+}</code><button type="button" class="cfg-copy">コピー</button></div></li>
+        <li>チャットの道具一覧で「qaiz」をオンにする</li>
+        <li>話しかけて、確認が出たら許可する</li>
+      </ol>
+      <p class="small">ほかのサーバーをもう登録しているときは、<code>"qaiz"</code> の部分だけを <code>mcpServers</code> の中に足してください。</p>
+    </details>
+    <details class="ai"><summary>Ollama<small>Open WebUIと一緒に使う</small></summary>
+      <ol>
+        <li>Ollama本体には、URLを貼る場所がありません。画面を受け持つOpen WebUI（0.6.31以上）を入れて、Ollamaにつなぐ</li>
+        <li>Open WebUIに管理者で入り、「管理者パネル」→「設定」→「Integrations」を開く<small>古い版では「External Tools」</small></li>
+        <li>「External Tool Servers」の「+」を押し、種類を「MCP (Streamable HTTP)」に変える</li>
+        <li>URLに、コピーしたURLを貼り、認証は「None」、名前は「QAIZ」にして保存する</li>
+        <li>チャットの「+」→「Tools」で、QAIZをオンにする</li>
+      </ol>
+      <p class="small">モデルは、Ollamaのサイトで「tools」の印があるものを選んでください。反応しないときは、モデルの設定でFunction Callingを「Native」にします。</p>
+    </details>
+    <details class="ai"><summary>Jan<small>無料</small></summary>
+      <ol>
+        <li>「Settings」（設定）→「MCP Servers」を開く</li>
+        <li>右上の「+ Add MCP Server」を押す</li>
+        <li>名前に「QAIZ」、Transportは「HTTP」を選ぶ</li>
+        <li>URLの欄に、コピーしたURLを貼って保存する</li>
+        <li>スイッチをオンにして、緑の印がつくのを確かめる</li>
+      </ol>
+    </details>
+    <details class="ai"><summary>AnythingLLM<small>無料</small></summary>
+      <ol>
+        <li>「Agent Skills」（エージェントスキル）の画面を一度開く<small>設定ファイルが自動で作られます</small></li>
+        <li><code>anythingllm_mcp_servers.json</code> を開く<small>Windowsは %APPDATA%\anythingllm-desktop\storage\plugins の中</small><small>Macは ~/Library/Application Support/anythingllm-desktop/storage/plugins の中</small></li>
+        <li>次の内容を貼り、「あなたのURL」を置き換えて保存する<div class="cfg"><code>{
+  "mcpServers": {
+    "qaiz": {
+      "type": "streamable",
+      "url": "あなたのURL"
+    }
+  }
+}</code><button type="button" class="cfg-copy">コピー</button></div></li>
+        <li>Agent Skillsの画面に戻り、更新ボタンを押して「qaiz」が動いているのを確かめる</li>
+        <li>チャットで、文の先頭に <code>@agent</code> と付けて頼む</li>
+      </ol>
+      <p class="small"><code>"type": "streamable"</code> を消すと、古い方式でつなごうとして失敗します。</p>
+    </details>
+    <details class="ai"><summary>Cherry Studio<small>無料</small></summary>
+      <ol>
+        <li>「設定」→「MCP」→「MCPサーバー」を開き、「追加」を押す</li>
+        <li>名前に「QAIZ」、種類は「streamableHttp」を選ぶ</li>
+        <li>URLの欄に、コピーしたURLを貼って保存し、スイッチをオンにする</li>
+        <li>チャット入力欄の下にあるMCPの印から、QAIZを選ぶ</li>
+      </ol>
+    </details>
+    <details class="ai"><summary>Msty Studio</summary>
+      <ol>
+        <li>「Toolbox」を開き、道具を新しく追加する</li>
+        <li>種類は「HTTP」を選ぶ</li>
+        <li>名前に「QAIZ」、URLの欄に、コピーしたURLを貼って保存する</li>
+        <li>チャットで、追加した道具をオンにする</li>
+      </ol>
+    </details>
+    <details class="ai"><summary>LibreChat<small>無料</small></summary>
+      <ol>
+        <li><code>librechat.yaml</code> を開き、次の内容を足す<div class="cfg"><code>mcpServers:
+  qaiz:
+    type: streamable-http
+    url: "あなたのURL"</code><button type="button" class="cfg-copy">コピー</button></div></li>
+        <li>LibreChatを再起動する</li>
+        <li>チャットの入力欄で、MCPサーバーの「qaiz」を選ぶ</li>
+      </ol>
+    </details>
+    <details class="ai"><summary>goose<small>無料</small></summary>
+      <ol>
+        <li>左のメニューの「Extensions」→「Add custom extension」を押す</li>
+        <li>種類は「Streamable HTTP」を選ぶ</li>
+        <li>名前に「QAIZ」、URLの欄に、コピーしたURLを貼って「Add」を押す</li>
+      </ol>
+      <p class="small">Ollamaのモデルを選べば、手元だけで動くAIから使えます。</p>
+    </details>
+    <details class="ai"><summary>llama.cpp（llama-server）<small>無料</small></summary>
+      <ol>
+        <li>道具を使えるモデルで起動する<div class="cfg"><code>llama-server -m モデル.gguf --jinja</code><button type="button" class="cfg-copy">コピー</button></div></li>
+        <li>ブラウザで、起動時に表示されたアドレスを開く</li>
+        <li>設定の「MCP」で、サーバーを追加する</li>
+        <li>URLの欄に、コピーしたURLを貼って保存し、オンにする</li>
+      </ol>
+      <p class="small">つながらないときは、起動の命令に <code>--ui-mcp-proxy</code> を足し、設定で「llama-serverのプロキシを使う」をオンにします。古い版では <code>--webui-mcp-proxy</code> です。まだ試験的な機能です。</p>
+    </details>
+  </div>
+  <h4>プログラミング用のAI</h4>
+  <p>1行の命令か、短い設定で終わります。</p>
+  <div class="ais">
+    <details class="ai"><summary>Claude Code<small>接続を確認ずみ</small></summary>
+      <ol>
+        <li>ターミナルで、次の1行を実行する<div class="cfg"><code>claude mcp add --transport http --scope user qaiz "あなたのURL"</code><button type="button" class="cfg-copy">コピー</button></div></li>
+        <li><code>claude mcp list</code> で「Connected」と出れば完了</li>
+      </ol>
+    </details>
+    <details class="ai"><summary>Codex<small>登録を確認ずみ</small></summary>
+      <ol>
+        <li>ターミナルで、次の1行を実行する<div class="cfg"><code>codex mcp add qaiz --url "あなたのURL"</code><button type="button" class="cfg-copy">コピー</button></div></li>
+        <li><code>codex mcp list</code> に「qaiz」が出れば登録完了</li>
+      </ol>
+    </details>
+    <details class="ai"><summary>Gemini CLI<small>接続を確認ずみ</small></summary>
+      <ol>
+        <li>ターミナルで、次の1行を実行する<div class="cfg"><code>gemini mcp add --transport http --scope user qaiz "あなたのURL"</code><button type="button" class="cfg-copy">コピー</button></div></li>
+        <li>Gemini CLIを開き、<code>/mcp</code> で「qaiz」を確かめる</li>
+      </ol>
+      <p class="small">「Disabled」と出るときは、作業中のフォルダを信頼する設定にしてください。</p>
+    </details>
+    <details class="ai"><summary>Qwen Code<small>接続を確認ずみ</small></summary>
+      <ol>
+        <li>ターミナルで、次の1行を実行する<div class="cfg"><code>qwen mcp add --transport http qaiz "あなたのURL"</code><button type="button" class="cfg-copy">コピー</button></div></li>
+        <li><code>qwen mcp list</code> で「Connected」と出れば完了</li>
+      </ol>
+    </details>
+    <details class="ai"><summary>OpenCode<small>接続を確認ずみ</small></summary>
+      <ol>
+        <li>ターミナルで、次の1行を実行する<div class="cfg"><code>opencode mcp add qaiz --url "あなたのURL"</code><button type="button" class="cfg-copy">コピー</button></div></li>
+        <li><code>opencode mcp list</code> で「connected」と出れば完了</li>
+      </ol>
+    </details>
+    <details class="ai"><summary>Grok Build</summary>
+      <ol>
+        <li>ターミナルで、次の1行を実行する<div class="cfg"><code>grok mcp add --transport http qaiz "あなたのURL"</code><button type="button" class="cfg-copy">コピー</button></div></li>
+      </ol>
+    </details>
+    <details class="ai"><summary>Cursor</summary>
+      <ol>
+        <li><code>~/.cursor/mcp.json</code> を開く<small>なければ新しく作ります</small></li>
+        <li>次の内容を貼り、「あなたのURL」を置き換えて保存する<div class="cfg"><code>{
+  "mcpServers": {
+    "qaiz": {
+      "url": "あなたのURL"
+    }
+  }
+}</code><button type="button" class="cfg-copy">コピー</button></div></li>
+        <li>Cursorの設定のMCP欄で、「qaiz」をオンにする</li>
+      </ol>
+    </details>
+    <details class="ai"><summary>VS Code（GitHub Copilot）</summary>
+      <ol>
+        <li>コマンドパレット（Ctrl + Shift + P、MacはCmd + Shift + P）を開く</li>
+        <li>「MCP: Add Server」→「HTTP」を選ぶ</li>
+        <li>コピーしたURLを貼り、名前を「qaiz」にする</li>
+        <li>チャットをエージェントモードにして、道具の一覧でqaizをオンにする</li>
+      </ol>
+      <p class="small">ファイルに書くなら、<code>.vscode/mcp.json</code> に次の内容です。共有するフォルダには置かないでください。<div class="cfg"><code>{
+  "servers": {
+    "qaiz": {
+      "type": "http",
+      "url": "あなたのURL"
+    }
+  }
+}</code><button type="button" class="cfg-copy">コピー</button></div></p>
+    </details>
+    <details class="ai"><summary>Windsurf</summary>
+      <ol>
+        <li><code>~/.codeium/windsurf/mcp_config.json</code> を開く</li>
+        <li>次の内容を貼り、「あなたのURL」を置き換えて保存する<div class="cfg"><code>{
+  "mcpServers": {
+    "qaiz": {
+      "serverUrl": "あなたのURL"
+    }
+  }
+}</code><button type="button" class="cfg-copy">コピー</button></div></li>
+        <li>MCPの一覧を更新して、「qaiz」を確かめる</li>
+      </ol>
+      <p class="small">ここだけ <code>url</code> ではなく <code>serverUrl</code> と書きます。</p>
+    </details>
+    <details class="ai"><summary>Cline</summary>
+      <ol>
+        <li>Clineの「MCP Servers」→「Remote Servers」を開き、設定ファイルの編集を選ぶ</li>
+        <li>次の内容を貼り、「あなたのURL」を置き換えて保存する<div class="cfg"><code>{
+  "mcpServers": {
+    "qaiz": {
+      "type": "streamableHttp",
+      "url": "あなたのURL"
+    }
+  }
+}</code><button type="button" class="cfg-copy">コピー</button></div></li>
+      </ol>
+    </details>
+    <details class="ai"><summary>Zed</summary>
+      <ol>
+        <li>設定の「AI」→「MCP Servers」→「Add Remote Server」を選ぶ</li>
+        <li>次の内容を貼り、「あなたのURL」を置き換えて保存する<div class="cfg"><code>{
+  "context_servers": {
+    "qaiz": {
+      "url": "あなたのURL"
+    }
+  }
+}</code><button type="button" class="cfg-copy">コピー</button></div></li>
+      </ol>
+      <p class="small">入力欄の形が違うときは、設定ファイルに直接足してください。</p>
+    </details>
+    <details class="ai"><summary>JetBrains（IntelliJ、PyCharmなど）</summary>
+      <ol>
+        <li>設定の「Tools」→「AI Assistant」→「Model Context Protocol (MCP)」を開く</li>
+        <li>追加を押し、次の内容を貼って「あなたのURL」を置き換える<div class="cfg"><code>{
+  "mcpServers": {
+    "qaiz": {
+      "url": "あなたのURL"
+    }
+  }
+}</code><button type="button" class="cfg-copy">コピー</button></div></li>
+        <li>保存して、状態がつながったことを確かめる</li>
+      </ol>
+    </details>
+  </div>
+  <h4>ここにないAIにつなぐ</h4>
+  <p>設定の中に「MCP」「コネクタ」「外部ツール」のどれかがあれば、同じ手順でつながる見込みがあります。入れる内容は、いつもこの4つです。</p>
+  <ul class="plain">
+    <li><b>名前</b> QAIZ</li>
+    <li><b>URL</b> コピーしたURL</li>
+    <li><b>種類</b> Streamable HTTP（または HTTP）。SSEは選びません</li>
+    <li><b>認証</b> なし（None）</li>
+  </ul>
+  <div class="ais">
+    <details class="ai"><summary>URLを貼る欄がなく、コマンドを書く欄だけあるAI</summary>
+      <ol>
+        <li>Node.js（20以上）をパソコンに入れる</li>
+        <li>AIの設定ファイルに次の内容を貼り、「あなたのURL」を置き換える<div class="cfg"><code>{
+  "mcpServers": {
+    "qaiz": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "あなたのURL",
+        "--transport",
+        "http-only"
+      ]
+    }
+  }
+}</code><button type="button" class="cfg-copy">コピー</button></div></li>
+        <li>AIを再起動する</li>
+      </ol>
+      <p class="small">あいだに入る中継の道具（mcp-remote）が、URLへの接続を代わりに行います。中継して答えが返るところまで確認ずみです。</p>
+    </details>
+    <details class="ai"><summary>いまはつなげないAI</summary>
+      <p>ふだん使いのMicrosoft Copilot、DeepSeek、Kimi、Z.ai、Meta AIのチャット画面には、自分でURLを足す入口が見つかりませんでした。</p>
+      <p>DeepSeek、Kimi、GLMのモデルを使いたいときは、上のCherry StudioやOpen WebUIでそのモデルを選ぶと、QAIZと一緒に使えます。</p>
+    </details>
+  </div>
+  <p class="small">2027年1月1日に調べた内容です。「確認ずみ」と書いたもの以外は、各社の説明や公開されている手順をもとにしています。画面の名前は変わることがあります。</p>
+</li>
+<li>
+  <h3>ふだんの言葉で話しかける</h3>
+  <p>新しい会話を開いて、「QAIZで」と付けて頼みます。たとえば、</p>
+  <ul class="say">
+    <li>QAIZで、アップルの直近の決算と、いまの米国の金利を教えて</li>
+    <li>QAIZで、npmのlodash 4.17.20に登録されている不具合を調べて</li>
+    <li>QAIZで、来週の経済指標の発表予定を教えて</li>
+  </ul>
+  <p>使っていいか確認が出たら、許可してください。日付や不具合の番号が出典つきで返ってきたら、つながっています。</p>
+</li>
+</ol>
+<details class="help"><summary>うまくいかないとき</summary>
+<ul class="plain">
+  <li><b>URLが違うと言われる</b> 先頭の https から最後の文字まで、全部貼れているか確かめてください。<code>?key=</code> から後ろが欠けていることがよくあります。</li>
+  <li><b>AIがQAIZを使ってくれない</b> 会話の入力欄にあるメニューで、QAIZがオンになっているか見てください。頼むときに「QAIZを使って」と書くと確実です。</li>
+  <li><b>URLをなくした</b> 画面を閉じたあとに、もう一度表示することはできません。買ったらすぐ保存してください。</li>
+  <li><b>MetaMaskの中で買った</b> URLをコピーしてから、いつものブラウザに移って貼ってください。</li>
+</ul></details>
+<section class="calc sec">
+  <h2>ここで試す：負けは、思ったより重い</h2>
+  <p><label for="loss">元手が <span id="lv">30</span>% 減ったら、元に戻すのに必要な上昇は</label></p>
+  <output id="out" for="loss">+42.86%</output>
+  <input id="loss" type="range" min="1" max="90" value="30">
+  <p class="small">qaiz_riskと同じ式を、この画面の中で計算しています。売買の推奨ではありません。</p>
+</section>
 <h2>買う前に</h2>
 <ul class="plain">
   <li>一般情報と計算の道具です。投資助言・医療の助言ではありません</li>
@@ -54,6 +492,8 @@
   <li>暗号資産の送金は取り消せません。届かないとき・払いすぎたときは <a href="/legal/contact">連絡先</a> へ、注文番号を添えて知らせてください</li>
 </ul>
 <h2>出典</h2>
+<p>会社の決算は SEC EDGAR、米国の金利は FRB H.15、物価と雇用は BLS、為替と欧州の金利は ECB statistics、国の統計は The World Bank: World Development Indicators (CC BY 4.0)。伸び率や差は QAIZ の計算です。どれも、発表元のサイトで無料で見られます。</p>
+<p class="small">BLS.gov cannot vouch for the data or analyses derived from these data after the data have been retrieved from BLS.gov.</p>
 <p>endoflife.date (MIT)、OSV.dev (GitHub Advisory Database・PyPA Advisory Database は CC BY 4.0、OpenSSF Malicious Packages は Apache 2.0。1 行に要約)。QAIZ は各運営元と提携していません。</p>
 <details><summary>endoflife.date の許諾文 (MIT License)</summary>
 <p>Copyright 2020 endoflife.date contributors</p>
@@ -62,15 +502,9 @@
 <p>THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p>
 </details>
 </main>
-<footer class="foot">
-  <div class="foot-inner">
-    <span>QAIZ — Genesis Vault の研究ノート</span>
-    <a href="/legal/disclaimer">投資助言ではありません</a>
-    <a href="/legal/terms">利用規約</a>
-    <a href="/legal/privacy">プライバシー</a>
-    <a href="/legal/contact">訂正・削除の依頼</a>
-    <a href="/rights">権利台帳</a>
-  </div>
-</footer>
+<footer class="foot"><div>
+<nav aria-label="規約と連絡先"><a href="/legal/terms">利用規約</a><a href="/legal/privacy">プライバシー</a><a href="/legal/disclaimer">免責</a><a href="/legal/contact">訂正・削除の依頼</a></nav>
+<p>QAIZは記述的な市場観測で、投資助言ではありません。Hyper Red Cloud Labs</p>
+</div></footer>
 </body>
 </html>

@@ -3,141 +3,189 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="株式・金利・為替・原油の市場分析と一次資料を確認するQAIZのダッシュボード。">
+<meta name="theme-color" content="#14050a">
+<title>HRCL | Hyper Red Cloud Labs</title>
+<meta name="description" content="米国企業の決算、金利、物価、為替を、発表元の数字で。AI につなぐ道具 QAIZ。Hyper Red Cloud Labs (HRCL)。">
 <meta name="robots" content="index,follow">
-<title>QAIZ | 世界市場</title>
-<link rel="icon" type="image/png" sizes="64x64" href="/qaiz-favicon.png?v=2">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Hyper Red Cloud Labs">
+<meta property="og:title" content="HRCL | Hyper Red Cloud Labs">
+<meta property="og:description" content="米国企業の決算、金利、物価、為替を、発表元の数字で。AI につなぐ道具 QAIZ。Hyper Red Cloud Labs (HRCL)。">
+<meta property="og:url" content="https://minaeureka.fyi/">
+<meta property="og:image" content="https://minaeureka.fyi/hrcl-og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="/fonts/archivo-core.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css?v=33a57592c0">
+<link rel="icon" type="image/png" sizes="64x64" href="/hrcl-mark-64.png">
+<link rel="apple-touch-icon" href="/hrcl-mark-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/site.css">
-<script src="/site.js" defer></script>
-<script src="/inflation-panel.mjs" type="module"></script>
+<link rel="ai-catalog" href="/.well-known/ai-catalog.json" type="application/ai-catalog+json">
+<script src="/site.js?v=36645e5910" defer></script>
+<script src="/inflation-panel.mjs?v=2917f76992" type="module"></script>
 </head>
-<body class="market-dashboard">
+<body>
 <a class="skip" href="#content">本文へ</a>
-<header class="market-header">
-  <div class="market-shell">
-    <div class="market-header-row">
-      <a class="market-logo" href="/" aria-label="QAIZ ホーム">QAIZ</a>
-      <label class="market-theme theme-picker" hidden><span class="sr-only">テーマ</span><select id="theme-choice">
-        <option value="system">自動</option>
-        <option value="light">ライト</option>
-        <option value="dark">ダーク</option>
-      </select></label>
-    </div>
-    <nav aria-label="ダッシュボード" class="market-nav">
-      <a href="#overview" aria-current="location">分析</a>
-      <a href="#markets">相場</a>
-      <a href="#observations">観測</a>
-      <a href="#source-directory">資料</a>
-    </nav>
-  </div>
-</header>
+<header class="hq"><div class="hq-row"><a class="hq-mark" href="/labs" aria-label="HRCL ラボのトップ">HRCL</a><nav aria-label="全体の案内"><a href="/" aria-current="page">市場</a><a href="/almanac">予定</a><a href="/pass">AIにつなぐ</a><a href="/methodology">資料</a></nav></div></header>
+<main id="content">
+  <h1>株と経済の、いま</h1>
+  <p class="lead">会社の決算、金利、物価、為替を、発表した本人の数字で並べています。予想も、おすすめもしません。</p>
 
-<main id="content" class="market-shell">
-  <section id="overview" aria-labelledby="overview-heading">
-    <div class="market-heading"><h1 id="overview-heading">世界市場</h1><a href="/almanac">公表予定</a></div>
-    <section id="market-analysis" class="market-panel market-analysis" aria-labelledby="market-analysis-heading">
-      <div class="panel-heading">
-        <h2 id="market-analysis-heading">市場分析</h2>
-        <div class="market-copy-actions">
-          <time class="panel-tag" datetime="2026-12-06">2026年12月6日時点</time>
-          <button id="market-copy" class="market-copy-button" type="button" hidden>一括コピー</button>
-        </div>
-      </div>
-      <p id="market-copy-status" class="market-copy-status" role="status"></p>
-      <p class="analysis-headline">米雇用が伸び悩む中、FOMCの判断を翌日の物価統計で検証</p>
-      <p class="analysis-lead">11月の米雇用は全体で横ばいに近い一方、製造業では増加傾向が続いた。景気の悪化が広がったと読むには材料が足りない。12月9日のFOMCは政策金利に加えて景気・物価の見通しを確認し、10日の米CPIで物価の見方を見直す。</p>
-      <div class="analysis-cards">
-        <details>
-          <summary><span class="analysis-topic">米国株・米金利</span><span>金利低下の理由を見分ける</span></summary>
-          <div class="analysis-detail">
-            <p><strong>読み方</strong> 物価鈍化で金利が下がる局面と、景気不安で下がる局面では、株式への意味が違う。金利が下がっても幅広い業種が売られるなら、利益への懸念を確認する。</p>
-            <p><strong>見直す条件</strong> コアCPIやサービス価格が再加速すれば、雇用の弱さだけで金融緩和を織り込む見方を見直す。</p>
-            <ul class="analysis-sources">
-              <li><a href="https://www.bls.gov/news.release/archives/empsit_12042026.htm" rel="noreferrer">米雇用統計</a></li>
-              <li><a href="https://www.federalreserve.gov/newsevents/2026-december.htm" rel="noreferrer">FOMC日程</a></li>
-              <li><a href="https://www.bls.gov/schedule/news_release/cpi.htm" rel="noreferrer">米CPI日程</a></li>
-            </ul>
-          </div>
-        </details>
-        <details>
-          <summary><span class="analysis-topic">ドル円・日本株</span><span>米金利と日銀の要因を切り分ける</span></summary>
-          <div class="analysis-detail">
-            <p><strong>読み方</strong> FOMC後に米短期金利とドル円が同方向に動けば、米金利が主因という仮説を検討できる。米金利が横ばいで円だけが動く場合は、日本側の金利見通しやリスク回避の影響も調べる。</p>
-            <p><strong>見直す条件</strong> 12月17〜18日の日銀会合後は、日本の金利の反応も照合する。円高で輸出企業の採算が悪化するかは、為替の想定とヘッジによって異なる。</p>
-            <ul class="analysis-sources">
-              <li><a href="https://www.boj.or.jp/en/mopo/mpmsche_minu/m_ref/mref250731a.pdf" rel="noreferrer">日銀会合日程</a></li>
-              <li><a href="https://www.federalreserve.gov/releases/h10/current/" rel="noreferrer">FRBの為替統計</a></li>
-            </ul>
-          </div>
-        </details>
-        <details>
-          <summary><span class="analysis-topic">原油・インフレ</span><span>在庫の増減と水準は別に読む</span></summary>
-          <div class="analysis-detail">
-            <p><strong>確認したこと</strong> EIAの12月2日公表分では、米商業原油在庫は前週より増えたが、同時期の5年平均を下回った。</p>
-            <p><strong>見直す条件</strong> 製品在庫の増加と需要指標の弱さが数週続けば、需要減速の説明が強まる。精製稼働や輸出入の変動で説明できる週は、原油と物価への波及を保留する。</p>
-            <ul class="analysis-sources"><li><a href="https://www.eia.gov/petroleum/supply/weekly/archive/2026/2026_12_02/wpsr_2026_12_02.php" rel="noreferrer">EIAの石油週報</a></li></ul>
-          </div>
-        </details>
-      </div>
-      <p class="analysis-note">公表日程は発表元の現地日付。分析は上記日付時点の見立てです。</p>
-      <div class="analysis-actions"><a href="#reference-history">チャート</a><a href="#market-observations">市場の公表情報</a><a href="#inflation-dynamics">物価の動き</a></div>
-    </section>
-    <section id="reference-history" class="market-panel" aria-labelledby="reference-history-heading">
-      <div class="panel-heading">
-        <h2 id="reference-history-heading">市場チャート</h2>
-        <span class="panel-tag">公的機関の公表値</span>
-      </div>
-      <p class="panel-subtitle">年次の国際比較。チャートは Our World in Data から直接表示します。</p>
-      <div class="market-chart-grid">
+  <section id="now" class="sec" aria-labelledby="now-heading">
+    <div class="head-row">
+      <h2 id="now-heading">4つの数字</h2>
+      <button id="market-copy" type="button">まとめてコピー</button>
+    </div>
+    <p id="market-copy-status" class="market-copy-status sub" role="status"></p>
+    <dl class="board">
+      <div><dt>米国の長期金利<small>10年国債</small></dt><dd class="num" data-now="ten">–</dd><dd class="note" data-now="ten-note">読み込み中</dd></div>
+      <div><dt>米国の物価<small>1年前と比べて</small></dt><dd class="num" data-now="cpi">–</dd><dd class="note" data-now="cpi-note">読み込み中</dd></div>
+      <div><dt>米国の失業率</dt><dd class="num" data-now="jobless">–</dd><dd class="note" data-now="jobless-note">読み込み中</dd></div>
+      <div><dt>1ドルは何円<small>参考値</small></dt><dd class="num" data-now="yen">–</dd><dd class="note" data-now="yen-note">読み込み中</dd></div>
+    </dl>
+    <div class="more">
+      <details id="rates-more"><summary>期間ごとの金利</summary><div></div></details>
+      <details id="labor-more"><summary>物価と雇用のくわしい数字</summary><div></div></details>
+      <details id="fx-more"><summary>ほかの通貨</summary><div></div></details>
+    </div>
+  </section>
+
+  <section id="companies" class="sec" aria-labelledby="companies-heading">
+    <h2 id="companies-heading">会社の決算</h2>
+    <p class="sub">いちばん新しい決算の売上と、1年前からの伸び。3か月分の会社と1年分の会社があります。押すと利益と届出が開きます。英字順で、順位ではありません。</p>
+    <div id="company-list" class="companies"><p class="muted">読み込み中</p></div>
+    <p class="sub" data-credit="companies"></p>
+  </section>
+
+  <section id="countries" class="sec" aria-labelledby="countries-heading">
+    <h2 id="countries-heading">国くらべ</h2>
+    <p class="sub">1年ごとの統計。かっこの中は、その数字の年です。</p>
+    <div id="country-list" class="countries"><p class="muted">読み込み中</p></div>
+    <p class="sub" data-credit="world"></p>
+  </section>
+
+  <a id="next-event" class="next" href="/almanac"><span class="num" data-next="day">–</span><span class="when" data-next="when">次の注目の公表</span><strong data-next="title">予定を確かめています</strong><small>30日分の予定を見る</small></a>
+
+  <section class="sec" aria-labelledby="ask-heading">
+    <h2 id="ask-heading">AIに聞いても、この数字</h2>
+    <p>QAIZをつなぐと、ClaudeやChatGPTが同じ数字を出典つきで答えます。ここに無い米国の会社も、名前で聞けます。</p>
+    <p>「QAIZで、NVIDIAの直近の決算と、いまの米国の金利を教えて」</p>
+    <p class="jump"><a href="/pass">AIにつなぐ</a></p>
+  </section>
+
+  <section id="reference-history" class="sec" aria-labelledby="reference-history-heading">
+    <h2 id="reference-history-heading">市場チャート</h2>
+    <p class="sub">年次の国際比較。Our World in Data から直接表示します。</p>
+    <div class="market-chart-grid">
         <figure class="market-chart">
-          <figcaption><h3>実質GDP成長率</h3><p class="panel-subtitle">各国の実質GDPの前年比を比較。年次。</p></figcaption>
+          <figcaption><h3>実質GDP成長率</h3><p class="sub">各国の実質GDPの前年比を比較。年次。</p></figcaption>
           <iframe src="https://ourworldindata.org/grapher/annual-gdp-growth?tab=chart" title="実質GDP成長率の比較チャート" loading="lazy" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe>
           <p class="market-chart-credit"><a href="https://ourworldindata.org/grapher/annual-gdp-growth" rel="noreferrer">世界銀行・OECDの国民経済計算 / Our World in Data</a></p>
         </figure>
         <figure class="market-chart">
-          <figcaption><h3>貿易のGDP比</h3><p class="panel-subtitle">財・サービスの輸出入合計がGDPに占める割合を比較。年次。</p></figcaption>
+          <figcaption><h3>貿易のGDP比</h3><p class="sub">財・サービスの輸出入合計がGDPに占める割合を比較。年次。</p></figcaption>
           <iframe src="https://ourworldindata.org/grapher/trade-as-share-of-gdp?tab=chart" title="貿易のGDP比の比較チャート" loading="lazy" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe>
           <p class="market-chart-credit"><a href="https://ourworldindata.org/grapher/trade-as-share-of-gdp" rel="noreferrer">世界銀行 World Development Indicators / Our World in Data</a></p>
         </figure>
       </div>
-      <div id="reference-history-view" hidden>
-        <div class="reference-history-controls">
+    <div id="reference-history-view" hidden>
+        <div class="controls">
           <label>通貨<select id="reference-history-currency"><option value="JPY">ユーロ／円</option><option value="USD">ユーロ／米ドル</option></select></label>
           <label>期間<select id="reference-history-days"><option value="30">30日</option><option value="90">90日</option></select></label>
         </div>
         <p id="reference-history-latest" class="reference-latest" role="status"></p>
         <canvas id="reference-history-canvas" role="img" aria-describedby="reference-history-latest" hidden></canvas>
-        <details id="reference-history-values" hidden><summary>日別の参考値</summary><div class="table-wrap"></div></details>
-        <p class="panel-subtitle">出典 ECB。1 EURあたりの参考値。欠損は補完せず、取引価格には使用できません。</p>
+        <details id="reference-history-values" hidden><summary>日別の参考値</summary><div class="values"></div></details>
+        <p class="sub">出典 ECB。1 EURあたりの参考値。欠損は補完せず、取引価格には使用できません。</p>
       </div>
-      <div class="analysis-actions" aria-label="公表元サイトの為替・在庫チャート">
-        <a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/eurofxref-graph-jpy.en.html" rel="noreferrer">ユーロ／円 · ECB</a>
-        <a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/eurofxref-graph-usd.en.html" rel="noreferrer">ユーロ／米ドル · ECB</a>
-        <a href="https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&amp;s=WCESTUS1&amp;f=W" rel="noreferrer">米商業原油在庫 · EIA</a>
+  </section>
+
+  <section id="observations" class="sec" aria-labelledby="world-heading" hidden>
+    <h2 id="world-heading">世界の観測</h2>
+    <p class="sub"><span id="observation-status" role="status"></span> 編集 <a href="https://seoaiweb.netlify.app/" rel="noreferrer">Undercurrent</a></p>
+    <div id="timeline" aria-labelledby="timeline-heading">
+      <h3 id="timeline-heading">観測タイムライン</h3>
+      <p id="timeline-period" class="sub"></p>
+      <div id="timeline-range" class="choices" role="group" aria-label="表示期間">
+        <button type="button" data-window="14" aria-pressed="true">14日</button>
+        <button type="button" data-window="30" aria-pressed="false">30日</button>
       </div>
-    </section>
-    <section id="inflation-dynamics" class="market-panel inflation-panel" aria-labelledby="inflation-heading">
-      <div class="panel-heading">
-        <h2 id="inflation-heading">物価の動き</h2>
-        <span id="inflation-source" class="panel-tag">架空データ</span>
-      </div>
-      <p class="panel-subtitle">物価の速度・加速度と、値上がりの広がりを月ごとに比較します。</p>
-      <div class="inflation-import">
+      <div class="timeline-count"><strong id="timeline-count"></strong> 件</div>
+      <canvas id="timeline-canvas" role="img" aria-label="公表済みと予定の観測件数を日別に示すグラフ"></canvas>
+      <p id="timeline-empty" class="sub" hidden></p>
+      <div class="timeline-legend" id="timeline-legend"><span class="legend-report">公表済み</span><span class="legend-schedule">予定・結果未確認</span></div>
+      <details id="timeline-values"><summary>日別の件数</summary><ul id="timeline-values-list" class="plain"></ul></details>
+    </div>
+    <div id="observation-filters" class="observation-filters" role="group" aria-label="観測の分野"></div>
+    <div id="observation-list" ></div>
+  </section>
+
+  <section id="market-observations" class="sec" aria-labelledby="market-observations-heading" hidden>
+    <h2 id="market-observations-heading">市場の公表情報</h2>
+    <p id="market-observation-status" class="sub" role="status"></p>
+    <div id="market-observation-list"></div>
+  </section>
+
+  <section id="one-question" class="sec" aria-labelledby="one-question-heading" hidden>
+    <h2 id="one-question-heading">今日の問い</h2>
+    <div id="question"></div>
+  </section>
+
+  <section id="source-directory" class="sec" aria-labelledby="source-heading">
+    <h2 id="source-heading">一次資料</h2>
+    <p class="sub">数字は、発表した本人のサイトで確かめられます。</p>
+    <h3 id="markets">株式市場</h3>
+    <ul class="tiles">
+      <li><a href="https://www.nasdaq.com/market-activity" rel="noreferrer">Nasdaq<small>米国</small></a></li>
+      <li><a href="https://www.jpx.co.jp/english/markets/indices/index.html" rel="noreferrer">日本取引所グループ<small>日本</small></a></li>
+      <li><a href="https://www.londonstockexchange.com/en/indices/ftse-100" rel="noreferrer">London Stock Exchange<small>英国</small></a></li>
+      <li><a href="https://live.euronext.com/en/products/equities/list" rel="noreferrer">Euronext<small>欧州</small></a></li>
+      <li><a href="https://www.hkex.com.hk/Market-Data/Securities-Prices/Equities?sc_lang=en" rel="noreferrer">HKEX<small>香港</small></a></li>
+      <li><a href="https://www.nseindia.in/market-data/live-equity-market" rel="noreferrer">NSE India<small>インド</small></a></li>
+    </ul>
+    <h3>為替と原油在庫</h3>
+    <ul id="official-links" class="tiles">
+      <li><a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html" rel="noreferrer">ECBの公式レート<small>ユーロ参考為替</small></a></li>
+      <li><a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/eurofxref-graph-jpy.en.html" rel="noreferrer">ユーロ／円<small>ECBのグラフ</small></a></li>
+      <li><a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/eurofxref-graph-usd.en.html" rel="noreferrer">ユーロ／米ドル<small>ECBのグラフ</small></a></li>
+      <li><a href="https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&amp;s=WCESTUS1&amp;f=W" rel="noreferrer">米商業原油在庫<small>EIAの週次統計</small></a></li>
+    </ul>
+    <h3>そのほかの資料を探す</h3>
+    <form id="source-filter" class="find">
+      <label>分野<select id="source-category"><option value="">すべて</option></select></label>
+      <label>検索<input id="source-query" type="search" maxlength="80" placeholder="発行元・国・内容"></label>
+      <button type="submit">検索</button>
+    </form>
+    <p id="source-status" class="sub" role="status">資料を読み込んでいます。</p>
+    <div id="source-results" class="rows"></div>
+    <div class="pager">
+      <button id="source-prev" type="button" disabled>前へ</button>
+      <button id="source-next" type="button" disabled>次へ</button>
+    </div>
+    <p class="small">利用条件は<a href="/rights">データ利用状況</a>にまとめています。</p>
+  </section>
+
+  <details class="sec tool">
+    <summary>物価の計算機</summary>
+    <section id="inflation-dynamics" aria-label="物価の計算機">
+      <p class="sub">いま表示中のデータ: <span id="inflation-source">架空データ</span></p>
+      <p class="sub">物価の速度・加速度と、値上がりの広がりを月ごとに比較します。</p>
+      <div class="controls">
         <label>月次物価のデータファイル<input id="inflation-file" type="file" accept=".tsv,.csv,.zip,.xlsx"></label>
         <button id="inflation-demo" type="button">架空データに戻す</button>
       </div>
-      <p class="panel-subtitle">公式ファイルをダウンロードし、ここで選ぶと端末内で計算します。未読み込み時は架空データを表示します。</p>
-      <ul class="inflation-sources">
+      <p class="sub">公式ファイルをダウンロードし、ここで選ぶと端末内で計算します。未読み込み時は架空データを表示します。</p>
+      <ul class="plain small">
         <li><a href="https://thedocs.worldbank.org/en/doc/1ad246272dbbc437c74323719506aa0c-0350012021/original/Inflation-data.xlsx" rel="noreferrer">世界銀行のExcelをダウンロード</a> · <a href="https://www.worldbank.org/en/brief/2025/05/04/inflation-database" rel="noreferrer">原典と収録範囲</a></li>
         <li><a href="https://data.bis.org/static/bulk/WS_LONG_CPI_csv_col.zip" rel="noreferrer">BISの月次CPI ZIPをダウンロード</a> · <a href="https://data.bis.org/topics/CPI" rel="noreferrer">原典</a> · <a href="https://data.bis.org/help/legal" rel="noreferrer">利用条件</a></li>
         <li><a href="https://ec.europa.eu/eurostat/databrowser/product/view/prc_hicp_minr" rel="noreferrer">Eurostat HICPの原典</a> · <a href="https://ec.europa.eu/eurostat/help/copyright-notice" rel="noreferrer">利用条件</a> · <a href="https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/prc_hicp_minr/M.I25.TOTAL+CP01+CP02+CP03+CP04+CP05+CP06+CP07+CP08+CP09+CP10+CP11+CP12+CP13.EA21?format=TSV&amp;compressed=false&amp;startPeriod=2021-01" rel="noreferrer">ユーロ圏の月次TSVを取得</a></li>
       </ul>
-      <p id="inflation-status" class="panel-subtitle" role="status"></p>
+      <p id="inflation-status" class="sub" role="status"></p>
 
-      <p id="inflation-region-count" class="panel-subtitle"></p>
-      <p id="inflation-world-note" class="panel-subtitle" hidden>世界表示は各月の収録国・地域の等ウェイト中央値です。最低10の国・地域を要し、各月の構成は変わります。公式世界指数やGDP加重の集計とは定義が異なります。</p>
-      <p id="inflation-regional-note" class="panel-subtitle" hidden>このファイルは総合CPIを使用しています。品目別指標にはEurostatの大分類が必要です。</p>
+      <p id="inflation-region-count" class="sub"></p>
+      <p id="inflation-world-note" class="sub" hidden>世界表示は各月の収録国・地域の等ウェイト中央値です。最低10の国・地域を要し、各月の構成は変わります。公式世界指数やGDP加重の集計とは定義が異なります。</p>
+      <p id="inflation-regional-note" class="sub" hidden>このファイルは総合CPIを使用しています。品目別指標にはEurostatの大分類が必要です。</p>
       <h3 id="inflation-latest-month"></h3>
       <dl class="inflation-summary">
         <div><dt>総合前年比</dt><dd id="inflation-annual">—</dd></div>
@@ -145,7 +193,7 @@
         <div><dt id="inflation-breadth-label">値上がりの広がり</dt><dd id="inflation-breadth">—</dd></div>
         <div><dt>加速度Zスコア</dt><dd id="inflation-accelerationZ">—</dd></div>
       </dl>
-      <div class="reference-history-controls">
+      <div class="controls">
         <label>地域<select id="inflation-region"></select></label>
         <label>指標<select id="inflation-metric">
           <option value="annual">総合前年比</option><option value="velocity">変化速度</option>
@@ -159,17 +207,17 @@
       <canvas id="inflation-chart" role="img" aria-label="物価の時系列チャート"></canvas>
       <details>
         <summary>直近12か月の数値</summary>
-        <div class="table-wrap"><table>
+        <table class="stack three">
           <thead><tr><th scope="col">年月</th><th scope="col">前年比 %</th><th scope="col">速度 対数pt/月</th><th scope="col">加速度 対数pt/月²</th><th scope="col">広がり %</th><th scope="col">IQR 対数pt</th><th scope="col">加速度Z</th><th id="inflation-coverage-title" scope="col">有効分類</th><th scope="col">フラグ</th></tr></thead>
           <tbody id="inflation-months"></tbody>
-        </table></div>
+        </table>
       </details>
       <details id="inflation-breakdown-section">
         <summary id="inflation-breakdown-heading">分類別変化</summary>
-        <div class="table-wrap"><table>
+        <table>
           <thead><tr><th scope="col">分類</th><th scope="col">前年比 対数pt</th></tr></thead>
           <tbody id="inflation-breakdown"></tbody>
-        </table></div>
+        </table>
       </details>
       <details>
         <summary>計算式と欠測の扱い</summary>
@@ -182,84 +230,9 @@
           <li>欠測は補完せず、系列断絶フラグ（b）をまたぐ前年比を計算しません。選択したファイルの改定値を使う記述分析です。</li>
         </ul>
       </details>
-      <noscript><p class="state-copy">この端末内分析にはJavaScriptが必要です。</p></noscript>
+      <noscript><p class="sub">この端末内分析にはJavaScriptが必要です。</p></noscript>
     </section>
-    <section class="market-panel timeline-card" aria-labelledby="timeline-heading">
-      <div class="panel-heading">
-        <div><h2 id="timeline-heading">観測タイムライン</h2><p id="timeline-period" class="panel-subtitle">公表・予定の日付を集計</p></div>
-        <div class="segmented" id="timeline-range" role="group" aria-label="表示期間" hidden>
-          <button type="button" data-window="14" aria-pressed="true">14日</button>
-          <button type="button" data-window="30" aria-pressed="false">30日</button>
-        </div>
-      </div>
-      <div class="timeline-count"><strong id="timeline-count">—</strong><span>件</span></div>
-      <canvas id="timeline-canvas" role="img" aria-label="公表済みと予定の観測件数を日別に示すグラフ" hidden></canvas>
-      <p id="timeline-empty" class="state-copy">日付のある観測を読み込んでいます。</p>
-      <div class="timeline-legend" id="timeline-legend" hidden><span class="legend-report">公表済み</span><span class="legend-schedule">予定・結果未確認</span></div>
-      <details class="timeline-values" id="timeline-values" hidden><summary>日別の件数</summary><ul id="timeline-values-list"></ul></details>
-      <noscript><p class="state-copy"><a href="/api/observations">日付付きの観測一覧</a></p></noscript>
-    </section>
-    <div class="market-summary">
-      <a href="#markets"><strong>6</strong><span>株式市場</span></a>
-      <a href="#observations"><strong id="dashboard-observation-count">—</strong><span>公開観測</span></a>
-      <a href="#source-directory"><strong id="dashboard-source-count">—</strong><span>一次資料</span></a>
-    </div>
-  </section>
-
-  <section id="market-observations" class="market-panel" aria-labelledby="market-observations-heading">
-    <div class="panel-heading"><h2 id="market-observations-heading">市場の公表情報</h2></div>
-    <p id="market-observation-status" class="panel-subtitle" role="status">公表情報を読み込んでいます。</p>
-    <div id="market-observation-list" class="market-observations"></div>
-    <noscript><p class="state-copy">公表情報の一覧を表示するにはJavaScriptを有効にしてください。</p></noscript>
-  </section>
-
-  <div class="markets-layout">
-    <section id="markets" class="market-panel" aria-labelledby="markets-heading">
-      <div class="panel-heading"><h2 id="markets-heading">株式市場</h2><span class="panel-tag">公式相場</span></div>
-      <ul class="exchange-list">
-        <li><a href="https://www.nasdaq.com/market-activity" rel="noreferrer"><span class="market-code">US</span><span><strong>Nasdaq</strong><small>米国</small></span></a></li>
-        <li><a href="https://www.jpx.co.jp/english/markets/indices/index.html" rel="noreferrer"><span class="market-code">JP</span><span><strong>日本取引所グループ</strong><small>日本</small></span></a></li>
-        <li><a href="https://www.londonstockexchange.com/en/indices/ftse-100" rel="noreferrer"><span class="market-code">UK</span><span><strong>London Stock Exchange</strong><small>英国</small></span></a></li>
-        <li><a href="https://live.euronext.com/en/products/equities/list" rel="noreferrer"><span class="market-code">EU</span><span><strong>Euronext</strong><small>欧州</small></span></a></li>
-        <li><a href="https://www.hkex.com.hk/Market-Data/Securities-Prices/Equities?sc_lang=en" rel="noreferrer"><span class="market-code">HK</span><span><strong>HKEX</strong><small>香港</small></span></a></li>
-        <li><a href="https://www.nseindia.in/market-data/live-equity-market" rel="noreferrer"><span class="market-code">IN</span><span><strong>NSE India</strong><small>インド</small></span></a></li>
-      </ul>
-    </section>
-    <section id="reference-rates" class="market-panel" aria-labelledby="reference-heading">
-      <div class="panel-heading"><h2 id="reference-heading">ユーロ参考為替</h2><span class="panel-tag">ECB</span></div>
-      <p class="panel-subtitle">1 EURあたりの参考レート</p>
-      <div id="reference-rate-table" hidden></div>
-      <a class="market-action" href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html" rel="noreferrer">ECBの公式レートを見る</a>
-    </section>
-  </div>
-
-  <section id="observations" class="market-panel" aria-labelledby="world-heading">
-    <div class="panel-heading"><h2 id="world-heading">世界の観測</h2><a class="panel-tag" href="https://seoaiweb.netlify.app/" rel="noreferrer">Undercurrent</a></div>
-    <p id="observation-status" class="panel-subtitle" role="status">観測を読み込んでいます。</p>
-    <div id="observation-filters" class="observation-filters" role="group" aria-label="観測の分野" hidden></div>
-    <div id="observation-list" class="market-observations"></div>
-  </section>
-
-  <section id="source-directory" class="market-panel" aria-labelledby="source-heading">
-    <div class="panel-heading"><h2 id="source-heading">一次資料</h2><a class="panel-tag" href="/api/sources">JSON</a></div>
-    <form id="source-filter" class="market-source-form" hidden>
-      <label><span>分野</span><select id="source-category"><option value="">すべて</option></select></label>
-      <label><span>検索</span><input id="source-query" type="search" maxlength="80" placeholder="発行元・国・内容"></label>
-      <button type="submit">検索</button>
-    </form>
-    <p id="source-status" class="panel-subtitle" role="status">資料を読み込んでいます。</p>
-    <div id="source-results" class="market-sources"></div>
-    <div class="source-controls">
-      <button id="source-prev" type="button" disabled>前へ</button>
-      <button id="source-next" type="button" disabled>次へ</button>
-    </div>
-  </section>
-
-  <section id="one-question" class="market-panel" aria-labelledby="one-question-heading">
-    <div class="panel-heading"><h2 id="one-question-heading">今日の問い</h2></div>
-    <div id="question" aria-live="polite"></div>
-    <p class="analysis-actions"><a href="#market-observations">市場の公表情報へ</a></p>
-  </section>
+  </details>
   <dialog id="market-copy-dialog" class="market-copy-dialog" aria-labelledby="market-copy-heading">
     <h2 id="market-copy-heading">市場情報を手動でコピー</h2>
     <p id="market-copy-help">テキストを選択してコピーしてください。スマートフォンでは長押しで選択できます。</p>
@@ -267,11 +240,9 @@
     <form method="dialog"><button type="submit">閉じる</button></form>
   </dialog>
 </main>
-<footer class="market-footer">
-  <div class="market-shell">
-    <p>QAIZ · 記述的な市場観測。投資助言ではありません。</p>
-    <nav aria-label="関連ページ"><a href="/almanac">暦と予定</a><a href="/methodology">方法論</a><a href="/rights">データ利用状況</a><a href="/legal/">利用方針</a><a href="/philosophy">思考と人生哲学</a></nav>
-  </div>
-</footer>
+<footer class="foot"><div>
+<nav aria-label="規約と連絡先"><a href="/legal/terms">利用規約</a><a href="/legal/privacy">プライバシー</a><a href="/legal/disclaimer">免責</a><a href="/legal/contact">訂正・削除の依頼</a></nav>
+<p>QAIZは記述的な市場観測で、投資助言ではありません。Hyper Red Cloud Labs</p>
+</div></footer>
 </body>
 </html>
