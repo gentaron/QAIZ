@@ -21,6 +21,8 @@
   Cache-Control: public, max-age=31536000, immutable
 /site.js
   Cache-Control: public, max-age=31536000, immutable
+/intro.js
+  Cache-Control: public, max-age=31536000, immutable
 /pass.js
   Cache-Control: public, max-age=31536000, immutable
 /labs.js

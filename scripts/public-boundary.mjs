@@ -35,7 +35,7 @@ const allowed = new Set([
   "hrcl-app-512.png",
   "rights.html",
   "site.css",
-  "site.js"
+  "intro.js", "site.js"
 ]);
 // ほかの言葉のページ。scripts/i18n.ts が日本語のページから書き出す (test/i18n.test.ts が中身を確かめる)
 const WORLD = /^(?:(?:en|zh|hi|es|ar|fr|bn|pt|ru|id)\/(?:index|question|pass|labs)\.html|i18n\/(?:en|zh|hi|es|ar|fr|bn|pt|ru|id)\.js)$/;

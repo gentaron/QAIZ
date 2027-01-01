@@ -354,3 +354,6 @@ dialog textarea{width:100%;margin:10px 0;font:16px/1.6 var(--jp)}
 @media(min-width:720px){.foot nav{display:flex;gap:28px}}
 [dir=rtl] *{letter-spacing:0!important}
 [dir=rtl] :is(.more,.companies,.ai) summary{padding-right:0;padding-left:34px}
+/* アイコンの幕開き (public/intro.js)。地の色は manifest の background_color と同じにして、OS の起動画面からつなぐ */
+.intro{position:fixed;inset:0;z-index:99;display:grid;place-items:center;overflow:hidden;direction:ltr;touch-action:manipulation}.intro i{position:absolute;top:0;bottom:-10px;width:calc(25% + 1px);background:#14050a;border-bottom:10px solid var(--red)}.intro i:nth-child(2){left:25%}.intro i:nth-child(3){left:50%}.intro i:nth-child(4){left:75%}.intro i:first-child{left:0}
+.intro-icon{position:relative;width:min(192px,52vw);height:auto;overflow:visible}.intro-letter{transform-box:fill-box;transform-origin:50% 100%}

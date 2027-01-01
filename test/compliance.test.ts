@@ -465,7 +465,7 @@ test("public boundary: internal reviewer, evidence, notes and logs do not enter 
 });
 
 test("philosophy: eight principles, static content", () => {
- const html = read("public/philosophy.html");
+ const html = read("public/philosophy.html").replace(/<script src="\/intro\.js\?v=[0-9a-f]+"><\/script>\n/, ""); // 全ページ共通の幕開きだけは除く
  assert.equal((html.match(/class="principle card"/g) || []).length, 8);
  for (const title of ["自然に生きる","執着しない","隣人を愛する","自分で考え、価値ある問いを立てる","現実を直視する","行動し、価値を創造する","生命と時間を大切にする","自分自身を絶対視しない"]) assert.ok(html.includes(title), title);
  assert.ok(html.includes("生命と時間の有限性"));
@@ -483,10 +483,12 @@ test("curation-only: source and legacy feature clearance alone cannot reopen pub
   for (const surface of OWN_SURFACES) assert.equal(decide(surface.path, "publish", reg).allowed, true);
 });
 
-test("見た目: 画面に固定する指定は、購入の下窓とラボの背景だけ", () => {
+test("見た目: 画面に固定する指定は、幕開き・購入の下窓・ラボの背景だけ", () => {
   // 2027-01-01 に .sky という名前がぶつかり、予定ページ全体に赤い背景がかぶさった
   const fixed = [...read("public/site.css").matchAll(/^\.([a-z-]+)\{[^}]*position:fixed/gm)].map((m) => m[1]);
-  assert.deepEqual(fixed.sort(), ["lab-sky", "sheet"]);
+  assert.deepEqual(fixed.sort(), ["intro", "lab-sky", "sheet"]);
+  // 幕は intro.js が作り、終われば外す。ページの中で同じ名前を使うと、画面全体にかぶさる
+  for (const f of ["index", "question", "pass", "labs", "almanac"]) assert.doesNotMatch(read(`public/${f}.html`), /class="(?:[^"]* )?intro[ "]/);
 });
 
 test("市場: 株と経済の数字が先に来て、いつの・誰の数字かを添え、予想や推奨を書かない", () => {
