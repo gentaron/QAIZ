@@ -250,8 +250,8 @@ ul.plain li::marker{content:"✧ ";color:var(--red)}
 
 /* ラボ: 赤い建物が画面の奥に立ち続け、読み進めるとカメラと時刻が動く (labs.js) */
 .lab main{position:relative;max-width:none;padding:0}
-.sky{position:fixed;inset:0;height:100vh;height:100lvh;background:#3a0710}
-.sky canvas{display:block;width:100%;height:100%}
+.lab-sky{position:fixed;inset:0;height:100vh;height:100lvh;background:#3a0710}
+.lab-sky canvas{display:block;width:100%;height:100%}
 .lab main>section,.lab .foot{position:relative}
 .scene{display:grid;align-content:center;min-height:92vh;min-height:92svh;padding:72px max(22px,8vw)}
 .scene>div,.says,.themes-run{text-shadow:0 0 14px #14050a,0 0 30px #14050a}.doors,.scene .ask{text-shadow:none}
