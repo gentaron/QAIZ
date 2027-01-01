@@ -1,4 +1,4 @@
-// 赤い建築。HRCL が建物として立ち、読み進めるとカメラが星空 (✦✧) へ上がり、最後に夜明けの建物へ降りてくる。
+// 赤い建築。HRCL が建物として立ち、読み進めるとカメラが星空 へ上がり、最後に夜明けの建物へ降りてくる。
 // WebGL2 だけで描く (外部ライブラリなし)。見えていないとき・動きを減らす設定のときは描き続けない
 (() => {
   const canvas = document.getElementById("cloud"), hero = document.getElementById("hero");
@@ -26,15 +26,19 @@ uniform vec3 eye, sun; uniform float power, t, veil, stars, fly; uniform vec2 re
 out vec4 color;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
-// ✦ と ✧。|x|^.5 + |y|^.5 の等高線が、そのまま四つの角の星になる
+// 星。角の数・とがり方・長短・中の抜きを 1 つずつ変える (public/star.mjs と同じ考え方)
 vec3 star(vec2 px, float cell, float seed){
   vec2 g = px / cell, i = floor(g); float h = hash(i + seed); if (h > .30) return vec3(0);
-  vec2 q = fract(g) - .5 - (vec2(hash(i + seed + 3.1), hash(i + seed + 7.7)) - .5) * .5;
-  float blink = .5 + .5 * sin(t * (.5 + h * 5.) + h * 90.), size = (.10 + h * .5) * (.72 + .28 * blink);
-  float d = pow(sqrt(abs(q.x)) + sqrt(abs(q.y)), 2.) / size, soft = 2.2 / (cell * size);
-  float full = 1. - smoothstep(1. - soft, 1., d);
-  if (h > .17) full -= 1. - smoothstep(.52 - soft, .52, d);
-  return mix(vec3(1., .93, .84), vec3(1., .36, .40), step(.24, h)) * full * (.35 + .65 * blink);
+  float a = hash(i + seed + 11.3), b = hash(i + seed + 5.9);
+  vec2 q = fract(g) - .5 - (vec2(hash(i + seed + 3.1), hash(i + seed + 7.7)) - .5) * .4;
+  float blink = .5 + .5 * sin(t * (.5 + h * 5.) + h * 90.), size = (.13 + h * .7) * (.76 + .24 * blink);
+  float n = a < .34 ? 4. : a < .48 ? 5. : a < .66 ? 6. : a < .84 ? 8. : 12.;
+  float at = atan(q.x, q.y) / 6.28318 * n, k = floor(at + .5), off = abs(at - k) * 2.;
+  float tip = mod(n, 2.) < .5 && mod(abs(k), 2.) > .5 ? .42 + b * .58 : 1., in_ = n > 9. ? .42 : .12 + b * .16;
+  float edge = size * (in_ + (tip - in_) * pow(1. - off, n > 9. ? 1.1 : 1.5 + b * 1.6)), d = length(q), soft = 1.3 / cell;
+  float full = 1. - smoothstep(edge - soft, edge + soft * .2, d);
+  if (cell > 60.) { if (b > .72) full *= smoothstep(size * .13, size * .13 + soft, d); else if (b < .3) full *= smoothstep(edge * .5 - soft, edge * .5, d); }
+  return mix(vec3(1., .93, .84), mix(vec3(1., .36, .40), vec3(1., .74, .42), step(.6, b)), step(.20, h)) * full * (.35 + .65 * blink);
 }
 vec3 sky(vec2 s){ return mix(vec3(.040, .005, .014), vec3(.26, .018, .036), smoothstep(1.1, .0, distance(s, vec2(.5 + sun.x * .55, .72)))); }
 void main(){
@@ -176,7 +180,7 @@ void main(){ vec2 s = gl_FragCoord.xy / res; float haze = noise(s * vec2(2.2, 5.
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); gl.polygonOffset(0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     for (const { p, u } of [main, back]) {
       gl.useProgram(p);
-      gl.uniform3fv(u.sun ?? null, sun); gl.uniform1f(u.power ?? null, dawn * (1 - night * 0.82)); gl.uniform1f(u.veil ?? null, 1 - near * 0.5 * (1 - home * 0.9)); gl.uniform1f(u.stars ?? null, dawn * (0.45 + night * 0.5)); gl.uniform1f(u.fly ?? null, seenAt); gl.uniform1f(u.t ?? null, t); gl.uniform2f(u.res ?? null, canvas.width, canvas.height);
+      gl.uniform3fv(u.sun ?? null, sun); gl.uniform1f(u.power ?? null, dawn * (1 - night * 0.82)); gl.uniform1f(u.veil ?? null, 1 - near * 0.5 * (1 - home * 0.9)); gl.uniform1f(u.stars ?? null, dawn * (0.42 + night * 0.4)); gl.uniform1f(u.fly ?? null, seenAt); gl.uniform1f(u.t ?? null, t); gl.uniform2f(u.res ?? null, canvas.width, canvas.height);
       if (p === main.p) {
         gl.uniformMatrix4fv(u.view, false, view); gl.uniformMatrix4fv(u.sunView, false, sunView); gl.uniform3fv(u.eye, eye); gl.uniform1i(u.shadow, 0);
         gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, count);

@@ -6,6 +6,12 @@
   "use strict";
 
   const $ = (sel) => document.querySelector(sel);
+
+  /* ---------- 言葉 ----------
+   * ページの lang が日本語でないとき、先に読んだ /i18n/<言語>.js の対訳 (日本語の文 → その言語の文) を使う。
+   * {0} {1} は差し込む値。対訳が無い文は日本語のまま出す (勝手な機械翻訳はしない) */
+  const LANG = document.documentElement.lang || "ja", LOCALE = LANG === "ja" ? "ja-JP" : `${LANG}-u-nu-latn`;
+  const t = (text, ...values) => (globalThis.QAIZ_WORDS?.[text] ?? text).replace(/\{(\d)\}/g, (_, i) => values[i] ?? "");
   function el(tag, attrs, ...kids) {
     const n = document.createElement(tag);
     for (const [k, v] of Object.entries(attrs || {})) {
@@ -47,7 +53,7 @@
         el("td", { "data-label": headings[i], class: wide.includes(i) ? "wide" : null }, c))))));
   }
   function fail(target, err) {
-    target.replaceChildren(el("p", { class: "muted" }, `読み込めませんでした (${err.message})。時間をおいて再読み込みしてください。`));
+    target.replaceChildren(el("p", { class: "muted" }, t("読み込めませんでした。時間をおいて、もう一度開いてください。")));
   }
 
   /* ---------- 暦 ---------- */
@@ -459,90 +465,128 @@
   }
 
   /* ---------- 株と経済 ---------- */
-  const COMPANY = { AAPL: "アップル", AMZN: "アマゾン", AVGO: "ブロードコム", COST: "コストコ", GOOGL: "アルファベット（Google）", JPM: "JPモルガン", KO: "コカ・コーラ", META: "メタ", MSFT: "マイクロソフト", NFLX: "ネットフリックス", NVDA: "エヌビディア", TSLA: "テスラ", V: "ビザ", WMT: "ウォルマート" };
-  const COUNTRY = { US: "アメリカ", JP: "日本", CN: "中国", DE: "ドイツ", GB: "イギリス", IN: "インド", KR: "韓国", MY: "マレーシア" };
-  const MONEY = { USD: "米ドル", GBP: "英ポンド", CHF: "スイスフラン", MYR: "マレーシアリンギット", EUR: "ユーロ" };
-  const fix = (v, d, unit = "") => (Number.isFinite(v) ? v.toLocaleString("ja-JP", { minimumFractionDigits: d, maximumFractionDigits: d }) + unit : "不明");
-  const plus = (v, d, unit = "") => (Number.isFinite(v) ? (v > 0 ? "+" : "") + fix(v, d, unit) : "不明");
+  const COMPANY = { AAPL: ["アップル", "Apple"], AMZN: ["アマゾン", "Amazon"], AVGO: ["ブロードコム", "Broadcom"], COST: ["コストコ", "Costco"], GOOGL: ["アルファベット（Google）", "Alphabet (Google)"], JPM: ["JPモルガン", "JPMorgan Chase"], KO: ["コカ・コーラ", "Coca-Cola"], META: ["メタ", "Meta"], MSFT: ["マイクロソフト", "Microsoft"], NFLX: ["ネットフリックス", "Netflix"], NVDA: ["エヌビディア", "NVIDIA"], TSLA: ["テスラ", "Tesla"], V: ["ビザ", "Visa"], WMT: ["ウォルマート", "Walmart"] };
+  const COUNTRIES = ["US", "JP", "CN", "DE", "GB", "IN", "KR", "MY"], CURRENCIES = ["USD", "EUR", "GBP", "CHF", "MYR", "JPY"];
+  const regions = new Intl.DisplayNames([LOCALE], { type: "region" }), coins = new Intl.DisplayNames([LOCALE], { type: "currency" });
+  const company = (c) => COMPANY[c.ticker]?.[LANG === "ja" ? 0 : 1] ?? c.name, country = (code) => regions.of(code), coin = (code) => coins.of(code);
+  const fix = (v, d, unit = "") => (Number.isFinite(v) ? v.toLocaleString(LOCALE, { minimumFractionDigits: d, maximumFractionDigits: d }) + unit : t("不明"));
+  /** 右から左の言葉の中でも、符号と % の並びを変えない */
+  const ltr = (s) => (document.documentElement.dir === "rtl" ? `\u2066${s}\u2069` : s);
+  const plus = (v, d, unit = "") => (Number.isFinite(v) ? ltr((v > 0 ? "+" : "") + fix(v, d, unit)) : t("不明"));
   const grow = (now, before) => (Number.isFinite(now) && Number.isFinite(before) && before > 0 ? (now / before - 1) * 100 : null);
   const gap = (now, before) => (Number.isFinite(now) && Number.isFinite(before) ? now - before : null);
-  const oku = (v) => (Number.isFinite(v) ? fix(v / 1e8, Math.abs(v) >= 1e11 ? 0 : 1, "億ドル") : "不明");
-  const ymd = (d) => d.split("-").map(Number).join("/");
+  const short = new Intl.NumberFormat(LOCALE, { style: "currency", currency: "USD", currencyDisplay: "narrowSymbol", notation: "compact", maximumFractionDigits: 1 });
+  // 縮めた書き方が読みにくい言葉は、10億の単位をそのまま書く
+  const BILLION = { hi: (n) => `$${n} अरब`, bn: (n) => `$${n} বিলিয়ন`, ar: (n) => `${n} مليار $` };
+  /** 売上や利益。日本語は億ドル、ほかの言語はその言語の縮め方 */
+  const money = (v) => (!Number.isFinite(v) ? t("不明") : LANG === "ja" ? fix(v / 1e8, Math.abs(v) >= 1e11 ? 0 : 1, "億ドル") : BILLION[LANG] ? BILLION[LANG](fix(v / 1e9, 1)) : short.format(v));
+  const jaDate = (d) => d.split("-").map(Number).join("/");
+  const ymd = (d) => (LANG === "ja" ? jaDate(d) : new Date(d + "T00:00:00Z").toLocaleDateString(LOCALE, { dateStyle: "medium", timeZone: "UTC" }));
+  const month = (m) => (LANG === "ja" ? `${m.split("-").map(Number).join("年")}月` : new Date(m + "-01T00:00:00Z").toLocaleDateString(LOCALE, { year: "numeric", month: "short", timeZone: "UTC" }));
+  globalThis.QAIZ = { locale: LOCALE, t, company, country, money };
   /** まとめてコピーするときの行。画面に出した数字だけを入れる */
   const copyLines = new Map();
+
+  /* 通貨。ECB が公表するのは 1 ユーロあたりの値だけなので、日付がそろうものどうしを割る */
+  function renderCoins(d) {
+    const box = $("#coin-list"), choose = $("#coin-base");
+    if (!box) return;
+    const rate = (c) => (c === "EUR" ? { value: 1, change: 0, on: null } : d.rates[c]);
+    const cross = (from, to) => {
+      const a = rate(from), b = rate(to);
+      if (!a || !b || (a.on && b.on && a.on !== b.on)) return null;
+      return { value: b.value / a.value, change: Number.isFinite(a.change) && Number.isFinite(b.change) ? ((1 + b.change / 100) / (1 + a.change / 100) - 1) * 100 : null };
+    };
+    const show = (base) => {
+      const rows = CURRENCIES.filter((c) => c !== base).map((c) => ({ c, unit: c === "JPY" ? 100 : 1, r: cross(c, base) })).filter((x) => x.r);
+      const widest = Math.max(0.05, ...rows.map((x) => Math.abs(x.r.change ?? 0)));
+      box.replaceChildren(...rows.map(({ c, unit, r }) => {
+        const v = r.value * unit, bar = el("i", { class: r.change < 0 ? "down" : "up" });
+        bar.style.width = `${Math.abs(r.change ?? 0) / widest * 50}%`;
+        return el("li", {},
+          el("span", { class: "code num" }, c), el("span", { class: "coin" }, coin(c), el("small", {}, `${unit} ${c}`)),
+          el("span", { class: "rate" }, el("b", { class: "num" }, fix(v, v >= 20 ? 2 : 4)), el("small", {}, coin(base))),
+          el("span", { class: "move" }, el("span", { class: "track" }, bar), el("span", {}, plus(r.change, 2, "%"))));
+      }));
+      for (const b of choose.children) b.setAttribute("aria-pressed", String(b.dataset.coin === base));
+      const on = Object.values(d.rates)[0]?.on ?? d.on;
+      $("#coin-note").replaceChildren(t("{0}の、ユーロあたりの公表値から計算した参考値。棒は前の公表からの動き。取引の値段ではありません。元の値は", ymd(on)), " ",
+        safeLink("https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html", t("ECBのサイト")), t("で無料で見られます。Source: ECB statistics."));
+      copyLines.set("euro", rows.map(({ c, unit, r }) => `${unit} ${c} = ${fix(r.value * unit, r.value * unit >= 20 ? 2 : 4)} ${base} (${on}, ECB)`));
+    };
+    choose.replaceChildren(...["JPY", "USD", "EUR", "GBP", "CHF", "MYR"].filter((c) => rate(c)).map((c) => {
+      const b = el("button", { type: "button", "data-coin": c, "aria-label": coin(c) }, c);
+      b.addEventListener("click", () => show(c));
+      return b;
+    }));
+    show(LANG === "ja" ? "JPY" : ["es", "fr", "pt"].includes(LANG) ? "EUR" : "USD");
+  }
 
   const ECONOMY = {
     "us-rates": {
       path: "/api/economy/us-rates", keys: ["ten"],
       show(d, now) {
-        const ten = d.yields.find((y) => y.tenor === "10年");
-        now("ten", fix(ten.value, 2, "%"), `前の日から ${plus(gap(ten.value, ten.previous), 2)}。${ymd(d.on)}`);
+        const ten = d.yields.find((y) => y.tenor === "10年"), name = { "3か月": t("3か月"), "2年": t("2年"), "5年": t("5年"), "10年": t("10年"), "30年": t("30年") };
+        now("ten", fix(ten.value, 2, "%"), t("前の日から {0}。{1}", plus(gap(ten.value, ten.previous), 2), ymd(d.on)));
         $("#rates-more div").replaceChildren(
-          stack(["期間", "利回り", "前の日から"], d.yields.map((y) => [y.tenor, fix(y.value, 2, "%"), plus(gap(y.value, y.previous), 2)])),
-          el("p", { class: "sub" }, `${ymd(d.on)}の米国債。差は計算。出典 `, safeLink("https://www.federalreserve.gov/releases/h15/", "FRB H.15")));
-        return d.yields.map((y) => `米国債${y.tenor} ${fix(y.value, 2, "%")}（${d.on}）`);
+          stack([t("期間"), t("利回り"), t("前の日から")], d.yields.map((y) => [name[y.tenor] ?? y.tenor, fix(y.value, 2, "%"), plus(gap(y.value, y.previous), 2)])),
+          el("p", { class: "sub" }, t("{0}の米国債。差は計算。出典", ymd(d.on)), " ", safeLink("https://www.federalreserve.gov/releases/h15/", "FRB H.15")));
+        return d.yields.map((y) => `${t("米国債")} ${name[y.tenor] ?? y.tenor} ${fix(y.value, 2, "%")} (${d.on})`);
       },
     },
     "us-labor": {
       path: "/api/economy/us-labor", keys: ["cpi", "jobless"],
       show(d, now, part) {
-        const year = (m) => plus(grow(m?.value, m?.yearAgo), 1, "%"), when = (m) => (m ? `${ymd(m.month)}月${m.preliminary ? "・速報" : ""}` : "不明");
+        const year = (m) => plus(grow(m?.value, m?.yearAgo), 1, "%"), when = (m) => (!m ? t("不明") : m.preliminary ? t("{0}・速報", month(m.month)) : month(m.month));
         now("cpi", year(d.cpi), when(d.cpi));
-        now("jobless", fix(d.unemployment?.value, 1, "%"), `前の月は ${fix(d.unemployment?.previous, 1, "%")}。${when(d.unemployment)}`);
-        const jobs = gap(d.payrolls?.value, d.payrolls?.previous);
-        const rows = [["物価（全体）", `1年前から ${year(d.cpi)}`, when(d.cpi)], ["物価（食品とエネルギーを除く）", `1年前から ${year(d.core)}`, when(d.core)],
-          ["失業率", fix(d.unemployment?.value, 1, "%"), when(d.unemployment)], ["働いている人の数", `前の月から ${jobs === null ? "不明" : plus(jobs / 10, 1, "万人")}`, when(d.payrolls)],
-          ["平均時給", `1年前から ${year(d.wage)}`, when(d.wage)]];
-        $("#labor-more div").replaceChildren(stack(["項目", "数字", "いつ"], rows),
-          el("p", { class: "sub" }, "伸び率と増減は計算。出典 ", safeLink("https://www.bls.gov/cpi/", "BLS（物価）"), "・", safeLink("https://www.bls.gov/ces/", "BLS（雇用）"), `、${ymd(part.retrievedAt.slice(0, 10))} 取得。BLS.gov cannot vouch for the data or analyses derived from these data after the data have been retrieved from BLS.gov.`));
-        return rows.map((r) => `米国 ${r[0]} ${r[1]}（${r[2]}）`);
+        now("jobless", fix(d.unemployment?.value, 1, "%"), t("前の月は {0}。{1}", fix(d.unemployment?.previous, 1, "%"), when(d.unemployment)));
+        const jobs = gap(d.payrolls?.value, d.payrolls?.previous), people = jobs === null ? t("不明") : LANG === "ja" ? plus(jobs / 10, 1, "万人") : plus(jobs * 1000, 0);
+        const rows = [[t("物価（全体）"), t("1年前から {0}", year(d.cpi)), when(d.cpi)], [t("物価（食品とエネルギーを除く）"), t("1年前から {0}", year(d.core)), when(d.core)],
+          [t("失業率"), fix(d.unemployment?.value, 1, "%"), when(d.unemployment)], [t("働いている人の数"), t("前の月から {0}", people), when(d.payrolls)],
+          [t("平均時給"), t("1年前から {0}", year(d.wage)), when(d.wage)]];
+        $("#labor-more div").replaceChildren(stack([t("項目"), t("数字"), t("いつ")], rows),
+          el("p", { class: "sub" }, t("伸び率と増減は計算。{0} 取得。出典", ymd(part.retrievedAt.slice(0, 10))), " ", safeLink("https://www.bls.gov/cpi/", "BLS CPI"), " / ", safeLink("https://www.bls.gov/ces/", "BLS CES"), ". BLS.gov cannot vouch for the data or analyses derived from these data after the data have been retrieved from BLS.gov."));
+        return rows.map((r) => r.join(" / "));
       },
     },
     euro: {
       path: "/api/economy/euro", keys: ["yen"],
       show(d, now) {
-        const yen = d.rates.JPY;
-        // ECB が公表するのは 1 ユーロあたりの値だけ。日付がそろうものだけを割る
-        const per = (code) => {
-          const r = code === "EUR" ? { value: 1, on: yen?.on, change: 0 } : d.rates[code];
-          return yen && r && r.on === yen.on ? { value: yen.value / r.value, change: Number.isFinite(yen.change) && Number.isFinite(r.change) ? ((1 + yen.change / 100) / (1 + r.change / 100) - 1) * 100 : null } : null;
-        };
-        const usd = per("USD");
-        now("yen", fix(usd?.value, 1, "円"), usd ? `前の公表から ${plus(usd.change, 2, "%")}。${ymd(yen.on)}` : "不明");
-        const rows = Object.entries(MONEY).map(([code, name]) => [`1 ${name}`, fix(per(code)?.value, 2, "円"), plus(per(code)?.change, 2, "%")]);
-        $("#fx-more div").replaceChildren(stack(["通貨", "円", "前の公表から"], rows),
-          el("p", { class: "sub" }, `${yen ? ymd(yen.on) : ""}の、ユーロあたりの公表値から計算した参考値。取引の値段ではありません。元の値は`, safeLink("https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html", "ECBのサイト"), "で無料で見られます。Source: ECB statistics.",
-            d.deposit ? ` ユーロ圏の政策金利（預金）は ${fix(d.deposit.value, 2, "%")}。` : ""));
-        return rows.map((r) => `${r[0]} ${r[1]}（${yen?.on}、ECBの公表値から計算）`);
+        const usd = d.rates.USD, jpy = d.rates.JPY, same = usd && jpy && usd.on === jpy.on, v = same ? jpy.value / usd.value : null;
+        const move = same && Number.isFinite(usd.change) && Number.isFinite(jpy.change) ? ((1 + jpy.change / 100) / (1 + usd.change / 100) - 1) * 100 : null;
+        now("yen", LANG === "ja" ? fix(v, 1, "円") : fix(v, 1), same ? t("前の公表から {0}。{1}", plus(move, 2, "%"), ymd(jpy.on)) : t("不明"));
+        renderCoins(d);
+        return copyLines.get("euro") ?? [];
       },
     },
     companies: {
       path: "/api/economy/companies", box: "#company-list",
-      show(list, now, part) {
+      show(list) {
         $("#company-list").replaceChildren(...list.map((c) => {
-          const p = c.quarter ?? c.annual, name = COMPANY[c.ticker] ?? c.name;
-          const g = grow(p?.revenue, p?.revenueBefore), i = grow(p?.income, p?.incomeBefore);
+          const p = c.quarter ?? c.annual, g = grow(p?.revenue, p?.revenueBefore), i = grow(p?.income, p?.incomeBefore);
           return el("details", {},
-            el("summary", {}, el("span", { class: "who" }, name, el("small", {}, c.ticker)), el("span", { class: "sales" }, oku(p?.revenue), el("small", {}, p ? `${c.quarter ? "3か月" : "1年"}・${g === null ? "比較なし" : plus(g, 1, "%")}` : ""))),
+            el("summary", {}, el("span", { class: "who" }, company(c), el("small", {}, c.ticker)),
+              el("span", { class: "sales" }, money(p?.revenue), el("small", {}, p ? `${c.quarter ? t("3か月分") : t("1年分")} ${g === null ? t("比較なし") : plus(g, 1, "%")}` : ""))),
             p ? el("dl", {},
-              el("dt", {}, "期間"), el("dd", {}, `${ymd(p.start)}〜${ymd(p.end)}${c.quarter ? "（3か月）" : "（1年）"}`),
-              el("dt", {}, p.incomeAll ? "純利益（非支配持分を含む）" : "純利益"), el("dd", {}, oku(p.income) + (i === null ? "" : `（${plus(i, 1, "%")}）`)),
-              p.eps === null ? null : [el("dt", {}, "1株あたり利益"), el("dd", {}, fix(p.eps, 2, "ドル"))],
-              el("dt", {}, "届出"), el("dd", {}, safeLink(c.url, `${p.form}（${ymd(p.filed)}）`))) : el("p", { class: "sub" }, "新しい決算の数字を取れていません。"));
+              el("dt", {}, t("期間")), el("dd", {}, `${ymd(p.start)} – ${ymd(p.end)}`),
+              el("dt", {}, p.incomeAll ? t("純利益（非支配持分を含む）") : t("純利益")), el("dd", {}, money(p.income) + (i === null ? "" : ` (${plus(i, 1, "%")})`)),
+              p.eps === null ? null : [el("dt", {}, t("1株あたり利益")), el("dd", {}, LANG === "ja" ? fix(p.eps, 2, "ドル") : "$" + fix(p.eps, 2))],
+              el("dt", {}, t("届出")), el("dd", {}, safeLink(c.url, `${p.form} (${ymd(p.filed)})`))) : el("p", { class: "sub" }, t("新しい決算の数字を取れていません。")));
         }));
-        return list.flatMap((c) => { const p = c.quarter ?? c.annual; return p ? `${COMPANY[c.ticker] ?? c.name} 売上 ${oku(p.revenue)}・純利益 ${oku(p.income)}（${p.end}まで）` : []; });
+        return list.flatMap((c) => { const p = c.quarter ?? c.annual; return p ? `${company(c)}: ${t("売上")} ${money(p.revenue)} / ${t("純利益")} ${money(p.income)} (${p.start} – ${p.end})` : []; });
       },
-      credit: (part) => [`伸び率は計算。${ymd(part.retrievedAt.slice(0, 10))} 更新。出典 `, safeLink("https://www.sec.gov/edgar/search/", "SEC EDGAR"), "。株価は載せていません。"],
+      credit: (part) => [t("伸び率は計算。{0} 更新。株価は載せていません。出典", ymd(part.retrievedAt.slice(0, 10))), " ", safeLink("https://www.sec.gov/edgar/search/", "SEC EDGAR")],
     },
     world: {
       path: "/api/economy/world", box: "#country-list",
       show(d) {
-        const cell = (v) => (v ? `${fix(v.value, 1, "%")}（${v.year}）` : "不明");
-        const rows = Object.entries(COUNTRY).filter(([c]) => d[c]).map(([c, name]) => [name, cell(d[c].growth), cell(d[c].inflation), cell(d[c].unemployment)]);
-        $("#country-list").replaceChildren(stack(["国", "経済の成長", "物価の上昇", "失業率"], rows, [], "three"));
-        return rows.map((r) => `${r[0]} 成長 ${r[1]}・物価 ${r[2]}・失業率 ${r[3]}`);
+        const cell = (v) => (v ? `${fix(v.value, 1, "%")} (${v.year})` : t("不明"));
+        const rows = COUNTRIES.filter((c) => d[c]).map((c) => [country(c), cell(d[c].growth), cell(d[c].inflation), cell(d[c].unemployment)]);
+        const names = [t("国"), t("経済の成長"), t("物価の上昇"), t("失業率")];
+        $("#country-list").replaceChildren(stack(names, rows, [], "three"));
+        return rows.map((r) => `${r[0]}: ${names.slice(1).map((n, i) => `${n} ${r[i + 1]}`).join(" / ")}`);
       },
-      credit: () => ["出典 ", safeLink("https://data.worldbank.org/", "The World Bank: World Development Indicators"), "（CC BY 4.0）。小数第1位に丸めています。"],
+      credit: () => [t("小数第1位に丸めています。出典"), " ", safeLink("https://data.worldbank.org/", "The World Bank: World Development Indicators"), " (CC BY 4.0)"],
     },
   };
 
@@ -554,14 +598,13 @@
       const ten = data.yields.find((y) => y.tenor === "10年").value;
       if (!Number.isFinite(ten)) return;
       put("ten", fix(ten, 2, "%"));
-      put("ten-note", `10年国債、${ymd(data.on)}。FRB H.15から。`);
+      put("ten-note", t("10年国債、{0}。FRB H.15から。", ymd(data.on)));
     }).catch(() => {});
     getJson("/api/economy/companies").then(({ data }) => {
-      const c = data.find((x) => x.ticker === "NVDA"), p = c?.quarter ?? c?.annual;
+      const p = data.find((x) => x.ticker === "NVDA")?.quarter;
       if (!Number.isFinite(p?.revenue)) return;
-      const up = grow(p.revenue, p.revenueBefore);
-      put("nvda", oku(p.revenue));
-      put("nvda-note", `${ymd(p.end)}までの${c.quarter ? "3か月" : "1年"}の売上。${up === null ? "" : `1年前から ${plus(up, 1, "%")}。`}会社がSECに出した書類から。`);
+      put("nvda", money(p.revenue));
+      put("nvda-note", t("{0}までの3か月の売上。1年前から {1}。会社がSECに出した書類から。", ymd(p.end), plus(grow(p.revenue, p.revenueBefore), 1, "%")));
     }).catch(() => {});
   }
 
@@ -574,7 +617,7 @@
         copyLines.set(id, view.show(part.data, now, part));
         if (view.credit) $(`[data-credit="${id}"]`).replaceChildren(...view.credit(part));
       } catch (err) {
-        for (const key of view.keys ?? []) now(key, "–", "いま読み込めません");
+        for (const key of view.keys ?? []) now(key, "–", t("いま読み込めません"));
         if (view.box) fail($(view.box), err);
       }
     }));
@@ -606,7 +649,7 @@
 
   function formatMarketBriefing() {
     const blocks = ["us-rates", "us-labor", "euro", "companies", "world"].map((id) => copyLines.get(id)).filter((lines) => lines?.length);
-    return ["QAIZ｜株と経済のいま", ...blocks.map((lines) => lines.join("\n")), "出典: FRB H.15、BLS、ECB statistics、SEC EDGAR、The World Bank (CC BY 4.0)。計算を含む。投資助言ではない。\n" + location.origin + "/"].join("\n\n");
+    return [t("QAIZ｜株と経済のいま"), ...blocks.map((lines) => lines.join("\n")), t("出典: FRB H.15、BLS、ECB statistics、SEC EDGAR、The World Bank (CC BY 4.0)。計算を含む。投資助言ではありません。") + "\n" + location.origin + "/"].join("\n\n");
   }
 
   function prepareMarketCopy() {
@@ -620,7 +663,7 @@
       const text = formatMarketBriefing();
       try {
         await navigator.clipboard.writeText(text);
-        status.textContent = "コピーしました。";
+        status.textContent = t("コピーしました。");
       } catch {
         status.textContent = "";
         textarea.value = text;

@@ -14,7 +14,7 @@ test("共通部分: 全ページの head・帯・フッターが生成元と一�
 });
 
 test("案内: 同じ行き先を 2 つ置かない。どのページでも行き先は同じ並び", () => {
-  const bars = Object.keys(PAGES).map((f) => read(f).match(/<header class="hq">[\s\S]*?<\/header>/)![0].replace(/ aria-current="\w+"/g, ""));
+  const bars = Object.keys(PAGES).map((f) => read(f).match(/<header class="hq">[\s\S]*?<\/header>/)![0].replace(/<details class="langs">[\s\S]*?<\/details>/, "").replace(/ aria-current="\w+"/g, ""));
   assert.equal(new Set(bars).size, 1);
   const hrefs = [...bars[0].matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
   assert.equal(new Set(hrefs).size, hrefs.length);
