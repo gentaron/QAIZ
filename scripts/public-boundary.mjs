@@ -22,6 +22,10 @@ const allowed = new Set([
   "methodology.html",
   "pass.html",
   "pass.js",
+  "question-page.mjs",
+  "question.html",
+  "question.mjs",
+  "star.mjs",
   "philosophy.html",
   "favicon.ico",
   "hrcl-mark-192.png",
@@ -33,6 +37,8 @@ const allowed = new Set([
   "site.css",
   "site.js"
 ]);
+// ほかの言葉のページ。scripts/i18n.ts が日本語のページから書き出す (test/i18n.test.ts が中身を確かめる)
+const WORLD = /^(?:(?:en|zh|hi|es|ar|fr|bn|pt|ru|id)\/(?:index|question|pass|labs)\.html|i18n\/(?:en|zh|hi|es|ar|fr|bn|pt|ru|id)\.js)$/;
 export function checkPublicBoundary(root) {
   const walk = (relative = "") => {
     const dir = join(root, "public", relative);
@@ -42,7 +48,7 @@ export function checkPublicBoundary(root) {
       const stat = lstatSync(join(root, "public", rel));
       if (stat.isSymbolicLink()) throw new Error("Public boundary: symbolic link " + rel);
       if (stat.isDirectory()) { walk(rel); continue; }
-      if (!stat.isFile() || !allowed.has(rel)) throw new Error("Public boundary: unreviewed asset " + rel);
+      if (!stat.isFile() || !(allowed.has(rel) || WORLD.test(rel))) throw new Error("Public boundary: unreviewed asset " + rel);
     }
   };
   walk();

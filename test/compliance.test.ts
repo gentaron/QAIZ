@@ -290,7 +290,7 @@ async function mcp(method: string, params: Record<string, unknown> = {}) {
 test("MCP: 道具一覧には止まっていない道具しか出ず、止まった公開面は qaiz_api 経由でも読めない", async (t) => {
   const calls = spyFetch(t);
   const names = ((await mcp("tools/list")).tools as { name: string }[]).map((x) => x.name).sort();
-  assert.deepEqual(names, ["fetch", "qaiz_1q_questions", "qaiz_1q_today", "qaiz_almanac", "qaiz_api", "qaiz_calendar", "qaiz_deep", "qaiz_fast", "qaiz_metrics", "qaiz_observations", "qaiz_rights", "qaiz_risk", "qaiz_snapshot", "qaiz_sources", "search"]);
+  assert.deepEqual(names, ["fetch", "qaiz_1q_questions", "qaiz_1q_today", "qaiz_almanac", "qaiz_api", "qaiz_calendar", "qaiz_deep", "qaiz_fast", "qaiz_metrics", "qaiz_observations", "qaiz_question", "qaiz_rights", "qaiz_risk", "qaiz_snapshot", "qaiz_sources", "search"]);
   for (const name of ["qaiz_overview", "qaiz_screener", "qaiz_symbol", "qaiz_outlook"]) {
     const r = await mcp("tools/call", { name, arguments: { symbol: "AAPL" } });
     assert.equal(r.isError, true, name);
@@ -422,7 +422,9 @@ test("静的: public/ は自前のページだけ。旧ダッシュボードと�
         (frame, url) => embeddedCharts.has(url) ? "" : frame)
       : withoutAnchors;
     // 共有カードの og:url / og:image は絶対 URL が要る。自分のサイトを指す meta だけを除いて検査する
-    const withoutOwnCards = withoutFrames.replace(/<meta property="og:(?:url|image)" content="https:\/\/minaeureka\.fyi\/[a-z0-9./-]*">/g, "");
+    // 問いに添える出典。所有者が許諾を確認した発表元 (台帳の frb-h15・worldbank-wdi・ecb-reference-rates) だけ
+    const withoutFacts = f === "question.mjs" ? withoutFrames.replace(/https:\/\/(?:data\.worldbank\.org|www\.federalreserve\.gov|www\.ecb\.europa\.eu)\//g, "") : withoutFrames;
+    const withoutOwnCards = withoutFacts.replace("http://www.w3.org/2000/svg", "").replace(/<link rel="alternate" hreflang="[a-z]{2}" href="https:\/\/minaeureka\.fyi\/[a-z/]*">/g, "").replace(/<meta property="og:(?:url|image)" content="https:\/\/minaeureka\.fyi\/[a-z0-9./-]*">/g, "");
     assert.doesNotMatch(withoutOwnCards, /https?:\/\/[a-z0-9.-]+\.[a-z]{2,}/i, `${f} に審査対象外の外部 URL がある`);
   }
   for (const f of ["index.html", "legal/terms.html", "legal/privacy.html", "legal/disclaimer.html", "legal/contact.html", "rights.html"]) {

@@ -17,17 +17,28 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="/fonts/archivo-core.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/site.css?v=56a09ccfaf">
+<link rel="stylesheet" href="/site.css?v=307ac1c0f4">
 <link rel="icon" type="image/png" sizes="64x64" href="/hrcl-mark-64.png">
 <link rel="apple-touch-icon" href="/hrcl-mark-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="ai-catalog" href="/.well-known/ai-catalog.json" type="application/ai-catalog+json">
-<script src="/site.js?v=de35d765ed" defer></script>
+<link rel="alternate" hreflang="ja" href="https://minaeureka.fyi/">
+<link rel="alternate" hreflang="en" href="https://minaeureka.fyi/en/">
+<link rel="alternate" hreflang="zh" href="https://minaeureka.fyi/zh/">
+<link rel="alternate" hreflang="hi" href="https://minaeureka.fyi/hi/">
+<link rel="alternate" hreflang="es" href="https://minaeureka.fyi/es/">
+<link rel="alternate" hreflang="ar" href="https://minaeureka.fyi/ar/">
+<link rel="alternate" hreflang="fr" href="https://minaeureka.fyi/fr/">
+<link rel="alternate" hreflang="bn" href="https://minaeureka.fyi/bn/">
+<link rel="alternate" hreflang="pt" href="https://minaeureka.fyi/pt/">
+<link rel="alternate" hreflang="ru" href="https://minaeureka.fyi/ru/">
+<link rel="alternate" hreflang="id" href="https://minaeureka.fyi/id/">
+<script src="/site.js?v=4b14884d1b" defer></script>
 <script src="/inflation-panel.mjs?v=2917f76992" type="module"></script>
 </head>
 <body>
 <a class="skip" href="#content">本文へ</a>
-<header class="hq"><div class="hq-row"><a class="hq-mark" href="/labs" aria-label="HRCL ラボのトップ">HRCL</a><nav aria-label="全体の案内"><a href="/" aria-current="page">市場</a><a href="/almanac">予定</a><a href="/pass">AIにつなぐ</a><a href="/methodology">資料</a></nav></div></header>
+<header class="hq"><div class="hq-row"><a class="hq-mark" href="/labs" aria-label="HRCL ラボのトップ">HRCL</a><nav aria-label="全体の案内"><a href="/" aria-current="page">市場</a><a href="/question">問い</a><a href="/almanac">予定</a><a href="/pass">AIにつなぐ</a></nav><details class="langs"><summary aria-label="Language"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg></summary><div><a href="/" hreflang="ja" lang="ja" aria-current="true">日本語</a><a href="/en/" hreflang="en" lang="en">English</a><a href="/zh/" hreflang="zh" lang="zh">中文</a><a href="/hi/" hreflang="hi" lang="hi">हिन्दी</a><a href="/es/" hreflang="es" lang="es">Español</a><a href="/ar/" hreflang="ar" lang="ar">العربية</a><a href="/fr/" hreflang="fr" lang="fr">Français</a><a href="/bn/" hreflang="bn" lang="bn">বাংলা</a><a href="/pt/" hreflang="pt" lang="pt">Português</a><a href="/ru/" hreflang="ru" lang="ru">Русский</a><a href="/id/" hreflang="id" lang="id">Bahasa Indonesia</a></div></details></div></header>
 <main id="content">
   <h1>株と経済の、いま</h1>
   <p class="lead">会社の決算、金利、物価、為替を、発表した本人の数字で並べています。予想も、おすすめもしません。</p>
@@ -47,8 +58,15 @@
     <div class="more">
       <details id="rates-more"><summary>期間ごとの金利</summary><div></div></details>
       <details id="labor-more"><summary>物価と雇用のくわしい数字</summary><div></div></details>
-      <details id="fx-more"><summary>ほかの通貨</summary><div></div></details>
     </div>
+  </section>
+
+  <section id="coins" class="sec" aria-labelledby="coins-heading">
+    <h2 id="coins-heading">通貨</h2>
+    <p class="sub">どのお金で見るかを選べます。</p>
+    <div id="coin-base" class="coin-base" role="group" aria-label="見る通貨"></div>
+    <ul id="coin-list" class="coins"></ul>
+    <p id="coin-note" class="sub"></p>
   </section>
 
   <section id="companies" class="sec" aria-labelledby="companies-heading">
@@ -66,6 +84,12 @@
   </section>
 
   <a id="next-event" class="next" href="/almanac"><span class="num" data-next="day">–</span><span class="when" data-next="when">次の注目の公表</span><strong data-next="title">予定を確かめています</strong><small>30日分の予定を見る</small></a>
+
+  <section class="sec to-question" aria-labelledby="question-heading">
+    <h2 id="question-heading">数字から、問いをひとつ</h2>
+    <p>すぐ役に立つとは限りません。会社の決算や国の統計から、ふだん考えないことをひとつ渡します。</p>
+    <p class="jump"><a href="/question">問いを引く</a></p>
+  </section>
 
   <section class="sec" aria-labelledby="ask-heading">
     <h2 id="ask-heading">AIに聞いても、この数字</h2>
@@ -241,7 +265,7 @@
   </dialog>
 </main>
 <footer class="foot"><div>
-<nav aria-label="規約と連絡先"><a href="/legal/terms">利用規約</a><a href="/legal/privacy">プライバシー</a><a href="/legal/disclaimer">免責</a><a href="/legal/contact">訂正・削除の依頼</a></nav>
+<nav aria-label="規約と連絡先"><a href="/methodology">資料</a><a href="/legal/terms">利用規約</a><a href="/legal/privacy">プライバシー</a><a href="/legal/disclaimer">免責</a><a href="/legal/contact">訂正・削除の依頼</a></nav>
 <p>QAIZは記述的な市場観測で、投資助言ではありません。Hyper Red Cloud Labs</p>
 </div></footer>
 </body>
