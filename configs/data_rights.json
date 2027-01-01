@@ -332,46 +332,60 @@
       "notes": "MCP の回数券 (100 回 1 USDC、Base の x402)。所有者の判断で販売を開く。所有者が自分で確かめ続ける項目: 就労資格と雇用契約の上で副収入を得てよいこと / 事業登録と税 / 暗号資産での代金受け取りの規制 / 販売者の表示・規約・返金 / 決済事業者と置き場所の規約 / 売る中身の出所の許諾。"
     },
     "public-curation:/api/fast/stock/": {
-      "status": "unverified",
-      "reviewer": null,
-      "reviewedAt": null,
-      "evidence": [],
-      "notes": "SEC の届出の数字を 1 社 1 行で返す。MCP だけで配る。順位・評価・株価は含めない。所有者の確認待ち。"
+      "status": "cleared",
+      "reviewer": "gentaron (所有者の指示 2027-01-01。条件の読み取りは AI が代行)",
+      "reviewedAt": "2027-01-01",
+      "evidence": [
+        "https://www.sec.gov/about/privacy-information (2027-01-01 確認): sec.gov の情報は公開情報で、SEC の許可なしに複製・再配布してよい"
+      ],
+      "notes": "SEC の届出の数字を 1 社 1 行で返す。MCP だけで配る。順位・評価・株価は含めない。所有者の指示で公開。"
     },
     "public-curation:/api/economy/us-rates": {
-      "status": "unverified",
-      "reviewer": null,
-      "reviewedAt": null,
-      "evidence": [],
-      "notes": "FRB H.15 の利回り。差の計算はそう書く。所有者の確認待ち。"
+      "status": "cleared",
+      "reviewer": "gentaron (所有者の指示 2027-01-01。条件の読み取りは AI が代行)",
+      "reviewedAt": "2027-01-01",
+      "evidence": [
+        "https://www.federalreserve.gov/disclaimer.htm (2027-01-01 確認): 断りが無い限り公共の財産。許可なしに複製・配布してよい"
+      ],
+      "notes": "FRB H.15 の利回り。差の計算はそう書く。所有者の指示で公開。"
     },
     "public-curation:/api/economy/us-labor": {
-      "status": "unverified",
-      "reviewer": null,
-      "reviewedAt": null,
-      "evidence": [],
-      "notes": "BLS の物価と雇用。前年比は計算と書く。所有者の確認待ち。"
+      "status": "cleared",
+      "reviewer": "gentaron (所有者の指示 2027-01-01。条件の読み取りは AI が代行)",
+      "reviewedAt": "2027-01-01",
+      "evidence": [
+        "https://www.bls.gov/opub/copyright-information.htm (2027-01-01 確認): 公共の財産。許可は不要",
+        "https://www.bls.gov/developers/termsOfService.htm (2027-01-01 確認): 取得日と指定の一文を示す"
+      ],
+      "notes": "BLS の物価と雇用。前年比は計算と書く。所有者の指示で公開。"
     },
     "public-curation:/api/economy/euro": {
-      "status": "unverified",
-      "reviewer": null,
-      "reviewedAt": null,
-      "evidence": [],
-      "notes": "ECB の参考為替と政策金利。取引用でないと書く。所有者の確認待ち。"
+      "status": "cleared",
+      "reviewer": "gentaron (所有者の指示 2027-01-01。条件の読み取りは AI が代行)",
+      "reviewedAt": "2027-01-01",
+      "evidence": [
+        "https://www.ecb.europa.eu/stats/ecb_statistics/governance_and_quality_framework/html/usage_policy.en.html (2027-01-01 確認): 商用を含め無料で再利用できる。出典を示す",
+        "https://www.ecb.europa.eu/services/using-our-site/disclaimer/html/index.en.html (2027-01-01 確認): 有料で配るときは無料で見られることを伝える。加工は明記"
+      ],
+      "notes": "ECB の参考為替と政策金利。取引用でないと書く。所有者の指示で公開。"
     },
     "public-curation:/api/economy/world": {
-      "status": "unverified",
-      "reviewer": null,
-      "reviewedAt": null,
-      "evidence": [],
-      "notes": "世界銀行の年次統計 8 か国・4 指標。所有者の確認待ち。"
+      "status": "cleared",
+      "reviewer": "gentaron (所有者の指示 2027-01-01。条件の読み取りは AI が代行)",
+      "reviewedAt": "2027-01-01",
+      "evidence": [
+        "https://data.worldbank.org/summary-terms-of-use (2027-01-01 確認): CC BY 4.0。4 指標の付帯情報も CC BY-4.0"
+      ],
+      "notes": "世界銀行の年次統計 8 か国・4 指標。所有者の指示で公開。"
     },
     "public-curation:/api/economy/companies": {
-      "status": "unverified",
-      "reviewer": null,
-      "reviewedAt": null,
-      "evidence": [],
-      "notes": "よく知られた会社の決算を英字順に並べる。順位・推奨ではない。所有者の確認待ち。"
+      "status": "cleared",
+      "reviewer": "gentaron (所有者の指示 2027-01-01。条件の読み取りは AI が代行)",
+      "reviewedAt": "2027-01-01",
+      "evidence": [
+        "https://www.sec.gov/about/privacy-information (2027-01-01 確認): sec.gov の情報は公開情報で、SEC の許可なしに複製・再配布してよい"
+      ],
+      "notes": "よく知られた会社の決算を英字順に並べる。順位・推奨ではない。所有者の指示で公開。"
     }
   },
   "sources": [
@@ -1147,17 +1161,20 @@
         "reference-rates-history",
         "economy"
       ],
-      "licenseStatus": "unverified",
-      "automatedAccess": "unknown",
-      "commercialUse": "unknown",
-      "redistribution": "unknown",
-      "mcpDistribution": "blocked",
+      "licenseStatus": "cleared",
+      "automatedAccess": "allowed",
+      "commercialUse": "allowed",
+      "redistribution": "allowed",
+      "mcpDistribution": "allowed",
       "attributionRequired": true,
       "attribution": "European Central Bank (ECB)",
-      "reviewedAt": null,
-      "reviewer": null,
-      "evidence": [],
-      "notes": "候補: EXRのEUR基準5通貨と、預金ファシリティ金利。発行元の条件 (2027-01-01 に本文を確認。ECB サイトの disclaimer と、ESCB statistics の reuse policy): 出典を示せば商用でも無料で再利用できる。加工したら明記する。有料で配るときは、ECB のサイトで無料で見られることを、支払いの前と表示のたびに伝える。所有者の確認待ち。"
+      "reviewedAt": "2027-01-01",
+      "reviewer": "gentaron (所有者の指示 2027-01-01。条件の読み取りは AI が代行)",
+      "evidence": [
+        "https://www.ecb.europa.eu/stats/ecb_statistics/governance_and_quality_framework/html/usage_policy.en.html (2027-01-01 確認): 商用を含め無料で再利用できる。出典を示す",
+        "https://www.ecb.europa.eu/services/using-our-site/disclaimer/html/index.en.html (2027-01-01 確認): 有料で配るときは無料で見られることを伝える。加工は明記"
+      ],
+      "notes": "EXRのEUR基準5通貨と、預金ファシリティ金利。発行元の条件 (2027-01-01 に本文を確認。ECB サイトの disclaimer と、ESCB statistics の reuse policy): 出典を示せば商用でも無料で再利用できる。加工したら明記する。有料で配るときは、ECB のサイトで無料で見られることを、支払いの前と表示のたびに伝える。所有者の指示で許諾。"
     },
     {
       "id": "sec-edgar",
@@ -1170,17 +1187,19 @@
       "usedFor": [
         "economy"
       ],
-      "licenseStatus": "unverified",
-      "automatedAccess": "unknown",
-      "commercialUse": "unknown",
-      "redistribution": "unknown",
-      "mcpDistribution": "blocked",
+      "licenseStatus": "cleared",
+      "automatedAccess": "allowed",
+      "commercialUse": "allowed",
+      "redistribution": "allowed",
+      "mcpDistribution": "allowed",
       "attributionRequired": true,
       "attribution": "U.S. Securities and Exchange Commission",
-      "reviewedAt": null,
-      "reviewer": null,
-      "evidence": [],
-      "notes": "候補。発行元の条件 (2027-01-01 に本文を確認 https://www.sec.gov/about/privacy-information): サイトの情報は公開情報で、許可なしに複製・再配布してよい。出典の表示を勧める。印章・ロゴは使わない。自動取得は毎秒 10 回まで、名乗りが要る (https://www.sec.gov/about/developer-resources)。所有者の確認待ち。"
+      "reviewedAt": "2027-01-01",
+      "reviewer": "gentaron (所有者の指示 2027-01-01。条件の読み取りは AI が代行)",
+      "evidence": [
+        "https://www.sec.gov/about/privacy-information (2027-01-01 確認): sec.gov の情報は公開情報で、SEC の許可なしに複製・再配布してよい"
+      ],
+      "notes": "発行元の条件 (2027-01-01 に本文を確認 https://www.sec.gov/about/privacy-information): サイトの情報は公開情報で、許可なしに複製・再配布してよい。出典の表示を勧める。印章・ロゴは使わない。自動取得は毎秒 10 回まで、名乗りが要る (https://www.sec.gov/about/developer-resources)。所有者の指示で許諾。"
     },
     {
       "id": "frb-h15",
@@ -1192,17 +1211,19 @@
       "usedFor": [
         "economy"
       ],
-      "licenseStatus": "unverified",
-      "automatedAccess": "unknown",
-      "commercialUse": "unknown",
-      "redistribution": "unknown",
-      "mcpDistribution": "blocked",
+      "licenseStatus": "cleared",
+      "automatedAccess": "allowed",
+      "commercialUse": "allowed",
+      "redistribution": "allowed",
+      "mcpDistribution": "allowed",
       "attributionRequired": true,
       "attribution": "Board of Governors of the Federal Reserve System, H.15",
-      "reviewedAt": null,
-      "reviewer": null,
-      "evidence": [],
-      "notes": "候補。発行元の条件 (2027-01-01 に本文を確認 https://www.federalreserve.gov/disclaimer.htm): 特に断りが無い限り公共の財産で、許可なしに複製・配布してよい。出典の表示を求める。使うのは財務省証券の利回りの列だけ。所有者の確認待ち。"
+      "reviewedAt": "2027-01-01",
+      "reviewer": "gentaron (所有者の指示 2027-01-01。条件の読み取りは AI が代行)",
+      "evidence": [
+        "https://www.federalreserve.gov/disclaimer.htm (2027-01-01 確認): 断りが無い限り公共の財産。許可なしに複製・配布してよい"
+      ],
+      "notes": "発行元の条件 (2027-01-01 に本文を確認 https://www.federalreserve.gov/disclaimer.htm): 特に断りが無い限り公共の財産で、許可なしに複製・配布してよい。出典の表示を求める。使うのは財務省証券の利回りの列だけ。所有者の指示で許諾。"
     },
     {
       "id": "bls-public-data",
@@ -1214,17 +1235,20 @@
       "usedFor": [
         "economy"
       ],
-      "licenseStatus": "unverified",
-      "automatedAccess": "unknown",
-      "commercialUse": "unknown",
-      "redistribution": "unknown",
-      "mcpDistribution": "blocked",
+      "licenseStatus": "cleared",
+      "automatedAccess": "allowed",
+      "commercialUse": "allowed",
+      "redistribution": "allowed",
+      "mcpDistribution": "allowed",
       "attributionRequired": true,
       "attribution": "U.S. Bureau of Labor Statistics",
-      "reviewedAt": null,
-      "reviewer": null,
-      "evidence": [],
-      "notes": "候補。発行元の条件 (2027-01-01 に本文を確認 https://www.bls.gov/opub/copyright-information.htm と https://www.bls.gov/developers/termsOfService.htm): 公共の財産で許可は不要。出典・取得日・『BLS.gov cannot vouch for the data...』の表示を求める。鍵なしは 1 日 25 回まで。所有者の確認待ち。"
+      "reviewedAt": "2027-01-01",
+      "reviewer": "gentaron (所有者の指示 2027-01-01。条件の読み取りは AI が代行)",
+      "evidence": [
+        "https://www.bls.gov/opub/copyright-information.htm (2027-01-01 確認): 公共の財産。許可は不要",
+        "https://www.bls.gov/developers/termsOfService.htm (2027-01-01 確認): 取得日と指定の一文を示す"
+      ],
+      "notes": "発行元の条件 (2027-01-01 に本文を確認 https://www.bls.gov/opub/copyright-information.htm と https://www.bls.gov/developers/termsOfService.htm): 公共の財産で許可は不要。出典・取得日・『BLS.gov cannot vouch for the data...』の表示を求める。鍵なしは 1 日 25 回まで。所有者の指示で許諾。"
     },
     {
       "id": "worldbank-wdi",
@@ -1236,17 +1260,19 @@
       "usedFor": [
         "economy"
       ],
-      "licenseStatus": "unverified",
-      "automatedAccess": "unknown",
-      "commercialUse": "unknown",
-      "redistribution": "unknown",
-      "mcpDistribution": "blocked",
+      "licenseStatus": "cleared",
+      "automatedAccess": "allowed",
+      "commercialUse": "allowed",
+      "redistribution": "allowed",
+      "mcpDistribution": "allowed",
       "attributionRequired": true,
       "attribution": "The World Bank: World Development Indicators (CC BY 4.0)",
-      "reviewedAt": null,
-      "reviewer": null,
-      "evidence": [],
-      "notes": "候補。使う 4 指標は、どれも API の付帯情報で CC BY-4.0 と書かれている (2027-01-01 に確認)。商用利用と再配布を許し、出典の表示を求める。世界銀行の推奨と受け取れる書き方をしない。所有者の確認待ち。"
+      "reviewedAt": "2027-01-01",
+      "reviewer": "gentaron (所有者の指示 2027-01-01。条件の読み取りは AI が代行)",
+      "evidence": [
+        "https://data.worldbank.org/summary-terms-of-use (2027-01-01 確認): CC BY 4.0。4 指標の付帯情報も CC BY-4.0"
+      ],
+      "notes": "使う 4 指標は、どれも API の付帯情報で CC BY-4.0 と書かれている (2027-01-01 に確認)。商用利用と再配布を許し、出典の表示を求める。世界銀行の推奨と受け取れる書き方をしない。所有者の指示で許諾。"
     },
     {
       "id": "endoflife-date",

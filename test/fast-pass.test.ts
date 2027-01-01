@@ -99,12 +99,12 @@ test("即答: サポート期限は細かい版から系列を探し、無いも
   assert.match(eolLine(parseItem("eol:node@99"), fact), /載っていない/);
 });
 
-test("即答: 出荷時に開いているのは 2 つだけ。MCP だけで配り、素の URL は 403。npm と PyPI の登録所は無い", async (t) => {
+test("即答: 出荷時に開いている公開面を固定する。/api/fast/ は MCP だけで配り、素の URL は 403。npm と PyPI の登録所は無い", async (t) => {
   const open = ["eol/nodejs", "osv/npm/next"].map((p) => `/api/fast/${p}`);
   for (const p of open) assert.equal(decide(p, "mcp").allowed, true, p);
   for (const p of ["/api/fast/npm/next", "/api/fast/pypi/torch"]) assert.equal(decide(p, "mcp").allowed, false, p);
   assert.ok(!REGISTRY.sources.some((s) => s.hosts.some((h) => ["registry.npmjs.org", "pypi.org"].includes(h))));
-  assert.deepEqual(Object.keys(REGISTRY.features).filter((k) => k.startsWith("public-curation:") && REGISTRY.features[k].status === "cleared").sort(), ["public-curation:/api/fast/eol/", "public-curation:/api/fast/osv/"]);
+  assert.deepEqual(Object.keys(REGISTRY.features).filter((k) => k.startsWith("public-curation:") && REGISTRY.features[k].status === "cleared").sort(), ["public-curation:/api/economy/companies", "public-curation:/api/economy/euro", "public-curation:/api/economy/us-labor", "public-curation:/api/economy/us-rates", "public-curation:/api/economy/world", "public-curation:/api/fast/eol/", "public-curation:/api/fast/osv/", "public-curation:/api/fast/stock/"]);
   const calls = net(t, () => Response.json({}));
   const { env } = shop();
   for (const p of open) assert.equal((await worker.fetch(new Request(`https://q.test${p}`), env, ctx)).status, 403);

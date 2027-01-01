@@ -179,9 +179,9 @@ jobs:
             const base = process.env.BASE_URL.replace(/\/$/, "");
             const request = path => fetch(base + path, { headers: { "Cache-Control": "no-cache" }, redirect: "error", signal: AbortSignal.timeout(20000) });
             // 許諾済みの出所の数は、所有者が確認した台帳と本番が一致することを見る (数そのものは決め打ちしない)。
-            // 公開面 (public-curation) は、所有者が 2026-12-30 に開けると決めた 2 つとぴったり同じことを確かめる。
+            // 公開面 (public-curation) は、所有者が開けると決めたもの (2026-12-30 の 2 つ、2027-01-01 の株と経済) とぴったり同じことを確かめる。
             // 増減する変更は、ここで止めて人が検査内容を見直す
-            const approved = ["public-curation:/api/fast/eol/", "public-curation:/api/fast/osv/"];
+            const approved = ["public-curation:/api/economy/companies", "public-curation:/api/economy/euro", "public-curation:/api/economy/us-labor", "public-curation:/api/economy/us-rates", "public-curation:/api/economy/world", "public-curation:/api/fast/eol/", "public-curation:/api/fast/osv/", "public-curation:/api/fast/stock/"];
             const cleared = local.sources.filter(s => s.licenseStatus === "cleared").length;
             const opened = Object.entries(local.features).filter(([k,v]) => k.startsWith("public-curation:") && v.status === "cleared").map(([k]) => k).sort();
             if (JSON.stringify(opened) !== JSON.stringify(approved))

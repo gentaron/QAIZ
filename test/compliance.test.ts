@@ -45,11 +45,14 @@ function spyFetch(t: { after: (fn: () => void) => void }) {
   return calls;
 }
 
-/** 所有者が許諾した出所 (2026-12-29、MCP の 2 つは 2026-12-30)。増やすときは、証拠と一緒にここも直す */
-const MCP_CLEARED = ["endoflife-date", "osv-dev"];
-const FAST_OPEN = ["/api/fast/eol/", "/api/fast/osv/"];
+/** 所有者が許諾した出所 (2026-12-29、MCP の 2 つは 2026-12-30、株と経済の 5 つは 2027-01-01)。増やすときは、証拠と一緒にここも直す */
+const MCP_CLEARED = ["bls-public-data", "ecb-reference-rates", "endoflife-date", "frb-h15", "osv-dev", "sec-edgar", "worldbank-wdi"];
+const FAST_OPEN = ["/api/economy/companies", "/api/economy/euro", "/api/economy/us-labor", "/api/economy/us-rates", "/api/economy/world", "/api/fast/eol/", "/api/fast/osv/", "/api/fast/stock/"];
 const CLEARED = [
+  "bls-public-data",
+  "ecb-reference-rates",
   "endoflife-date",
+  "frb-h15",
   "noaa-coops",
   "noaa-ghcn-daily",
   "noaa-gml",
@@ -58,9 +61,11 @@ const CLEARED = [
   "noaa-swpc",
   "openfda",
   "osv-dev",
+  "sec-edgar",
   "usgs-earthquakes",
   "usgs-volcano",
   "usgs-water",
+  "worldbank-wdi",
 ];
 
 /* ---------------- 台帳そのもの ---------------- */
