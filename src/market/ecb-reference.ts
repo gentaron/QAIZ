@@ -108,10 +108,10 @@ export function parseEcbHistory(csv: string, retrievedAt: string) {
   };
 }
 
-async function readEcbCsv(url: string, maxBytes: number, fetcher: typeof fetch) {
+async function readEcbCsv(url: string, maxBytes: number, fetcher: typeof fetch, ms = 8_000) {
   const response = await fetcher(url, {
     headers: { Accept: "text/csv" },
-    signal: AbortSignal.timeout(8_000),
+    signal: AbortSignal.timeout(ms),
     redirect: "error",
   });
   if (!response.ok || !response.body || !/^(?:text\/csv|application\/vnd\.sdmx\.data\+csv)(?:;|$)/i.test(response.headers.get("content-type") ?? "")) {
@@ -136,8 +136,8 @@ async function readEcbCsv(url: string, maxBytes: number, fetcher: typeof fetch) 
   return csv + decoder.decode();
 }
 
-export async function fetchEcbReference(fetcher: typeof fetch = fetch) {
-  const csv = await readEcbCsv(endpoint, 32_768, fetcher);
+export async function fetchEcbReference(fetcher: typeof fetch = fetch, ms?: number) {
+  const csv = await readEcbCsv(endpoint, 32_768, fetcher, ms);
   return parseEcbReference(csv, new Date().toISOString());
 }
 

@@ -1,7 +1,7 @@
 {
   "schema": "qaiz.data-rights/1",
   "policy": "deny-by-default",
-  "updatedAt": "2026-12-30",
+  "updatedAt": "2027-01-01",
   "howToClear": "所有者 (人間) が規約・契約・書面の許諾を読み、licenseStatus を cleared にし、reviewer・reviewedAt・evidence (規約の URL と確認日、契約番号など) を埋める。AI やスクリプトが cleared にしてはならない。automatedAccess / commercialUse / redistribution / mcpDistribution はそれぞれ allowed にしたものだけが有効になる。",
   "statuses": {
     "cleared": "所有者が許諾を確認済み",
@@ -326,8 +326,52 @@
       "status": "cleared",
       "reviewer": "gentaron (owner)",
       "reviewedAt": "2026-12-30",
-      "evidence": ["所有者が 2026-12-30 にチャットで販売開始を指示した (記録は AI が代わりに入力。法務・税務の外部確認はしていない)"],
+      "evidence": [
+        "所有者が 2026-12-30 にチャットで販売開始を指示した (記録は AI が代わりに入力。法務・税務の外部確認はしていない)"
+      ],
       "notes": "MCP の回数券 (100 回 1 USDC、Base の x402)。所有者の判断で販売を開く。所有者が自分で確かめ続ける項目: 就労資格と雇用契約の上で副収入を得てよいこと / 事業登録と税 / 暗号資産での代金受け取りの規制 / 販売者の表示・規約・返金 / 決済事業者と置き場所の規約 / 売る中身の出所の許諾。"
+    },
+    "public-curation:/api/fast/stock/": {
+      "status": "unverified",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "SEC の届出の数字を 1 社 1 行で返す。MCP だけで配る。順位・評価・株価は含めない。所有者の確認待ち。"
+    },
+    "public-curation:/api/economy/us-rates": {
+      "status": "unverified",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "FRB H.15 の利回り。差の計算はそう書く。所有者の確認待ち。"
+    },
+    "public-curation:/api/economy/us-labor": {
+      "status": "unverified",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "BLS の物価と雇用。前年比は計算と書く。所有者の確認待ち。"
+    },
+    "public-curation:/api/economy/euro": {
+      "status": "unverified",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "ECB の参考為替と政策金利。取引用でないと書く。所有者の確認待ち。"
+    },
+    "public-curation:/api/economy/world": {
+      "status": "unverified",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "世界銀行の年次統計 8 か国・4 指標。所有者の確認待ち。"
+    },
+    "public-curation:/api/economy/companies": {
+      "status": "unverified",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "よく知られた会社の決算を英字順に並べる。順位・推奨ではない。所有者の確認待ち。"
     }
   },
   "sources": [
@@ -1100,7 +1144,8 @@
       ],
       "usedFor": [
         "reference-rates",
-        "reference-rates-history"
+        "reference-rates-history",
+        "economy"
       ],
       "licenseStatus": "unverified",
       "automatedAccess": "unknown",
@@ -1112,7 +1157,96 @@
       "reviewedAt": null,
       "reviewer": null,
       "evidence": [],
-      "notes": "候補: EXRのEUR基準5通貨のみ。ECBの出典表示・正確な転載・第三者データ例外・有料頒布条件と、API利用、15分キャッシュ、変化率の計算、再配布を所有者が確認するまで取得停止。"
+      "notes": "候補: EXRのEUR基準5通貨と、預金ファシリティ金利。発行元の条件 (2027-01-01 に本文を確認。ECB サイトの disclaimer と、ESCB statistics の reuse policy): 出典を示せば商用でも無料で再利用できる。加工したら明記する。有料で配るときは、ECB のサイトで無料で見られることを、支払いの前と表示のたびに伝える。所有者の確認待ち。"
+    },
+    {
+      "id": "sec-edgar",
+      "name": "SEC EDGAR (会社の届出と決算の数字)",
+      "category": "company-filings",
+      "hosts": [
+        "data.sec.gov",
+        "www.sec.gov"
+      ],
+      "usedFor": [
+        "economy"
+      ],
+      "licenseStatus": "unverified",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": "U.S. Securities and Exchange Commission",
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "候補。発行元の条件 (2027-01-01 に本文を確認 https://www.sec.gov/about/privacy-information): サイトの情報は公開情報で、許可なしに複製・再配布してよい。出典の表示を勧める。印章・ロゴは使わない。自動取得は毎秒 10 回まで、名乗りが要る (https://www.sec.gov/about/developer-resources)。所有者の確認待ち。"
+    },
+    {
+      "id": "frb-h15",
+      "name": "FRB H.15 (米国債の利回り)",
+      "category": "official-statistics",
+      "hosts": [
+        "www.federalreserve.gov"
+      ],
+      "usedFor": [
+        "economy"
+      ],
+      "licenseStatus": "unverified",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": "Board of Governors of the Federal Reserve System, H.15",
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "候補。発行元の条件 (2027-01-01 に本文を確認 https://www.federalreserve.gov/disclaimer.htm): 特に断りが無い限り公共の財産で、許可なしに複製・配布してよい。出典の表示を求める。使うのは財務省証券の利回りの列だけ。所有者の確認待ち。"
+    },
+    {
+      "id": "bls-public-data",
+      "name": "BLS Public Data API v1 (米国の物価と雇用)",
+      "category": "official-statistics",
+      "hosts": [
+        "api.bls.gov"
+      ],
+      "usedFor": [
+        "economy"
+      ],
+      "licenseStatus": "unverified",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": "U.S. Bureau of Labor Statistics",
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "候補。発行元の条件 (2027-01-01 に本文を確認 https://www.bls.gov/opub/copyright-information.htm と https://www.bls.gov/developers/termsOfService.htm): 公共の財産で許可は不要。出典・取得日・『BLS.gov cannot vouch for the data...』の表示を求める。鍵なしは 1 日 25 回まで。所有者の確認待ち。"
+    },
+    {
+      "id": "worldbank-wdi",
+      "name": "World Bank World Development Indicators (4 指標)",
+      "category": "official-statistics",
+      "hosts": [
+        "api.worldbank.org"
+      ],
+      "usedFor": [
+        "economy"
+      ],
+      "licenseStatus": "unverified",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": "The World Bank: World Development Indicators (CC BY 4.0)",
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "候補。使う 4 指標は、どれも API の付帯情報で CC BY-4.0 と書かれている (2027-01-01 に確認)。商用利用と再配布を許し、出典の表示を求める。世界銀行の推奨と受け取れる書き方をしない。所有者の確認待ち。"
     },
     {
       "id": "endoflife-date",

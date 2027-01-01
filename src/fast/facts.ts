@@ -10,8 +10,12 @@
  * - 分からないことは書かない。取れなかった・載っていないを「問題なし」と読ませない
  */
 
+import { ECONOMY_ITEM, ECONOMY_PREFIX, parseAsk, stockLine } from "./economy.ts";
+
 export const FAST_PREFIX = "/api/fast/";
 export const MAX_ITEMS = 20;
+/** 会社 1 社は SEC へ 6 回聞く。ほかの 4 件ぶんと数えて、1 回の呼び出しの取得数を抑える */
+export const STOCK_COST = 4;
 const TIMEOUT_MS = 2_500;
 /** 外の応答の上限 */
 const MAX_BYTES = 6_000_000;
@@ -35,7 +39,7 @@ const EOL_ALIAS: Record<string, string> = { node: "nodejs", "node.js": "nodejs",
 /** "npm:next@15.0.0" "pypi:torch@2.0.0" "eol:nodejs@20"。頭が無いものは推測せずに断る */
 export function parseItem(raw: unknown): Item {
   const m = /^(npm|pypi|eol):(.+)$/i.exec(String(raw ?? "").trim());
-  if (!m) throw new Error("頭に npm: pypi: eol: のどれかを付ける (例 npm:next@15.0.0)");
+  if (!m) throw new Error("頭に stock: us: eu: fx: country: npm: pypi: eol: のどれかを付ける (例 stock:AAPL、npm:next@15.0.0)");
   const kind = m[1].toLowerCase() as Item["kind"];
   const at = m[2].lastIndexOf("@");
   let name = at > 0 ? m[2].slice(0, at) : m[2];
@@ -176,15 +180,27 @@ export async function fast(items: unknown, get: (path: string) => Promise<Respon
   const list = Array.isArray(items) ? items : typeof items === "string" ? items.split(/[\s,]+/).filter(Boolean) : [];
   if (!list.length) throw new Error("items が空です (例 [\"npm:next@15.0.0\", \"eol:nodejs\"])");
   if (list.length > MAX_ITEMS) throw new Error(`一度に ${MAX_ITEMS} 件まで`);
-  const load = async (path: string) => {
-    const res = await get(FAST_PREFIX + path);
+  const stocks = list.filter((x) => /^stock:/i.test(String(x).trim())).length;
+  if (list.length + stocks * (STOCK_COST - 1) > MAX_ITEMS) throw new Error(`stock: は 1 件を ${STOCK_COST} 件と数える。会社は一度に ${MAX_ITEMS / STOCK_COST} 社まで`);
+  const read = async (path: string) => {
+    const res = await get(path);
     if (res.ok) return res.json() as Promise<any>;
     if (res.status === 451) throw new Error("停止中 (権利台帳で許諾待ち)");
     throw new Error(res.status === 404 ? "見つからない" : "取得できない");
   };
+  const load = (path: string) => read(FAST_PREFIX + path);
+  // 同じ統計を何件聞かれても、読むのは 1 回
+  const parts = new Map<string, Promise<any>>();
   const why = (e: unknown) => (e as Error).message;
   const lines = await Promise.all(list.map(async (raw) => {
     try {
+      const text = String(raw).trim();
+      if (ECONOMY_ITEM.test(text)) {
+        const ask = parseAsk(text);
+        if (ask.kind === "stock") return stockLine(await load(`stock/${ask.id}`));
+        if (!parts.has(ask.part)) parts.set(ask.part, read(ECONOMY_PREFIX + ask.part));
+        return ask.line((await parts.get(ask.part)).data);
+      }
       const item = parseItem(raw);
       const id = encodeURIComponent(item.name);
       if (item.kind === "eol") return eolLine(item, await load(`eol/${id}`));
