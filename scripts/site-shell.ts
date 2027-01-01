@@ -73,6 +73,7 @@ function head(p: Page, file: string) {
 <meta name="robots" content="${p.noindex ? "noindex" : "index,follow"}">${og}
 <link rel="preload" href="/fonts/archivo-core.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${asset("site.css")}">
+<script src="${asset("intro.js")}"></script>
 <link rel="icon" type="image/png" sizes="64x64" href="/hrcl-mark-64.png">
 <link rel="apple-touch-icon" href="/hrcl-mark-192.png">
 <link rel="manifest" href="/manifest.webmanifest">

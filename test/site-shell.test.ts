@@ -37,3 +37,11 @@ test("速さ: ハッシュ付きで参照する資産だけを長く保存させ
     assert.doesNotMatch(html, new RegExp(`"/${f.replace(".", "\\.")}"`), `${f} をハッシュなしで参照している`);
   }
 });
+
+test("幕開き: 全ページが描く前に読み、地の色を OS の起動画面と合わせ、動きを減らす設定と通常の閲覧では出さない", () => {
+  const read = (f: string) => readFileSync(`${import.meta.dirname}/../public/${f}`, "utf8");
+  for (const f of Object.keys(PAGES)) { const head = read(f).split("</head>")[0], tag = head.match(/<script src="\/intro\.js\?v=[0-9a-f]+"><\/script>/); assert.ok(tag, f); assert.equal(head.indexOf("<script"), tag.index, `${f}: 最初に読む`); }
+  const back = JSON.parse(read("manifest.webmanifest")).background_color, css = read("site.css"), js = read("intro.js");
+  assert.ok(css.match(/\.intro i\{[^}]*\}/)![0].includes(`background:${back}`));
+  assert.match(js, /prefers-reduced-motion:reduce/); assert.match(js, /was === "play" \|\| \(app && !was\)/); assert.match(js, /setTimeout\(end, 3500\)/);
+});
