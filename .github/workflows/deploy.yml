@@ -191,6 +191,16 @@ jobs:
             const rights = await rightsResponse.json();
             if (rights.summary?.cleared !== cleared || rights.investmentAdvice !== false || rights.legalCertification !== false)
               throw new Error("Live curation policy does not match the approved maintenance configuration");
+            // 件数が同じまま中身が入れ替わる場合と、台帳どおりに本番が閉じていない場合を、本番の申告で見つける
+            const clearedIds = list => (list ?? []).filter(s => s.licenseStatus === "cleared").map(s => s.id).sort().join();
+            if (clearedIds(rights.sources) !== clearedIds(local.sources))
+              throw new Error("Live cleared sources differ from the reviewed registry");
+            const live = (rights.surfaces ?? []).filter(s => s.sources.length > 0 && (s.open !== false || s.mcp !== false)).map(s => "public-curation:" + s.path).sort();
+            if (JSON.stringify(live) !== JSON.stringify(approved))
+              throw new Error("Live external-data surfaces differ from the approved ones: " + (live.join(", ") || "none reported"));
+            const running = Object.entries(rights.collectors ?? {}).filter(([, c]) => c.allowed !== false).map(([k]) => k);
+            if (!rights.collectors || running.length > 0)
+              throw new Error("Worker collector is enabled or not reported: " + (running.join(", ") || "none reported"));
             for (const path of ["/api/unified", "/api/symbol/AAPL", "/api/social", "/api/outlook", "/api/news", "/api/fx", "/api/feed"]) {
               const r = await request(path);
               const body = await r.json();
