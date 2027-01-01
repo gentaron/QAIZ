@@ -1,0 +1,41 @@
+{
+  "schema": "qaiz.bls-snapshot/1",
+  "retrievedAt": "2027-01-01T05:44:05.450Z",
+  "data": {
+    "cpi": {
+      "month": "2026-11",
+      "value": 336.04,
+      "previous": 337.511,
+      "yearAgo": 324.122,
+      "preliminary": false
+    },
+    "core": {
+      "month": "2026-11",
+      "value": 339.968,
+      "previous": 339.921,
+      "yearAgo": 330.425,
+      "preliminary": false
+    },
+    "unemployment": {
+      "month": "2026-11",
+      "value": 4,
+      "previous": 4.1,
+      "yearAgo": 4.5,
+      "preliminary": false
+    },
+    "payrolls": {
+      "month": "2026-11",
+      "value": 159209,
+      "previous": 159215,
+      "yearAgo": 158449,
+      "preliminary": true
+    },
+    "wage": {
+      "month": "2026-11",
+      "value": 38.1,
+      "previous": 38.02,
+      "yearAgo": 37,
+      "preliminary": true
+    }
+  }
+}
