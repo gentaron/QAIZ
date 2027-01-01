@@ -207,11 +207,11 @@ export const TOOLS: Tool[] = [
   {
     name: "qaiz_fast",
     paths: [],
-    title: "サポート終了日と不具合を即答",
-    description: "ソフトのサポート終了日 (endoflife.date) と、npm・PyPI の部品のその版に登録された不具合 (OSV.dev) を 1 件 1 行で返す。依存を足す前、サポート状況を答える前に、記憶や検索の代わりに使う。部品の最新版は扱わない。",
+    title: "株・経済・ソフトの事実を即答",
+    description: "公的データと公開台帳から、1 件 1 行・出典と日付つきで返す。米国上場企業の決算と届出、米国の金利・物価・雇用、為替の参考値、国の統計、ソフトのサポート終了日、部品の不具合。記憶や検索の代わりに使い、まとめて 1 回で聞く。株価・予測・売買の助言・部品の最新版は扱わない。",
     inputSchema: {
       type: "object",
-      properties: { items: { type: "array", minItems: 1, maxItems: MAX_ITEMS, items: { type: "string", maxLength: 280 }, description: "npm:next@15.0.0、pypi:torch@2.0.0 (不具合。版が要る)、eol:nodejs、eol:python@3.9 (サポート終了日)" } },
+      properties: { items: { type: "array", minItems: 1, maxItems: MAX_ITEMS, items: { type: "string", maxLength: 280 }, description: "stock:AAPL (1 社を 4 件と数える)、us:rates、us:prices、us:jobs、eu:rates、fx:USDJPY (EUR USD JPY GBP CHF MYR)、country:JP (US JP CN DE GB IN KR MY)、npm:next@15.0.0、pypi:torch@2.0.0 (版が要る)、eol:nodejs、eol:python@3.9" } },
       required: ["items"],
     },
     run: (a, get) => fast(a.items, get),

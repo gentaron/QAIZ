@@ -45,11 +45,14 @@ function spyFetch(t: { after: (fn: () => void) => void }) {
   return calls;
 }
 
-/** 所有者が許諾した出所 (2026-12-29、MCP の 2 つは 2026-12-30)。増やすときは、証拠と一緒にここも直す */
-const MCP_CLEARED = ["endoflife-date", "osv-dev"];
-const FAST_OPEN = ["/api/fast/eol/", "/api/fast/osv/"];
+/** 所有者が許諾した出所 (2026-12-29、MCP の 2 つは 2026-12-30、株と経済の 5 つは 2027-01-01)。増やすときは、証拠と一緒にここも直す */
+const MCP_CLEARED = ["bls-public-data", "ecb-reference-rates", "endoflife-date", "frb-h15", "osv-dev", "sec-edgar", "worldbank-wdi"];
+const FAST_OPEN = ["/api/economy/companies", "/api/economy/euro", "/api/economy/us-labor", "/api/economy/us-rates", "/api/economy/world", "/api/fast/eol/", "/api/fast/osv/", "/api/fast/stock/"];
 const CLEARED = [
+  "bls-public-data",
+  "ecb-reference-rates",
   "endoflife-date",
+  "frb-h15",
   "noaa-coops",
   "noaa-ghcn-daily",
   "noaa-gml",
@@ -58,9 +61,11 @@ const CLEARED = [
   "noaa-swpc",
   "openfda",
   "osv-dev",
+  "sec-edgar",
   "usgs-earthquakes",
   "usgs-volcano",
   "usgs-water",
+  "worldbank-wdi",
 ];
 
 /* ---------------- 台帳そのもの ---------------- */
@@ -257,6 +262,10 @@ test("取得: cron は、出所の許諾が無い仕事を 1 つも起動しな�
   const w = await worker();
   const { PHYSICAL_CRON } = await import("../src/crons.ts");
   const waited: Promise<unknown>[] = [];
+  const closed = structuredClone(REGISTRY);
+  for (const k of Object.keys(closed.features)) if (k.startsWith("public-curation:/api/economy/")) closed.features[k].status = "unverified";
+  useRegistryForTesting(closed);
+  t.after(() => useRegistryForTesting(null));
   const c2 = { waitUntil(p: Promise<unknown>) { waited.push(p); }, passThroughOnException() {} } as unknown as ExecutionContext;
   for (const cron of ["*/15 * * * *", PHYSICAL_CRON]) {
     await w.scheduled({ cron, scheduledTime: Date.now(), noRetry() {} } as unknown as ScheduledController, untouchableEnv(), c2);
@@ -394,15 +403,13 @@ test("静的: public/ は自前のページだけ。旧ダッシュボードと�
         "https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/eurofxref-graph-jpy.en.html",
         "https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/eurofxref-graph-usd.en.html",
         "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&amp;s=WCESTUS1&amp;f=W",
-        "https://www.bls.gov/news.release/archives/empsit_12042026.htm",
-        "https://www.federalreserve.gov/newsevents/2026-december.htm",
-        "https://www.bls.gov/schedule/news_release/cpi.htm",
-        "https://www.boj.or.jp/en/mopo/mpmsche_minu/m_ref/mref250731a.pdf",
-        "https://www.federalreserve.gov/releases/h10/current/",
-        "https://www.eia.gov/petroleum/supply/weekly/archive/2026/2026_12_02/wpsr_2026_12_02.php",
       ]) verifiedLinks.add(url);
     }
-    const withoutAnchors = text.replace(/<a\b[^>]*?\bhref="(https:\/\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/gi,
+    // 市場の数字に添える、発表元へのリンク (台帳の出所と同じ機関だけ)
+    const issuers = ["https://www.federalreserve.gov/releases/h15/", "https://www.bls.gov/cpi/", "https://www.bls.gov/ces/", "https://www.sec.gov/edgar/search/", "https://data.worldbank.org/",
+      "https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html"];
+    const source = f === "site.js" ? issuers.reduce((t, url) => t.replaceAll(`safeLink("${url}"`, "safeLink("), text) : text;
+    const withoutAnchors = source.replace(/<a\b[^>]*?\bhref="(https:\/\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/gi,
       (anchor, url, caption) => verifiedLinks.has(url) ? (caption === url ? "" : caption) : anchor);
     for (const m of withoutAnchors.matchAll(/\/api\/[a-z0-9/._-]+/g)) {
       const p = m[0].replace(/[?.]$/, "");
@@ -474,22 +481,16 @@ test("curation-only: source and legacy feature clearance alone cannot reopen pub
   for (const surface of OWN_SURFACES) assert.equal(decide(surface.path, "publish", reg).allowed, true);
 });
 
-test("market landing prioritizes dated market analysis and preserves observations without a stop banner", () => {
-  const html = read("public/index.html");
-  for (const value of ["観測タイムライン", "timeline-canvas", "株式市場", "ECBの公式レート", "データ利用状況", "投資助言ではありません"]) {
-    assert.ok(html.includes(value), value);
-  }
-  const analysis = html.match(/<section id="market-analysis"[\s\S]*?<\/section>/)?.[0];
-  assert.ok(analysis, "market analysis must be visible before JS loads");
-  assert.ok(html.indexOf(analysis) < html.indexOf('id="timeline-canvas"'), "analysis precedes the timeline");
-  for (const value of ["米国株・米金利", "ドル円・日本株", "原油・インフレ", "見直す条件", "https://www.federalreserve.gov/", "https://www.bls.gov/", "https://www.boj.or.jp/", "https://www.eia.gov/"]) {
-    assert.ok(analysis.includes(value), value);
-  }
-  assert.match(analysis, /<time[^>]+datetime="\d{4}-\d{2}-\d{2}"/);
-  assert.doesNotMatch(html, /一時停止中|利用条件の確認中|情報取得停止/);
-  assert.equal(decide("/api/reference-rates").allowed, false);
-  assert.ok(html.includes('id="reference-history-canvas"'));
-  assert.equal(decide("/api/reference-rates/history").allowed, false);
+test("市場: 株と経済の数字が先に来て、いつの・誰の数字かを添え、予想や推奨を書かない", () => {
+  const html = read("public/index.html"), js = read("public/site.js");
+  const order = ['id="now"', 'id="companies"', 'id="countries"', 'id="next-event"', 'id="reference-history"', 'id="timeline-canvas"', 'id="source-directory"'].map((x) => html.indexOf(x));
+  assert.ok(order.every((x, i) => x > (order[i - 1] ?? 0)), order.join());
+  for (const value of ["順位ではありません", "データ利用状況", "投資助言ではありません"]) assert.ok(html.includes(value), value);
+  // 発行元が求める表示
+  for (const value of ["FRB H.15", "BLS.gov cannot vouch for the data", "で無料で見られます。Source: ECB statistics.", "SEC EDGAR", "CC BY 4.0", "株価は載せていません"]) assert.ok(js.includes(value), value);
+  assert.doesNotMatch(html, /一時停止中|利用条件の確認中|情報取得停止|割安|買い時|売り時/);
+  // 日付の入った見立てを手で書かない (古いまま残るため)
+  assert.doesNotMatch(html, /時点<\/time>の見立て/);
 });
 
 

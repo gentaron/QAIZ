@@ -122,17 +122,27 @@ dl.kv{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:4px 12px;margin
 /* 市場 */
 .head-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
 .head-row time{font-size:.88rem;color:var(--sub)}
-.analysis-headline{margin:16px 0 8px;font-size:clamp(1.3rem,5.4vw,1.9rem);line-height:1.45;font-weight:900;text-wrap:balance;word-break:auto-phrase}
-.analysis-cards details{border-top:1px solid var(--line)}
-.analysis-cards details:last-child{border-bottom:1px solid var(--line)}
-.analysis-cards summary{position:relative;display:grid;list-style:none;padding:14px 40px 14px 0;font-weight:900;line-height:1.6}
-.analysis-cards summary::-webkit-details-marker{display:none}
-.analysis-cards summary::after{content:"+";position:absolute;right:6px;top:50%;transform:translateY(-50%);font:900 1.6rem/1 var(--lat);color:var(--red)}
-.analysis-cards [open]>summary::after{content:"\2212"}
-.analysis-topic{font-size:.82rem;font-weight:400;color:var(--sub)}
-.analysis-detail{padding:0 0 16px}
 .links{display:flex;flex-wrap:wrap;gap:0 18px;margin:0;padding:0;list-style:none;max-width:none!important}
 .links a{display:inline-flex;align-items:center;min-height:46px;font-size:.92rem}
+/* 株と経済: 数字を大きく、いつの数字かを必ず添える */
+.board{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:14px 0 0;border-top:2px solid var(--ink)}
+.board>div{display:flex;flex-direction:column;min-height:150px;padding:12px 10px 14px 0;border-bottom:1px solid var(--line)}
+.board>div:nth-child(even){padding-left:14px;border-left:1px solid var(--line)}
+.board dt{min-height:3em;font-weight:700;font-size:.92rem;line-height:1.5}.board dt small{display:block;font-weight:400;color:var(--sub)}
+.board dd{margin:0}.board .num{margin-top:auto;font-size:clamp(2.3rem,11.4vw,3.9rem);line-height:1.1;color:var(--blue);white-space:nowrap}
+.board .note{min-height:2.9em;margin-top:6px;font-size:.8rem;line-height:1.45;color:var(--sub)}
+@media(min-width:760px){.board{grid-template-columns:repeat(4,minmax(0,1fr))}.board>div+div{padding-left:14px;border-left:1px solid var(--line)}.board .num{font-size:clamp(2.2rem,4.4vw,3.4rem)}}
+.more details,.companies details{border-bottom:1px solid var(--line)}
+:is(.more,.companies) summary{position:relative;list-style:none;padding:13px 34px 13px 0;font-weight:700;cursor:pointer}
+:is(.more,.companies) summary::-webkit-details-marker{display:none}
+:is(.more,.companies) summary::after{content:"+";position:absolute;right:6px;top:50%;transform:translateY(-50%);font:900 1.5rem/1 var(--lat);color:var(--red)}
+:is(.more,.companies) [open]>summary::after{content:"\2212"}
+.companies{min-height:900px;margin-top:10px;border-top:2px solid var(--ink)}
+.companies summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;min-height:64px}
+.companies summary small{display:block;font-weight:400;font-size:.8rem;color:var(--sub)}.companies .sales{text-align:right;font-variant-numeric:tabular-nums}
+.companies dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;margin:0 0 16px;font-size:.92rem}.companies dt{color:var(--sub)}.companies dd{margin:0}
+.countries{min-height:640px}
+@media(min-width:760px){.companies{min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px;align-items:start}.countries{min-height:420px}}
 .market-copy-status:empty{margin:0}
 .market-chart-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px;margin-top:16px}
 .market-chart{margin:0;min-width:0}

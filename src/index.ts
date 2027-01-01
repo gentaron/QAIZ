@@ -59,6 +59,8 @@ import { RateLimiter, handleMcp } from "./mcp.ts";
 import { identify, spend, unauthorized } from "./mcp-access.ts";
 import { drawPass, handlePass } from "./pay/pass.ts";
 import { FAST_PREFIX, FAST_TTL, NotFound, loadFact, parseItem } from "./fast/facts.ts";
+import { ECONOMY_PREFIX, NoData, PARTS, captureEconomy, fillEconomy, loadCompany, readPart } from "./fast/economy.ts";
+import type { PartId } from "./fast/economy.ts";
 import type { Kind } from "./fast/facts.ts";
 import { buildQuestionDocument } from "./one-question/index.ts";
 import { aiAllowed, blockedResponse, collectorAllowed, compliancePayload, decide } from "./compliance/rights.ts";
@@ -266,6 +268,26 @@ async function handleApi(
   url: URL
 ): Promise<Response> {
   const path = url.pathname;
+
+  if (path.startsWith(ECONOMY_PREFIX)) {
+    if (request.method !== "GET") return json({ error: "GET only" }, 405);
+    const part = path.slice(ECONOMY_PREFIX.length) as PartId;
+    if (!PARTS.includes(part)) return json({ error: "not found" }, 404);
+    // 取り置きを読むだけ。ここから発行元へは取りに行かない (公開の URL で外への取得を増やさせない)
+    return cached(new Request(url.origin + path), ctx, 600, async () => {
+      const got = await readPart(env, part);
+      return got ? json(got, 200, 600) : json({ error: "not collected yet" }, 503);
+    });
+  }
+
+  if (path.startsWith(`${FAST_PREFIX}stock/`)) {
+    if (request.method !== "GET") return json({ error: "GET only" }, 405);
+    const ticker = path.slice(`${FAST_PREFIX}stock/`.length);
+    return cached(new Request(url.origin + path), ctx, 21_600, async () => {
+      try { return json(await loadCompany(ticker), 200, 21_600); }
+      catch (e) { return e instanceof NoData ? json({ error: "not found" }, 404) : json({ error: "source unavailable" }, 502); }
+    });
+  }
 
   if (path.startsWith(FAST_PREFIX)) {
     if (request.method !== "GET") return json({ error: "GET only" }, 405);
@@ -1160,12 +1182,16 @@ async function runScheduled(c: ScheduledController, env: Env, ctx: ExecutionCont
     // 物理データの収集を分けておけば、価格の収集の予算を 1 本も食わない。
     // 収集は、その仕事が触る出所すべての取得が許諾されているときだけ動かす (COMPLIANCE.md)。
     // 止めている間も蓄積済みのデータは消さない。外向きの fetch は egress 関門でも止まる (二重の鍵)
+    const economyOpen = PARTS.some((p) => decide(ECONOMY_PREFIX + p).allowed);
     if (c.cron === PHYSICAL_CRON) {
+      // 株と経済の取り置き。台帳で開いている部品だけを取りに行く (閉じていれば 1 本も出ない)
+      if (economyOpen) ctx.waitUntil(captureEconomy(env, new Date(c.scheduledTime)).then(() => undefined));
       // World Field の日次記録はここに相乗りする (その UTC 日の初回だけ書く。cron を増やさない)
       if (collectorAllowed("physical")) ctx.waitUntil(runPhysical(env).then(() => undefined));
       if (collectorAllowed("worldfield")) ctx.waitUntil(captureWorldField(env).then(() => undefined, () => undefined));
       if (collectorAllowed("fx")) ctx.waitUntil(captureFX(env, c.scheduledTime).catch(error => console.error("FX schedule", error)));
       return;
     }
+    if (economyOpen) ctx.waitUntil(fillEconomy(env, new Date(c.scheduledTime)).catch((e) => console.error("economy fill", e)));
     if (collectorAllowed("pipeline")) ctx.waitUntil(runPipeline(env));
 }

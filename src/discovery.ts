@@ -20,7 +20,7 @@ export function serverCard(origin: string) {
     version: SERVER_INFO.version,
     title: "QAIZ",
     // 規格の上限は 100 文字
-    description: "Current end-of-life dates, known vulnerabilities and economic calendar, with sources.",
+    description: "US company financials, rates, inflation, jobs, FX, end-of-life dates and CVEs, with sources.",
     websiteUrl: `${origin}/pass`,
     remotes: [{
       type: "streamable-http",
@@ -42,14 +42,15 @@ export function aiCatalog(origin: string) {
       type: "application/mcp-server-card+json",
       url: origin + CARD,
       version: SERVER_INFO.version,
-      description: "Read-only MCP server that answers facts an AI model's training data gets wrong: when a product's support ends, "
-        + `which known vulnerabilities affect a package version, and upcoming economic releases. Every answer carries its source. Key required: ${PASS.calls} calls for 1 USDC (x402). Not investment advice.`,
-      tags: ["mcp", "end-of-life", "vulnerabilities", "osv", "economic-calendar", "x402"],
+      description: "Read-only MCP server that answers facts an AI model's training data gets wrong: latest financials of US-listed companies (SEC EDGAR), US Treasury yields, inflation and jobs, "
+        + `reference exchange rates, yearly statistics of eight countries, economic release dates, product end-of-life dates and known vulnerabilities. No stock prices. Every answer carries its source. Key required: ${PASS.calls} calls for 1 USDC (x402). Not investment advice.`,
+      tags: ["mcp", "stocks", "sec-edgar", "economy", "interest-rates", "inflation", "exchange-rates", "end-of-life", "vulnerabilities", "osv", "economic-calendar", "x402"],
       representativeQueries: [
+        "What were NVIDIA's latest quarterly revenue and net income?",
+        "What is the current US 10-year Treasury yield and CPI inflation?",
+        "ドル円の参考値と日本の物価上昇率は？",
         "When does Node.js 20 reach end of life?",
         "Does lodash 4.17.20 have known vulnerabilities?",
-        "Which economic indicators are released next week?",
-        "このバージョンのサポートはいつまで？",
       ],
     }],
   };
