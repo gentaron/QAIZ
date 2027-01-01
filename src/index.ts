@@ -1,3 +1,4 @@
+import { discovery } from "./discovery.ts";
 import { fetchObservationFeed } from "./public/observation-feed.ts";
 import { publicSources } from "./public/source-directory.ts";
 import { fetchEcbHistory, fetchEcbReference } from "./market/ecb-reference.ts";
@@ -110,6 +111,7 @@ export { AnalyticsStore };
  *   GET  /api/physical/export?after=&limit=  系列ID順のページング式ジャーナル退避
  *   POST /api/physical/refresh?group=  物理データの手動収集 (Bearer REFRESH_TOKEN 必須)
  *   POST /api/refresh?shard=n&full=1  パイプライン手動実行 (Bearer REFRESH_TOKEN 必須)
+ *   GET  /.well-known/ai-catalog.json, /api/mcp/server-card   AI のほうから見つけるための案内
  *   POST /api/mcp                   MCP (Claude / ChatGPT のコネクタ)。読み取り専用で上の GET を内部で呼ぶ
  *   GET  /api/compliance            権利台帳と、公開面・収集ごとの現在の判定
  *   GET  /*                         静的ページ (自前の内容だけ)
@@ -1085,6 +1087,10 @@ async function route(request: Request, env: Env, ctx: ExecutionContext, use: "pu
         },
       });
     }
+
+    // AI のほうから見つけるための案内 (src/discovery.ts)。固定の文だけで、鍵も保存領域も使わない
+    const guide = discovery(request);
+    if (guide) return guide;
 
     // MCP (Claude / ChatGPT のコネクタ)。中身は同じ Worker の GET /api/* を内部で呼ぶだけ (src/mcp.ts)
     if (url.pathname === "/api/mcp") {

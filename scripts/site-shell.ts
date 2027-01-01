@@ -65,7 +65,8 @@ function head(p: Page) {
 <link rel="stylesheet" href="${asset("site.css")}">
 <link rel="icon" type="image/png" sizes="64x64" href="/hrcl-mark-64.png">
 <link rel="apple-touch-icon" href="/hrcl-mark-192.png">
-<link rel="manifest" href="/manifest.webmanifest">${scripts}
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="ai-catalog" href="/.well-known/ai-catalog.json" type="application/ai-catalog+json">${scripts}
 </head>
 <body${p.lab ? ' class="lab"' : ""}>
 <a class="skip" href="#content">本文へ</a>
