@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import worker from "../src/index.ts";
 import { aiCatalog, serverCard } from "../src/discovery.ts";
 import { PASS } from "../src/pay/pass.ts";
@@ -48,5 +49,5 @@ test("案内: 名刺を足しても MCP 本体は鍵なしで 401 のまま、�
 });
 
 test("案内: 全ページの head から一覧へたどれる", () => {
-  for (const p of ["index", "labs", "pass"]) assert.match(readFileSync(new URL(`../public/${p}.html`, import.meta.url), "utf8"), /<link rel="ai-catalog" href="\/\.well-known\/ai-catalog\.json"/);
+  for (const p of ["index", "labs", "pass"]) assert.match(readFileSync(join(import.meta.dirname, "..", "public", `${p}.html`), "utf8"), /<link rel="ai-catalog" href="\/\.well-known\/ai-catalog\.json"/);
 });
