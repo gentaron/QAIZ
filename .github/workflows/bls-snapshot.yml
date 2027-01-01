@@ -1,0 +1,40 @@
+name: BLS snapshot
+
+# 米国の物価と雇用 (BLS) を毎日 1 回取り、数字が変わった日だけ commit して公開し直す。
+# 本番の Worker からは、共用の接続元が BLS の 1 日 25 回の上限に当たって取れないため。
+# 公開は deploy.yml がいつもの検査を全部通してから行う。
+on:
+  schedule:
+    # 公表は米国東部 8:30 (13:30 か 12:30 UTC)。その後に取る
+    - cron: "7 14 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: bls-snapshot
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/claude/quant-ai-cloudflare-deploy-956zyw'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "24"
+      - run: node scripts/refresh-bls.ts
+      - name: 変わっていたら commit して公開を呼ぶ
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- configs/bls_snapshot.json; then exit 0; fi
+          git add -- configs/bls_snapshot.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit --quiet -m "data: BLS の数字を更新"
+          git push --quiet origin HEAD:claude/quant-ai-cloudflare-deploy-956zyw
+          gh workflow run deploy.yml --ref claude/quant-ai-cloudflare-deploy-956zyw

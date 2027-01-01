@@ -7,6 +7,7 @@
  * - 取れなかった部品は、前回の値を観測日つきで残す。無い値は null。0 や推定で埋めない
  * - 前年比などの計算は QAIZ がしたもの。行の中でそう書く。順位・点数・予測・売買の示唆は作らない
  */
+import snapshot from "../../configs/bls_snapshot.json" with { type: "json" };
 import type { Env } from "../types.ts";
 import { kvGet, kvMget, kvPut } from "../storage.ts";
 import { decide } from "../compliance/rights.ts";
@@ -78,7 +79,7 @@ export function parseH15(csv: string): Rates {
 
 /* ---------- BLS (米国の物価と雇用) ---------- */
 
-const BLS = { cpi: "CUUR0000SA0", core: "CUUR0000SA0L1E", unemployment: "LNS14000000", payrolls: "CES0000000001", wage: "CES0500000003" } as const;
+export const BLS = { cpi: "CUUR0000SA0", core: "CUUR0000SA0L1E", unemployment: "LNS14000000", payrolls: "CES0000000001", wage: "CES0500000003" } as const;
 type BlsId = keyof typeof BLS;
 export interface Monthly { month: string; value: number; previous: number | null; yearAgo: number | null; preliminary: boolean }
 export type Labor = Record<BlsId, Monthly | null>;
@@ -240,10 +241,6 @@ const PER_RUN = 4;
 
 async function load(part: PartId, old: Part | null, now: Date): Promise<unknown> {
   if (part === "us-rates") return parseH15(await open(H15, SLOW));
-  if (part === "us-labor") {
-    const body = { seriesid: Object.values(BLS), startyear: String(now.getUTCFullYear() - 2), endyear: String(now.getUTCFullYear()) };
-    return parseBls(JSON.parse(await open("https://api.bls.gov/publicAPI/v1/timeseries/data/", SLOW, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })));
-  }
   if (part === "euro") {
     const [fx, deposit] = await Promise.all([fetchEcbReference(fetch, SLOW), open(DFR, SLOW).then(parseDeposit).catch(() => (old?.data as Euro | undefined)?.deposit ?? null)]);
     const rates: Euro["rates"] = {};
@@ -263,8 +260,15 @@ async function load(part: PartId, old: Part | null, now: Date): Promise<unknown>
   return SHOWN.flatMap((t) => have.get(t) ?? []);
 }
 
+/**
+ * Worker が取りに行く部品。BLS は入れない。鍵なしは接続元ごとに 1 日 25 回までで、Cloudflare の接続元は
+ * 他人と共用なので、本番では取れなかった (2027-01-01)。GitHub Actions が毎日 1 回取り、数字が変わった日だけ
+ * configs/bls_snapshot.json を更新して公開し直す (.github/workflows/bls-snapshot.yml)
+ */
+const COLLECTED = PARTS.filter((p) => p !== "us-labor");
+
 /** 開いている部品だけを取り直す。1 つ失敗しても、ほかと前回の値は残る */
-export async function captureEconomy(env: Env, now = new Date(), parts: readonly PartId[] = PARTS): Promise<Record<string, string>> {
+export async function captureEconomy(env: Env, now = new Date(), parts: readonly PartId[] = COLLECTED): Promise<Record<string, string>> {
   const report: Record<string, string> = {};
   await Promise.all(parts.filter((p) => decide(ECONOMY_PREFIX + p).allowed).map(async (part) => {
     try {
@@ -277,13 +281,13 @@ export async function captureEconomy(env: Env, now = new Date(), parts: readonly
 }
 /** 公開した直後や会社を足した直後に、3 時間待たずに穴を埋める。揃っていれば何もしない */
 export async function fillEconomy(env: Env, now = new Date()): Promise<void> {
-  const got = await kvMget<Part>(env, PARTS.map(key));
-  const missing = PARTS.filter((p) => !got[key(p)] || (p === "companies" && got[key(p)].data.length < SHOWN.length))
-    // BLS は 1 日 25 回まで。取れない日に 15 分ごとに聞き続けない
-    .filter((p) => p !== "us-labor" || now.getUTCMinutes() < 15);
+  const got = await kvMget<Part>(env, COLLECTED.map(key));
+  const missing = COLLECTED.filter((p) => !got[key(p)] || (p === "companies" && got[key(p)].data.length < SHOWN.length));
   if (missing.length) await captureEconomy(env, now, missing);
 }
-export const readPart = (env: Env, part: PartId) => kvGet<Part>(env, key(part));
+export const readPart = async (env: Env, part: PartId): Promise<Part | null> => part === "us-labor"
+  ? { schema: "qaiz.economy/1", part, retrievedAt: snapshot.retrievedAt, credit: CREDIT.bls, data: snapshot.data }
+  : kvGet<Part>(env, key(part));
 
 /* ---------- 1 行にする ---------- */
 

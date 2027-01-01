@@ -47,7 +47,6 @@ function world(t: TestContext, broken: string[] = []) {
     if (broken.some((b) => (host + pathname).includes(b))) return new Response("down", { status: 503 });
     const csv = (s: string) => new Response(s, { headers: { "Content-Type": "text/csv" } });
     if (host === "www.federalreserve.gov") return csv(H15);
-    if (host === "api.bls.gov") return Response.json(BLS);
     if (host === "data-api.ecb.europa.eu") return csv(pathname.includes("/FM/") ? DFR : FX);
     if (host === "api.worldbank.org") return Response.json(WB);
     if (pathname.endsWith("company_tickers.json")) return new Response(LIST);
@@ -189,9 +188,11 @@ test("取り置き: 失敗した部品は前回の値を残し、会社は少し
   const env = shop(), day = (n: number) => new Date(Date.UTC(2027, 0, n));
   world(t);
   const first = await captureEconomy(env, day(1));
-  assert.deepEqual(Object.keys(first).sort(), [...PARTS].sort());
+  // BLS は GitHub Actions が取る。Worker からは聞かない
+  assert.deepEqual(Object.keys(first).sort(), PARTS.filter((p) => p !== "us-labor").sort());
+  assert.match((await readPart(env, "us-labor"))!.retrievedAt, /^\d{4}-\d{2}-\d{2}T/);
   const before = await readPart(env, "us-rates");
-  world(t, ["federalreserve", "api.bls.gov"]);
+  world(t, ["federalreserve"]);
   const second = await captureEconomy(env, day(2));
   assert.match(second["us-rates"], /503/); assert.equal(second.euro, "ok");
   assert.deepEqual(await readPart(env, "us-rates"), before);
