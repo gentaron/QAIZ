@@ -1,23 +1,16 @@
 const UA = "QAIZ (+https://minaeureka.fyi/legal/contact)";
-const t = async (name, url, init = {}, show = (s) => s.slice(0, 500)) => {
-  const at = Date.now();
-  try { const r = await fetch(url, { ...init, headers: { "User-Agent": UA, Accept: "*/*", ...init.headers }, redirect: "manual", signal: AbortSignal.timeout(20000) }); const s = await r.text();
-    console.log(`\n### ${name} ${r.status} ${s.length}B ${Date.now() - at}ms ${r.headers.get("content-type")}\n${r.ok ? show(s) : s.slice(0, 200)}`); return s;
-  } catch (e) { console.log(`\n### ${name} 失敗 ${e.message}`); }
-};
-const last = (k) => (s) => { const j = JSON.parse(s); const u = Object.entries(j.units)[0]; return `${j.entityName} ${u[0]} n=${u[1].length}\n` + u[1].slice(-k).map((x) => JSON.stringify(x)).join("\n"); };
-const C = "https://data.sec.gov/api/xbrl/companyconcept/CIK0000320193/us-gaap/";
-await t("tickers", "https://www.sec.gov/files/company_tickers.json");
-for (const g of ["RevenueFromContractWithCustomerExcludingAssessedTax", "Revenues", "NetIncomeLoss", "EarningsPerShareDiluted", "StockholdersEquity", "NetCashProvidedByUsedInOperatingActivities"]) await t(g, `${C}${g}.json`, {}, last(6));
-await t("submissions", "https://data.sec.gov/submissions/CIK0000320193.json", {}, (s) => { const j = JSON.parse(s), r = j.filings.recent; return JSON.stringify({ name: j.name, t: j.tickers, ex: j.exchanges, sic: j.sicDescription, fye: j.fiscalYearEnd, keys: Object.keys(r), f: r.form.slice(0, 8), d: r.filingDate.slice(0, 8), rd: r.reportDate.slice(0, 8), a: r.accessionNumber.slice(0, 2), p: r.primaryDocument.slice(0, 2) }); });
-for (const m of ["202612", "202701"]) await t("treasury " + m, `https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/all/${m}?type=daily_treasury_yield_curve&field_tdr_date_value_month=${m}&page&_format=csv`);
-await t("treasury xml", "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value_month=202612", {}, (s) => s.slice(-1800));
-await t("bls", "https://api.bls.gov/publicAPI/v1/timeseries/data/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ seriesid: ["CUUR0000SA0", "CUUR0000SA0L1E", "LNS14000000", "CES0000000001", "CES0500000003"], startyear: "2025", endyear: "2026" }) }, (s) => { const j = JSON.parse(s); return j.status + JSON.stringify(j.message) + "\n" + (j.Results.series ?? []).map((x) => x.seriesID + " " + JSON.stringify(x.data.slice(0, 3)) + " n=" + x.data.length).join("\n"); });
-await t("ecb fx", "https://data-api.ecb.europa.eu/service/data/EXR/D..EUR.SP00.A?format=csvdata&detail=dataonly&lastNObservations=2", {}, (s) => s.slice(0, 400) + "\nlines " + s.split("\n").length);
-await t("ecb rate", "https://data-api.ecb.europa.eu/service/data/FM/D.U2.EUR.4F.KR.DFR.LEV?format=csvdata&detail=dataonly&lastNObservations=1");
-await t("ecb hicp old", "https://data-api.ecb.europa.eu/service/data/ICP/M.U2.N.000000.4.ANR?format=csvdata&detail=dataonly&lastNObservations=2");
-await t("ecb hicp new", "https://data-api.ecb.europa.eu/service/data/HICP/M.U2.N.TOT.4D0.4.ANR?format=csvdata&detail=dataonly&lastNObservations=2");
-const W = "https://api.worldbank.org/v2/";
-await t("wb", `${W}country/JP/indicator/NY.GDP.MKTP.KD.ZG;FP.CPI.TOTL.ZG;SL.UEM.TOTL.ZS;NY.GDP.MKTP.CD?source=2&format=json&mrnev=1`, {}, (s) => s.slice(0, 1500));
-for (const i of ["NY.GDP.MKTP.KD.ZG", "FP.CPI.TOTL.ZG", "SL.UEM.TOTL.ZS", "NY.GDP.MKTP.CD"]) await t("licence " + i, `${W}sources/2/series/${i}/metadata?format=json`, {}, (s) => [...s.matchAll(/"id":"(License[^"]*|Source)","value":"([^"]*)"/g)].map((m) => m[1] + "=" + m[2].slice(0, 160)).join("\n"));
-for (const [n, u] of [["sec", "https://www.sec.gov/privacy"], ["bls", "https://www.bls.gov/opub/copyright-information.htm"], ["tre", "https://home.treasury.gov/subfooter/site-policies-and-notices"], ["bls-tos", "https://www.bls.gov/developers/termsOfService.htm"]]) await t("条件 " + n, u, {}, (s) => { const x = s.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<[^>]*>/g, " ").replace(/\s+/g, " "); return [...x.matchAll(/.{0,260}(public information|public domain|copyright|further distributed|vouch).{0,320}/gi)].slice(0, 4).map((m) => m[0]).join("\n--\n"); });
+const t = async (name, url, show = (s) => s.slice(0, 500)) => { const at = Date.now(); try { const r = await fetch(url, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(25000) }); const s = await r.text(); console.log(`\n### ${name} ${r.status} ${s.length}B ${Date.now() - at}ms ${r.url}\n${r.ok ? show(s) : s.slice(0, 300)}`); } catch (e) { console.log(`\n### ${name} 失敗 ${e.message}`); } };
+const txt = (re) => (s) => { const x = s.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<[^>]*>/g, " ").replace(/\s+/g, " "); return [...x.matchAll(re)].slice(0, 6).map((m) => m[0]).join("\n--\n") || "該当なし"; };
+await t("SEC 条件", "https://www.sec.gov/about/privacy-information", txt(/.{0,200}(public information|redistribut|copied|without the SEC).{0,500}/gi));
+await t("SEC 自動取得", "https://www.sec.gov/about/developer-resources", txt(/.{0,200}(requests per second|10 requests|User-Agent|declare).{0,400}/gi));
+await t("SEC webmaster", "https://www.sec.gov/about/webmaster-frequently-asked-questions", txt(/.{0,300}(user agent|user-agent|10 requests|free to).{0,500}/gi));
+await t("Treasury 条件", "https://home.treasury.gov/subfooter/site-policies-and-notices", txt(/.{0,300}(copyright|public domain|reproduc|permission|seal).{0,400}/gi));
+await t("Treasury policies", "https://home.treasury.gov/utility/accessibility", txt(/.{0,10}xxxx/g));
+await t("ECB 条件", "https://www.ecb.europa.eu/services/using-our-site/disclaimer/html/index.en.html", txt(/.{0,300}(free of charge|source|modif|commercial).{0,500}/gi));
+await t("ECB stats 条件", "https://www.ecb.europa.eu/stats/ecb_statistics/governance_and_quality_framework/html/usage_policy.en.html", txt(/.{0,300}(free|source:|modif|commercial).{0,500}/gi));
+const W = "https://api.worldbank.org/v2/country/";
+await t("WB 1国1系列", W + "JP/indicator/FP.CPI.TOTL.ZG?source=2&format=json&mrnev=1", (s) => s);
+await t("WB 1国4系列", W + "JP/indicator/NY.GDP.MKTP.KD.ZG;FP.CPI.TOTL.ZG;SL.UEM.TOTL.ZS;NY.GDP.MKTP.CD?source=2&format=json&date=2023:2026&per_page=50", (s) => s.slice(0, 2500));
+await t("ECB 5通貨", "https://data-api.ecb.europa.eu/service/data/EXR/D.USD+JPY+GBP+CHF+MYR.EUR.SP00.A?format=csvdata&detail=dataonly&lastNObservations=2", (s) => s);
+for (const c of ["0000019617", "0000789019", "0001318605", "0001045810"]) for (const g of ["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax", "NetIncomeLoss"]) await t(c + " " + g, `https://data.sec.gov/api/xbrl/companyconcept/CIK${c}/us-gaap/${g}.json`, (s) => { const j = JSON.parse(s), u = Object.values(j.units)[0]; return j.entityName + " " + JSON.stringify(u.at(-1)); });
+await t("TM 20-F ifrs", "https://data.sec.gov/api/xbrl/companyconcept/CIK0001094517/ifrs-full/Revenue.json", (s) => { const j = JSON.parse(s); return j.entityName + " " + Object.entries(j.units).map(([k, u]) => k + JSON.stringify(u.at(-1))).join(" "); });
